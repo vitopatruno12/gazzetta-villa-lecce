@@ -11,7 +11,7 @@ import { BROADCASTS, SOCIALS } from '../data/social';
 
 const FOOTER_COLUMNS = [
   {
-    title: 'Il giornale',
+    title: 'Villa Comunale',
     links: [
       { to: '/', label: 'Home' },
       { to: '/foto', label: 'Foto e Video degli eventi' },
@@ -76,7 +76,7 @@ function SearchLens() {
       <input
         value={q}
         onChange={(event) => setQ(event.target.value)}
-        aria-label="Cerca nel giornale"
+        aria-label="Cerca su Villa Comunale"
         placeholder="Cerca"
       />
       <button type="submit" aria-label="Cerca">
