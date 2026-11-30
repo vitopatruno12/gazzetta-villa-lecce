@@ -482,10 +482,7 @@ export default function Layout() {
           </div>
 
           <div className="footer-brand-row">
-            <p className="footer-brand">
-              La Villa Comunale
-              <span className="footer-brand-place">di Lecce</span>
-            </p>
+            <p className="footer-brand">Villa Comunale</p>
             <div className="footer-social">
               {SOCIALS.map((item) => {
                 const external = /^https?:\/\//i.test(item.href);
