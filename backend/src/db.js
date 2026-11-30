@@ -41,6 +41,8 @@ const SPONSOR_LOGOS = [
   ['quarta-caffe', 'Quarta Stefania · Casa Quarta', '/pubblicita/quarta-stefania.png', 'https://www.quartastore.it/'],
   ['cristiana-vergari-academy', 'Cristiana Vergari Academy', '/pubblicita/cristiana-vergari-academy.png', 'https://www.cristianavergari.com/'],
   ['bein-partner', 'Bein Partner', '/pubblicita/bein-partner.svg', null],
+  ['tele-norba', 'Tele Norba', '/pubblicita/telenorba.png', 'https://telenorba.it/'],
+  ['radio-norba', 'Radio Norba', '/pubblicita/radionorba.png', 'https://radionorba.it/'],
 ];
 
 async function ensureCompanyLogos() {
@@ -114,19 +116,6 @@ const DISPLAY_AD_SLOTS = [
 
 const DISPLAY_AD_CREATIVES = [
   {
-    company: 'andromeda-prog',
-    campaign: 'Display · Andromeda Programmazione',
-    priority: 25,
-    slots: [
-      [
-        'sidebar-home',
-        'Andromeda Programmazione',
-        '/pubblicita/andromeda-prog.png',
-        'https://www.andromedaprog.it/',
-      ],
-    ],
-  },
-  {
     company: 'quarta-caffe',
     campaign: 'Display · Quarta Stefania',
     priority: 20,
@@ -176,6 +165,18 @@ const DISPLAY_AD_CREATIVES = [
     priority: 17,
     slots: [['sidebar-home', 'Bein Partner', '/pubblicita/bein-partner.svg', '/sponsor']],
   },
+  {
+    company: 'tele-norba',
+    campaign: 'Display · Tele Norba',
+    priority: 20,
+    slots: [['sidebar-home', 'Tele Norba', '/pubblicita/telenorba.png', 'https://telenorba.it/']],
+  },
+  {
+    company: 'radio-norba',
+    campaign: 'Display · Radio Norba',
+    priority: 20,
+    slots: [['sidebar-home', 'Radio Norba', '/pubblicita/radionorba.png', 'https://radionorba.it/']],
+  },
 ];
 
 async function ensureDisplayAdSlots() {
@@ -215,7 +216,12 @@ async function ensureDisplayAdSlots() {
        AND cr.campaign_id = ca.id
        AND ca.company_id = co.id
        AND s.code = 'sidebar-home'
-       AND co.slug = 'bar-del-parco'`
+       AND co.slug IN ('bar-del-parco', 'andromeda-prog')`
+  );
+  await queryImpl(
+    `UPDATE ad_creatives
+     SET active = FALSE
+     WHERE image_url = '/pubblicita/andromeda-prog.png'`
   );
 
   for (const item of DISPLAY_AD_CREATIVES) {
