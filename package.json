@@ -8,6 +8,7 @@
     "dev:admin": "npm run dev --prefix admin",
     "dev:mobile": "npm run start --prefix mobile",
     "deploy:server": "powershell -ExecutionPolicy Bypass -File deploy/carica-sul-server.ps1",
+    "dominio:server": "ssh -t mic04@87.27.78.247 \"bash ~/projects/gazzetta-villa-lecce/deploy/attiva-dominio.sh\"",
     "install:all": "npm install --ignore-scripts && npm install --prefix backend --ignore-scripts && npm install --prefix frontend --ignore-scripts && npm install --prefix admin --ignore-scripts && npm install --prefix mobile --ignore-scripts",
     "postinstall": "node -e \"console.log('Root ok. Se manca qualcosa: npm run install:all')\""
   },

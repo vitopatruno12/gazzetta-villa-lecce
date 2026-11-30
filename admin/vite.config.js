@@ -53,7 +53,8 @@ function waitForBackendPlugin() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/admin/' : '/',
   plugins: [waitForBackendPlugin(), react()],
   server: {
     port: 5174,
@@ -63,4 +64,4 @@ export default defineConfig({
       '/uploads': 'http://127.0.0.1:4000',
     },
   },
-});
+}));
