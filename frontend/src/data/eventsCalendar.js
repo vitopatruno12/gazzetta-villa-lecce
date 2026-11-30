@@ -18,6 +18,7 @@ export const SLUG_CATEGORIES = {
   'laboratorio-cartapesta-e-argilla': ['laboratori', 'famiglie'],
   'passeggiata-con-i-pony': ['famiglie'],
   'spettacolo-con-i-falchi': ['famiglie'],
+  'runcore-christmas-run': ['famiglie'],
   'musica-live-e-jam-session': ['musica'],
   'lecce-comic': ['cultura', 'famiglie', 'laboratori'],
   'the-dytt': ['musica'],
@@ -66,6 +67,11 @@ export const FEATURED_DROPDOWN_EVENTS = [
     slug: 'spettacolo-con-i-falchi',
     label: 'Rapaci in Villa · Yuna Lucky Owl',
     when: '11 e 24 dic · 1 gen',
+  },
+  {
+    slug: 'runcore-christmas-run',
+    label: 'RUNCORE Give More · Christmas Run',
+    when: '20 dicembre',
   },
   {
     slug: 'lecce-comic',
@@ -163,6 +169,14 @@ export const EVENT_CALENDARS = [
         category: 'mercatini',
         extraCategories: ['musica'],
         slug: 'le-circostanze',
+      },
+      {
+        dates: '20 dicembre',
+        title: 'RUNCORE Give More · Christmas Run',
+        detail:
+          'Corsa natalizia di 5 km nella Villa Comunale: non competitiva, gratuita, iscrizione obbligatoria (max 100 posti). Ritrovo ore 8:00, partenza ore 9:00. Raccolta solidale di indumenti per le famiglie del territorio.',
+        category: 'famiglie',
+        slug: 'runcore-christmas-run',
       },
       {
         dates: '23 – 27 dicembre',

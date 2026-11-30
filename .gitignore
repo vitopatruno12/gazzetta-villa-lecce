@@ -11,6 +11,15 @@ backend/.pglite-data/
 backend/.pglite-data-broken/
 backend/.pglite-data-broken-*/
 frontend/public/progetto/nuovo-volto-villa.mp4
+frontend/public/progetto/villa6.mov
+frontend/public/progetto/*.mov
+frontend/public/progetto/*.mp4
+!frontend/public/progetto/.gitkeep
+frontend/public/eventi/villa-lab/video-villa-lab.mov
+frontend/public/eventi/spettacolo-falchi/video-falchi.mov
+frontend/public/progetto/villa6.mp4
+frontend/public/eventi/villa-lab/video-villa-lab.mp4
+frontend/public/eventi/spettacolo-falchi/video-falchi.mp4
 .vite/
 .expo/
 mobile/.expo/

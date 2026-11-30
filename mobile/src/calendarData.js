@@ -18,6 +18,7 @@ export const SLUG_CATEGORIES = {
   'laboratorio-cartapesta-e-argilla': ['laboratori', 'famiglie'],
   'passeggiata-con-i-pony': ['famiglie'],
   'spettacolo-con-i-falchi': ['famiglie'],
+  'runcore-christmas-run': ['famiglie'],
   'musica-live-e-jam-session': ['musica'],
   'lecce-comic': ['cultura', 'famiglie', 'laboratori'],
   'the-dytt': ['musica'],
@@ -107,6 +108,14 @@ export const EVENT_CALENDARS = [
         category: 'mercatini',
         extraCategories: ['musica'],
         slug: 'le-circostanze',
+      },
+      {
+        dates: '20 dicembre',
+        title: 'RUNCORE Give More · Christmas Run',
+        detail:
+          '5 km non competitiva e gratuita in Villa. Ritrovo 8:00, partenza 9:00. Max 100 posti · raccolta solidale indumenti.',
+        category: 'famiglie',
+        slug: 'runcore-christmas-run',
       },
       {
         dates: '23 – 27 dicembre',

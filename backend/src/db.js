@@ -26,7 +26,7 @@ async function ensureArticleVideo() {
       'nuovo-volto-villa-comunale-lecce',
       'Nuovo volto per la Villa Comunale di Lecce',
       'Il progetto di riqualificazione presentato a Palazzo Carafa',
-      'A Palazzo Carafa è stato presentato il progetto per la riqualificazione e la gestione della Villa Comunale: uno spazio per tutti, più sicuro e con più servizi. Il video è pubblicato da TeleRama.',
+      'A Palazzo Carafa è stato presentato il progetto per la riqualificazione e la gestione della Villa Comunale: uno spazio per tutti, più sicuro e con più servizi. Il video è pubblicato da Tele Norba.',
       'Villa Comunale, Lecce',
       FACEBOOK_VIDEO_URL,
     ]
@@ -40,6 +40,7 @@ const SPONSOR_LOGOS = [
   ['le-mucche-volanti', 'Le Mucche Volanti', '/pubblicita/le-mucche-volanti.jpg', null],
   ['quarta-caffe', 'Quarta Stefania · Casa Quarta', '/pubblicita/quarta-stefania.png', 'https://www.quartastore.it/'],
   ['cristiana-vergari-academy', 'Cristiana Vergari Academy', '/pubblicita/cristiana-vergari-academy.png', 'https://www.cristianavergari.com/'],
+  ['bein-partner', 'Bein Partner', '/pubblicita/bein-partner.svg', null],
 ];
 
 async function ensureCompanyLogos() {
@@ -168,6 +169,12 @@ const DISPLAY_AD_CREATIVES = [
     campaign: 'Display · Le Mucche Volanti',
     priority: 14,
     slots: [['sidebar-home', 'Le Mucche Volanti', '/pubblicita/le-mucche-volanti.jpg', '/sponsor']],
+  },
+  {
+    company: 'bein-partner',
+    campaign: 'Display · Bein Partner',
+    priority: 17,
+    slots: [['sidebar-home', 'Bein Partner', '/pubblicita/bein-partner.svg', '/sponsor']],
   },
 ];
 
@@ -623,6 +630,7 @@ Date in calendario:
 Riferimenti e foto social
 Instagram (@yuna.lucky.owl): https://www.instagram.com/yuna.lucky.owl`,
     cover: '/eventi/spettacolo-falchi/falco-pellegrino.jpg',
+    video: '/eventi/spettacolo-falchi/video-falchi.mp4',
     gallery: JSON.stringify([
       '/eventi/spettacolo-falchi/aquila.jpg',
       '/eventi/spettacolo-falchi/gufo-reale.jpg',
@@ -651,6 +659,30 @@ Date in programma:
     start: '2026-12-05',
     end: '2027-01-02',
     location: 'Villa Comunale di Lecce',
+  },
+  {
+    slug: 'runcore-christmas-run',
+    title: 'RUNCORE Give More · Christmas Run',
+    subtitle: '20 dicembre 2026 · Villa Comunale di Lecce · 5 km non competitiva e gratuita',
+    body: `Domenica 20 dicembre 2026 la Villa Comunale di Lecce, nel cuore del centro storico, ospita RUNCORE Give More · Christmas Run: una corsa natalizia di 5 km aperta a tutti, non competitiva e gratuita, pensata per unire sport, solidarietà e la magia delle feste nei Giardini pubblici Giuseppe Garibaldi.
+
+Orari della giornata:
+• Ritrovo ore 8:00
+• Partenza ore 9:00
+
+La corsa:
+• 5 km per tutti
+• Non competitiva · gratuita
+• Iscrizione obbligatoria · massimo 100 posti
+
+Raccolta solidale: i partecipanti sono invitati a portare indumenti nuovi o in ottime condizioni destinati alle famiglie del territorio.
+
+Ristoro finale offerto da Andiamo S.r.l. In caso di maltempo intenso o allerta meteo l’evento potrebbe essere annullato.`,
+    cover: '/eventi/runcore-christmas-run/locandina.png',
+    gallery: null,
+    start: '2026-12-20',
+    end: null,
+    location: 'Villa Comunale di Lecce · Centro storico',
   },
   {
     slug: 'lecce-comic',

@@ -17,6 +17,7 @@ const QUICK_CALENDAR = [
   { when: 'Tutte le domeniche', label: 'Passeggiata con i Pony', to: '/articolo/passeggiata-con-i-pony' },
   { when: 'Dal 5 dicembre', label: 'Mercatini dell’Artigianato Salentino', to: '/articolo/mercatini-di-natale-in-villa' },
   { when: '11 e 24 dic · 1 gen', label: 'Rapaci in Villa · Yuna Lucky Owl', to: '/articolo/spettacolo-con-i-falchi' },
+  { when: '20 dicembre', label: 'RUNCORE Give More · Christmas Run', to: '/articolo/runcore-christmas-run' },
   { when: '23 – 27 dicembre', label: 'Il Villaggio di Babbo Natale', to: '/articolo/villaggio-di-babbo-natale' },
   { when: 'Dicembre – Gennaio', label: 'Villa Lab · Cartapesta e Terracotta', to: '/articolo/laboratorio-cartapesta-e-argilla' },
   { when: 'Febbraio 2027', label: 'Lecce Comic · Fumetto e Cultura Pop', to: '/articolo/lecce-comic' },
@@ -118,13 +119,13 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
         <h2 className="section-head">In diretta & Contatti</h2>
         <ul className="list-unstyled mb-0 aside-live">
           <li>
-            <a href="https://radiorama.online/" target="_blank" rel="noopener noreferrer">
-              Radio Rama · Diretta radio
+            <a href="https://radionorba.it/" target="_blank" rel="noopener noreferrer">
+              Radio Norba · Diretta radio
             </a>
           </li>
           <li>
-            <a href="https://trnews.it/" target="_blank" rel="noopener noreferrer">
-              Tele Rama · Diretta TV
+            <a href="https://telenorba.it/" target="_blank" rel="noopener noreferrer">
+              Tele Norba · Diretta TV
             </a>
           </li>
           <li>

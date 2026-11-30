@@ -55,10 +55,19 @@ export default function MediaGalleryView({
         subtitle: art.subtitle || 'Servizio video dalla Villa Comunale di Lecce',
         videoUrl: resolveMediaUrl(art.video_url),
         slug: art.slug,
-        kicker: art.type === 'evento' ? 'Video Evento' : 'Servizio Video · TeleRama',
+        kicker: art.type === 'evento' ? 'Video Evento' : 'Servizio Video · Tele Norba',
         categories: cats,
       });
     }
+    list.unshift({
+      id: 'vid-villa-27-novembre',
+      title: 'Villa Comunale · Momenti dalla Villa',
+      subtitle: 'Clip del 27 novembre 2026 dalla Villa Comunale Giuseppe Garibaldi di Lecce.',
+      videoUrl: resolveMediaUrl('/video/villa-27-novembre.mp4'),
+      slug: null,
+      kicker: 'Video · La Villa',
+      categories: [],
+    });
     list.push({
       id: 'vid-progetto-villa',
       title: 'Giardini pubblici Giuseppe Garibaldi · Il nuovo volto della Villa',

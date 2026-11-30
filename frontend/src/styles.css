@@ -2485,9 +2485,22 @@ a.calendar-entry-title:hover {
   letter-spacing: 0.02em;
 }
 
-.footer-media-tele-rama .media-mark-kicker,
-.footer-media-tele-rama .media-mark-name {
-  color: var(--red);
+.media-logo {
+  display: block;
+  width: auto;
+  max-width: 148px;
+  max-height: 72px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.footer-media-tele-norba .media-mark-kicker,
+.footer-media-tele-norba .media-mark-name {
+  color: #e4007c;
+}
+
+.footer-media-radio-norba {
+  background: rgba(0, 82, 180, 0.12);
 }
 
 .footer-media-caption {

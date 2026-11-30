@@ -2,20 +2,22 @@ export const CONTACT_EMAIL = 'andiamo.lavilla@gmail.com';
 
 export const BROADCASTS = [
   {
-    id: 'radio-rama',
-    name: 'Radio Rama',
+    id: 'radio-norba',
+    name: 'Radio Norba',
     kicker: 'Radio',
-    mark: 'Rama',
+    mark: 'Norba',
     caption: 'Segui la diretta radio',
-    href: 'https://radiorama.online/',
+    href: 'https://radionorba.it/',
+    logo: '/partner/radionorba.png',
   },
   {
-    id: 'tele-rama',
-    name: 'Tele Rama',
+    id: 'tele-norba',
+    name: 'Tele Norba',
     kicker: 'Tele',
-    mark: 'Rama',
+    mark: 'Norba',
     caption: 'Segui la diretta TV',
-    href: 'https://trnews.it/',
+    href: 'https://telenorba.it/',
+    logo: '/partner/telenorba.png',
   },
 ];
 

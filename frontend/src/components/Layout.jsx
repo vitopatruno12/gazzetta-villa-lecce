@@ -40,8 +40,8 @@ const FOOTER_COLUMNS = [
     links: [
       { href: 'https://www.instagram.com/villacomunalelecce/', label: 'Instagram' },
       { href: 'mailto:andiamo.lavilla@gmail.com', label: 'andiamo.lavilla@gmail.com' },
-      { href: 'https://radiorama.online/', label: 'Radio Rama' },
-      { href: 'https://trnews.it/', label: 'Tele Rama' },
+      { href: 'https://radionorba.it/', label: 'Radio Norba' },
+      { href: 'https://telenorba.it/', label: 'Tele Norba' },
     ],
   },
 ];
@@ -468,10 +468,14 @@ export default function Layout() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <span className="media-mark">
-                  <span className="media-mark-kicker">{item.kicker}</span>
-                  <span className="media-mark-name">{item.mark}</span>
-                </span>
+                {item.logo ? (
+                  <img className="media-logo" src={item.logo} alt={item.name} />
+                ) : (
+                  <span className="media-mark">
+                    <span className="media-mark-kicker">{item.kicker}</span>
+                    <span className="media-mark-name">{item.mark}</span>
+                  </span>
+                )}
                 <span className="footer-media-caption">{item.caption}</span>
               </a>
             ))}

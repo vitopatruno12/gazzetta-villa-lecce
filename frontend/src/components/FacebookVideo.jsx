@@ -5,6 +5,9 @@ const KNOWN_POSTERS = {
     '/eventi/natale-in-villa/video-natale-in-villa-poster.jpg',
   '/eventi/villa-lab/video-villa-lab.mp4':
     '/eventi/villa-lab/video-villa-lab-poster.jpg',
+  '/eventi/spettacolo-falchi/video-falchi.mp4':
+    '/eventi/spettacolo-falchi/falco-pellegrino.jpg',
+  '/video/villa-27-novembre.mp4': '/video/villa-27-novembre-poster.jpg',
 };
 
 function isDirectVideoFile(url) {
@@ -93,7 +96,11 @@ export default function FacebookVideo({ url, poster, title }) {
           poster={resolvedPoster}
           aria-label={title || 'Video La Villa Comunale di Lecce'}
         >
-          <source src={url} type="video/mp4" />
+          <source
+            src={url}
+            type={/\.mov(\?.*)?$/i.test(url) ? 'video/quicktime' : 'video/mp4'}
+          />
+          {/\.mov(\?.*)?$/i.test(url) && <source src={url} type="video/mp4" />}
           Il tuo browser non supporta la riproduzione video HTML5.
         </video>
       </div>

@@ -10,6 +10,7 @@ import {
   SLUG_CATEGORIES,
   categoryLabelOf,
 } from '../data/eventsCalendar';
+import { EXTRA_VIDEOS } from '../data/extraVideos';
 import { PROJECT_PATH, PROJECT_PHOTOS_PATH, PROJECT_VIDEO } from '../data/project';
 
 export const MEDIA_FILTERS = [
@@ -32,6 +33,7 @@ const EVENT_PRIORITY = [
   'the-dytt',
   'villaggio-di-babbo-natale',
   'festa-immacolata-villa-comunale',
+  'runcore-christmas-run',
   'passeggiata-con-i-pony',
   'musica-live-e-jam-session',
   'lecce-comic',
@@ -95,6 +97,12 @@ export default function MediaGalleryPage() {
       return 0;
     });
 
+    for (const extra of EXTRA_VIDEOS) {
+      if (!extra.videoUrl || seenUrls.has(extra.videoUrl)) continue;
+      seenUrls.add(extra.videoUrl);
+      list.push({ ...extra });
+    }
+
     for (const art of sortedForVideo) {
       if (!art.video_url || seenUrls.has(art.video_url)) continue;
       seenUrls.add(art.video_url);
@@ -114,7 +122,7 @@ export default function MediaGalleryPage() {
           ? 'Video Promo · Natale in Villa'
           : art.type === 'evento'
             ? 'Video Evento · La Villa'
-            : 'Servizio Video · TeleRama',
+            : 'Servizio Video · Tele Norba',
         categories: cats,
       });
     }

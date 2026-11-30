@@ -6,6 +6,7 @@ import {
   PROJECT_PDF,
   PROJECT_PHOTOS_PATH,
   PROJECT_VIDEO,
+  PROJECT_VIDEO_TYPE,
 } from '../data/project';
 
 export default function ProjectPage() {
@@ -29,6 +30,7 @@ export default function ProjectPage() {
       </p>
 
       <video className="project-video" controls playsInline preload="metadata">
+        <source src={PROJECT_VIDEO} type={PROJECT_VIDEO_TYPE} />
         <source src={PROJECT_VIDEO} type="video/mp4" />
       </video>
       <p className="project-callout">

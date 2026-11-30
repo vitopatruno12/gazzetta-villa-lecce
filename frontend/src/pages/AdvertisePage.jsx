@@ -19,7 +19,7 @@ export default function AdvertisePage() {
         <p>
           I banner con il logo compaiono in homepage. Nella pagina Partner restano le schede delle
           società sponsor: Gazza Ladra, Le Mani in Pasta, Le Mucche Volanti, Quarta Stefania – Casa
-          Quarta e Cristiana Vergari Academy.
+          Quarta, Cristiana Vergari Academy e Bein Partner.
         </p>
         <p>
           Per info e richieste scrivi a{' '}

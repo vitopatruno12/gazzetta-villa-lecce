@@ -28,6 +28,14 @@ export default function SponsorBanners() {
             !internalTo && company.website && !company.website.includes('example.com')
               ? company.website
               : null;
+          const img = (
+            <img
+              src={company.logo_url}
+              alt={company.name}
+              loading="lazy"
+              decoding="async"
+            />
+          );
           if (externalHref) {
             return (
               <a
@@ -37,7 +45,7 @@ export default function SponsorBanners() {
                 rel="noopener noreferrer"
                 key={company.id}
               >
-                <img src={company.logo_url} alt={company.name} />
+                {img}
               </a>
             );
           }
@@ -47,7 +55,7 @@ export default function SponsorBanners() {
               to={internalTo || '/sponsor'}
               key={company.id}
             >
-              <img src={company.logo_url} alt={company.name} />
+              {img}
             </Link>
           );
         })}
