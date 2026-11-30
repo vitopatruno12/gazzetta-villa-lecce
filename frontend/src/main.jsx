@@ -6,6 +6,12 @@ import App from './App.jsx';
 import { ClientAuthProvider } from './auth/ClientAuth.jsx';
 import './styles.css';
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((reg) => reg.unregister());
+  });
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
