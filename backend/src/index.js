@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import http from 'node:http';
 import express from 'express';
 import cors from 'cors';
@@ -63,6 +64,18 @@ app.use('/api/articles', articlesRoutes);
 app.use('/api/companies', companiesRoutes);
 app.use('/api/ads', adsRoutes);
 app.use('/api/media', mediaRoutes);
+
+const frontendDist = path.resolve(__dirname, '..', '..', 'frontend', 'dist');
+const frontendIndex = path.join(frontendDist, 'index.html');
+if (fs.existsSync(frontendIndex)) {
+  app.use(express.static(frontendDist));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+      return next();
+    }
+    return res.sendFile(frontendIndex);
+  });
+}
 
 app.use((err, _req, res, _next) => {
   console.error(err);

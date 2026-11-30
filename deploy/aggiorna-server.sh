@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Deploy completo — La Villa Comunale di Lecce (gazzetta-villa-lecce)
+# Uso sul server Linux:
+#   bash deploy/aggiorna-server.sh
+
+set -euo pipefail
+
+REPO="${VILLA_REPO:-$HOME/projects/gazzetta-villa-lecce}"
+BACKEND="$REPO/backend"
+FRONTEND="$REPO/frontend"
+ADMIN="$REPO/admin"
+WWW_ROOT="${VILLA_WWW_ROOT:-/var/www/villacomunalelecce}"
+PORT="${VILLA_BACKEND_PORT:-4000}"
+
+echo "=== Deploy La Villa Comunale di Lecce ==="
+echo "Repo:     $REPO"
+echo "WWW root: $WWW_ROOT"
+echo "Porta BE: $PORT"
+echo "-----------------------------------------"
+
+mkdir -p "$(dirname "$REPO")"
+if [[ ! -d "$REPO/.git" ]]; then
+  echo "[1/6] Clone repository da GitHub..."
+  git clone https://github.com/vitopatruno12/gazzetta-villa-lecce.git "$REPO"
+else
+  echo "[1/6] Aggiornamento codice da GitHub (origin/main)..."
+  cd "$REPO"
+  git fetch origin main
+  git checkout main
+  git pull --ff-only origin main
+fi
+
+cd "$REPO"
+
+echo "[2/6] Configurazione backend/.env..."
+if [[ ! -f "$BACKEND/.env" ]]; then
+  RAND_SECRET="$(openssl rand -hex 32 2>/dev/null || date +%s%N)"
+  cat > "$BACKEND/.env" <<EOF
+PORT=$PORT
+USE_PGLITE=1
+JWT_SECRET=$RAND_SECRET
+JWT_EXPIRES_IN=7d
+UPLOAD_DIR=uploads
+PUBLIC_SITE_URL=https://www.villacomunalelecce.it
+CORS_ORIGINS=https://www.villacomunalelecce.it,https://villacomunalelecce.it,http://87.27.78.247,http://localhost:5173,http://localhost:5174
+EOF
+  echo "Creato $BACKEND/.env con USE_PGLITE=1 e JWT_SECRET generato."
+fi
+
+echo "[3/6] Installazione dipendenze (backend, frontend, admin)..."
+npm --prefix "$BACKEND" install --omit=dev
+npm --prefix "$FRONTEND" install
+npm --prefix "$ADMIN" install
+
+echo "[4/6] Build frontend e admin..."
+npm --prefix "$FRONTEND" run build
+npm --prefix "$ADMIN" run build
+
+echo "[5/6] Avvio / riavvio backend con PM2 (villa-backend)..."
+if command -v pm2 >/dev/null 2>&1; then
+  if pm2 describe villa-backend >/dev/null 2>&1; then
+    pm2 restart villa-backend --update-env
+  else
+    pm2 start npm --name villa-backend --cwd "$BACKEND" -- run start
+  fi
+  pm2 save
+else
+  echo "ATTENZIONE: pm2 non trovato sul server. Avvia manualmente: cd $BACKEND && npm start"
+fi
+
+echo "[6/6] Pubblicazione statici in $WWW_ROOT..."
+if [[ -w "$(dirname "$WWW_ROOT")" ]] || [[ -w "$WWW_ROOT" ]]; then
+  mkdir -p "$WWW_ROOT" "$WWW_ROOT/admin"
+  rsync -a --delete "$FRONTEND/dist/" "$WWW_ROOT/"
+  mkdir -p "$WWW_ROOT/admin"
+  rsync -a --delete "$ADMIN/dist/" "$WWW_ROOT/admin/"
+elif command -v sudo >/dev/null 2>&1; then
+  sudo mkdir -p "$WWW_ROOT" "$WWW_ROOT/admin"
+  sudo rsync -a --delete "$FRONTEND/dist/" "$WWW_ROOT/"
+  sudo mkdir -p "$WWW_ROOT/admin"
+  sudo rsync -a --delete "$ADMIN/dist/" "$WWW_ROOT/admin/"
+fi
+
+echo ""
+echo "=== Deploy completato con successo! ==="
+echo "- Backend + Sito diretto: http://127.0.0.1:$PORT (health: /api/health)"
+echo "- Cartella web Nginx:     $WWW_ROOT"
