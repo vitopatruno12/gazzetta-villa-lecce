@@ -1,4 +1,4 @@
-export const CONTACT_EMAIL = 'andiamo.lavilla@gmail.com';
+export const CONTACT_EMAIL = 'info@villacomunalelecce.it';
 
 export const BROADCASTS = [
   {
