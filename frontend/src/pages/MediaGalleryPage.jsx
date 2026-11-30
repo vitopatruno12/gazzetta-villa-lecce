@@ -50,9 +50,9 @@ function parseGallery(raw) {
   }
 }
 
-function VideoPlayer({ url, title }) {
+function VideoPlayer({ url, poster, title }) {
   if (!url) return null;
-  return <FacebookVideo url={url} title={title} />;
+  return <FacebookVideo url={url} poster={poster} title={title} />;
 }
 
 export default function MediaGalleryPage() {
@@ -337,7 +337,7 @@ export default function MediaGalleryPage() {
                           <Link to={video.to}>{video.title}</Link>
                         </h3>
                         {video.subtitle && <p className="media-video-sub">{video.subtitle}</p>}
-                        <VideoPlayer url={video.videoUrl} title={video.title} />
+                        <VideoPlayer url={video.videoUrl} poster={video.posterUrl} title={video.title} />
                         <div className="media-video-foot">
                           <Link to={video.to} className="media-event-link">
                             {video.linkLabel}

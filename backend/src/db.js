@@ -383,6 +383,7 @@ La scaletta attraversa cinquant’anni di grande musica da ballare e da cantare 
 
 Conosciuta e seguita in tutto il Salento per il coinvolgimento diretto del pubblico, la band trasforma ogni appuntamento in una vera festa collettiva a cielo aperto, ideale per aprire il primo fine settimana natalizio tra musica, luci e condivisione.`,
     cover: '/eventi/nitecity/locandina.jpg',
+    video: '/video/band-5-dicembre.mp4',
     start: '2026-12-05',
   },
   {
@@ -661,6 +662,7 @@ Date in programma:
 • Sabato 26 dicembre 2026 (Santo Stefano in musica)
 • Sabato 2 gennaio 2027 (Jam session di inizio anno)`,
     cover: '/eventi/natale-in-villa/schede/musica-jam-session.jpg',
+    video: '/video/band-5-dicembre.mp4',
     gallery: null,
     start: '2026-12-05',
     end: '2027-01-02',
@@ -715,8 +717,8 @@ async function ensureDecemberConcerts() {
   for (const concert of DECEMBER_CONCERTS) {
     await queryImpl(
       `INSERT INTO articles
-         (slug, title, subtitle, body, type, status, cover_url, event_start, location, published_at)
-       VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, NOW() - INTERVAL '3 days')
+         (slug, title, subtitle, body, type, status, cover_url, video_url, event_start, location, published_at)
+       VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, $8, NOW() - INTERVAL '3 days')
        ON CONFLICT (slug) DO UPDATE
          SET title = EXCLUDED.title,
              subtitle = EXCLUDED.subtitle,
@@ -724,9 +726,19 @@ async function ensureDecemberConcerts() {
              type = 'evento',
              status = 'published',
              cover_url = EXCLUDED.cover_url,
+             video_url = COALESCE(EXCLUDED.video_url, articles.video_url),
              event_start = EXCLUDED.event_start,
              location = EXCLUDED.location`,
-      [concert.slug, concert.title, concert.subtitle, concert.body, concert.cover, concert.start, concert.location || null]
+      [
+        concert.slug,
+        concert.title,
+        concert.subtitle,
+        concert.body,
+        concert.cover,
+        concert.video || null,
+        concert.start,
+        concert.location || null,
+      ]
     );
   }
 

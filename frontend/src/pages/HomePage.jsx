@@ -268,18 +268,20 @@ export default function HomePage() {
 
         <Col lg={4} className="home-side">
           <AdSlot code="sidebar-home" variant="panel" className="mb-4" />
-          {EXTRA_VIDEOS[0] && (
-            <section className="sidebar-block mb-4">
-              <h2 className="section-head">Video · Momenti dalla Villa</h2>
-              <p className="aside-video-caption">{EXTRA_VIDEOS[0].subtitle}</p>
-              <FacebookVideo url={EXTRA_VIDEOS[0].videoUrl} title={EXTRA_VIDEOS[0].title} />
-              <p className="mt-2 mb-0">
-                <Link to="/foto?categoria=video" className="home-highlight-more">
-                  ▶ Tutti i video
-                </Link>
-              </p>
+          {EXTRA_VIDEOS.map((vid, idx) => (
+            <section key={vid.id} className="sidebar-block mb-4">
+              <h2 className="section-head">{vid.homeHeading || vid.title}</h2>
+              <p className="aside-video-caption">{vid.subtitle}</p>
+              <FacebookVideo url={vid.videoUrl} poster={vid.posterUrl} title={vid.title} />
+              {idx === 0 && (
+                <p className="mt-2 mb-0">
+                  <Link to="/foto?categoria=video" className="home-highlight-more">
+                    ▶ Tutti i video
+                  </Link>
+                </p>
+              )}
             </section>
-          )}
+          ))}
           {spotlight?.video_url && (
             <section className="sidebar-block mb-4">
               <h2 className="section-head">Video · Natale in Villa</h2>

@@ -59,15 +59,26 @@ export default function MediaGalleryView({
         categories: cats,
       });
     }
-    list.unshift({
-      id: 'vid-villa-27-novembre',
-      title: 'Villa Comunale · Momenti dalla Villa',
-      subtitle: 'Clip del 27 novembre 2026 dalla Villa Comunale Giuseppe Garibaldi di Lecce.',
-      videoUrl: resolveMediaUrl('/video/villa-27-novembre.mp4'),
-      slug: null,
-      kicker: 'Video · La Villa',
-      categories: [],
-    });
+    list.unshift(
+      {
+        id: 'vid-band-5-dicembre',
+        title: 'Vi aspettiamo il 5 dicembre · Musica Live in Villa',
+        subtitle: 'Sabato 5 dicembre prende il via il calendario musicale dal vivo in Villa Comunale di Lecce.',
+        videoUrl: resolveMediaUrl('/video/band-5-dicembre.mp4'),
+        slug: 'musica-live-e-jam-session',
+        kicker: 'Video · 5 Dicembre in Villa',
+        categories: ['musica', 'natale'],
+      },
+      {
+        id: 'vid-villa-27-novembre',
+        title: 'Villa Comunale · Momenti dalla Villa',
+        subtitle: 'Clip del 27 novembre 2026 dalla Villa Comunale Giuseppe Garibaldi di Lecce.',
+        videoUrl: resolveMediaUrl('/video/villa-27-novembre.mp4'),
+        slug: null,
+        kicker: 'Video · La Villa',
+        categories: [],
+      }
+    );
     list.push({
       id: 'vid-progetto-villa',
       title: 'Giardini pubblici Giuseppe Garibaldi · Il nuovo volto della Villa',

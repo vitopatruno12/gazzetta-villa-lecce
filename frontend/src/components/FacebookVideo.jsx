@@ -8,6 +8,7 @@ const KNOWN_POSTERS = {
   '/eventi/spettacolo-falchi/video-falchi.mp4':
     '/eventi/spettacolo-falchi/falco-pellegrino.jpg',
   '/video/villa-27-novembre.mp4': '/video/villa-27-novembre-poster.jpg',
+  '/video/band-5-dicembre.mp4': '/video/band-5-dicembre-poster.jpg',
 };
 
 function isDirectVideoFile(url) {
