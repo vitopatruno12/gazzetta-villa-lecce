@@ -1293,6 +1293,10 @@ a:hover {
     padding-right: 1.35rem;
   }
 
+  .sheet-main > *:last-child {
+    margin-bottom: 0 !important;
+  }
+
   .sheet-side {
     padding-left: 1.2rem;
     display: flex;
@@ -1302,13 +1306,21 @@ a:hover {
   .page-aside {
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
+    gap: 1.35rem;
     flex: 1 1 auto;
     height: 100%;
   }
 
-  .page-aside-sticky {
-    position: sticky;
-    top: min(4.35rem, calc(100vh - 56.5rem));
+  .page-aside .aside-menu,
+  .page-aside .sidebar-block,
+  .page-aside .aside-block-wrap,
+  .page-aside .aside-ad-fixed {
+    margin-bottom: 0 !important;
+  }
+
+  .page-aside .aside-block-wrap > .sidebar-block {
+    margin-bottom: 0 !important;
   }
 }
 
@@ -1669,10 +1681,21 @@ a:hover {
   .home-main {
     border-right: 1px solid var(--ink);
     padding-right: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
 
   .home-side {
     padding-left: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .home-main > *:last-child,
+  .home-side > *:last-child {
+    margin-bottom: 0 !important;
   }
 }
 
@@ -1824,6 +1847,7 @@ h1.section-head {
 
 .sidebar-block li:last-child {
   border-bottom: 0;
+  padding-bottom: 0;
 }
 
 .ad-slot {
@@ -1943,6 +1967,12 @@ h1.section-head {
   border-bottom: 1px solid var(--rule);
   padding-bottom: 1.25rem;
   margin-bottom: 1.35rem;
+}
+
+.news-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 0;
 }
 
 .news-thumb {

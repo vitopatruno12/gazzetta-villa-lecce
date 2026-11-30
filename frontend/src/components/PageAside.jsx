@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiGet } from '../api/client';
-import { EVENT_CATEGORIES } from '../data/eventsCalendar';
+import { EVENT_CALENDARS, EVENT_CATEGORIES } from '../data/eventsCalendar';
 import { EXTRA_VIDEOS } from '../data/extraVideos';
 import AdSlot from './AdSlot';
 import FacebookVideo from './FacebookVideo';
@@ -26,6 +26,42 @@ const QUICK_CALENDAR = [
   { when: 'Febbraio 2027', label: 'Lecce Comic · Fumetto e Cultura Pop', to: '/articolo/lecce-comic' },
 ];
 
+const PROJECT_SLIDE_GROUPS = [
+  {
+    key: 'proj-1',
+    kicker: 'Tavole del Progetto · Visione Generale',
+    title: 'Planimetrie e viali storici',
+    slides: [
+      { src: '/progetto/thumbs/slide-02.jpg', label: 'Inquadramento storico' },
+      { src: '/progetto/thumbs/slide-06.jpg', label: 'Masterplan generale' },
+      { src: '/progetto/thumbs/slide-07.jpg', label: 'Assi monumentali' },
+      { src: '/progetto/thumbs/slide-11.jpg', label: 'Tempietto e piazzale' },
+    ],
+  },
+  {
+    key: 'proj-2',
+    kicker: 'Tavole del Progetto · Spazi e Attività',
+    title: 'Aree eventi, mercatini e ludoteca',
+    slides: [
+      { src: '/progetto/thumbs/slide-12.jpg', label: 'Area spettacoli' },
+      { src: '/progetto/thumbs/slide-15.jpg', label: 'Percorsi espositivi' },
+      { src: '/progetto/thumbs/slide-18.jpg', label: 'Spazi per famiglie' },
+      { src: '/progetto/thumbs/slide-21.jpg', label: 'Aree gioco e verde' },
+    ],
+  },
+  {
+    key: 'proj-3',
+    kicker: 'Tavole del Progetto · Architettura & Natura',
+    title: 'Botanica, accoglienza e ristoro',
+    slides: [
+      { src: '/progetto/thumbs/slide-25.jpg', label: 'Patrimonio arboreo' },
+      { src: '/progetto/thumbs/slide-28.jpg', label: 'Chioschi e servizi' },
+      { src: '/progetto/thumbs/slide-31.jpg', label: 'Illuminazione artistica' },
+      { src: '/progetto/thumbs/slide-34.jpg', label: 'Fruizione sostenibile' },
+    ],
+  },
+];
+
 const TYPE_LABEL = {
   notizia: 'Cronaca',
   evento: 'Evento',
@@ -38,12 +74,51 @@ const SPONSOR_LINKS = {
   'cristiana-vergari-academy': '/articolo/cristiana-vergari-yoga-villa-comunale',
 };
 
+const BASE_BLOCK_GAP = 22;
+
+function parseGallery(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter(Boolean);
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function chunkArray(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) {
+    out.push(arr.slice(i, i + size));
+  }
+  return out;
+}
+
+function measureMainInnerHeight(mainCol) {
+  if (!mainCol || !mainCol.children.length) return 0;
+  const firstTop = mainCol.firstElementChild.getBoundingClientRect().top;
+  let maxBottom = firstTop;
+  for (const child of mainCol.children) {
+    const r = child.getBoundingClientRect();
+    if (r.height > 0 && r.bottom > maxBottom) {
+      maxBottom = r.bottom;
+    }
+  }
+  return Math.max(0, maxBottom - firstTop);
+}
+
 export default function PageAside({ excludeSlug = '', activeTo = '', skipType = '' }) {
+  const asideRef = useRef(null);
+  const heightCacheRef = useRef(new Map());
+  const lastWidthRef = useRef(0);
+
   const [articles, setArticles] = useState([]);
   const [companies, setCompanies] = useState([]);
+  const [visibleCount, setVisibleCount] = useState(6);
 
   useEffect(() => {
-    apiGet('/api/articles?limit=36')
+    apiGet('/api/articles?limit=50')
       .then((rows) => setArticles(Array.isArray(rows) ? rows : []))
       .catch(() => setArticles([]));
     apiGet('/api/companies')
@@ -51,14 +126,18 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
       .catch(() => setCompanies([]));
   }, []);
 
-  const isLongSection = activeTo === '/sezione/evento' || activeTo === '/foto';
+  const others = useMemo(
+    () => articles.filter((article) => article.slug !== excludeSlug),
+    [articles, excludeSlug]
+  );
 
-  const others = articles.filter((article) => article.slug !== excludeSlug);
-  const preferred = skipType ? others.filter((article) => article.type !== skipType) : others;
-  const filler = others.filter((article) => !preferred.some((item) => item.slug === article.slug));
-  const ordered = [...preferred, ...filler];
+  const ordered = useMemo(() => {
+    const preferred = skipType ? others.filter((article) => article.type !== skipType) : others;
+    const filler = others.filter((article) => !preferred.some((item) => item.slug === article.slug));
+    return [...preferred, ...filler];
+  }, [others, skipType]);
 
-  const featuredVideos = useMemo(() => {
+  const allVideos = useMemo(() => {
     const list = [];
     const seen = new Set();
     for (const extra of EXTRA_VIDEOS) {
@@ -77,7 +156,7 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
       if (!art.video_url || seen.has(art.video_url)) continue;
       seen.add(art.video_url);
       list.push({
-        id: `art-${art.id}`,
+        id: `art-vid-${art.id}`,
         title: art.title,
         subtitle: art.subtitle,
         videoUrl: art.video_url,
@@ -85,138 +164,57 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
         to: `/articolo/${art.slug}`,
       });
     }
-    return list.slice(0, isLongSection ? 3 : 1);
-  }, [ordered, isLongSection]);
+    return list;
+  }, [ordered]);
 
-  const photoHighlights = useMemo(() => {
+  const allPhotoTiles = useMemo(() => {
     const items = [];
     const seen = new Set();
     for (const art of others) {
-      if (!art.cover_url || seen.has(art.cover_url)) continue;
-      if (art.cover_url.includes('logo')) continue;
-      seen.add(art.cover_url);
-      items.push({
-        slug: art.slug,
-        title: art.title,
-        src: art.cover_url,
-      });
-      if (items.length >= 6) break;
+      const urls = [art.cover_url, ...parseGallery(art.gallery_urls)].filter(Boolean);
+      for (const src of urls) {
+        if (seen.has(src) || src.includes('logo')) continue;
+        seen.add(src);
+        items.push({
+          key: `${art.slug}::${src}`,
+          slug: art.slug,
+          title: art.title,
+          src,
+        });
+      }
     }
     return items;
   }, [others]);
 
-  const news = ordered.slice(0, isLongSection ? 16 : 12);
+  const middleBlocks = useMemo(() => {
+    const blocks = [];
 
-  return (
-    <aside className="page-aside">
-      <nav className="aside-menu" aria-label="Sezioni">
-        {MENU.map((item) => (
-          <Link key={item.to} to={item.to} className={item.to === activeTo ? 'is-active' : undefined}>
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-
-      <AdSlot code="sidebar-home" variant="panel" className="mb-4" />
-
-      <section className="sidebar-block aside-editorial-box">
-        <div className="section-kicker mb-1">Giardini Giuseppe Garibaldi</div>
-        <h3 className="aside-box-title">La Villa Comunale vive tutto l’anno</h3>
-        <p className="aside-box-text">
-          Polmone verde storico nel cuore di Lecce, i Giardini pubblici Giuseppe Garibaldi sono da
-          oltre un secolo il luogo d’incontro privilegiato della città: tra viali alberati
-          monumentali, sculture storiche e l’iconico tempietto armonico, il parco accoglie
-          famiglie, bambini, giovani e visitatori con un calendario continuo di mercatini
-          dell’artigianato salentino, laboratori creativi di cartapesta e creta, concerti dal vivo,
-          educazione ambientale e attività dedicate al benessere psicofisico all’aria aperta.
-        </p>
-        <Link to="/progetto" className="aside-box-link">
-          Scopri il progetto di riqualificazione →
-        </Link>
-      </section>
-
-      {featuredVideos.map((vid, idx) => (
-        <section key={vid.id} className="sidebar-block">
-          <h2 className="section-head">{idx === 0 ? 'Video in evidenza' : 'Video dalla Villa'}</h2>
-          <Link to={vid.to} className="aside-title mb-1">
-            {vid.title}
-          </Link>
-          {vid.subtitle && <p className="aside-video-caption">{vid.subtitle}</p>}
-          <FacebookVideo url={vid.videoUrl} poster={vid.posterUrl} title={vid.title} />
-        </section>
-      ))}
-
-      <section className="sidebar-block">
-        <h2 className="section-head">Appuntamenti chiave</h2>
-        <ul className="list-unstyled mb-0">
-          {QUICK_CALENDAR.filter((item) => !item.to.endsWith(`/${excludeSlug}`)).map((item) => (
-            <li key={item.to}>
-              <div className="section-kicker mb-1">{item.when}</div>
-              <Link to={item.to} className="aside-title">
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {photoHighlights.length > 0 && (
-        <section className="sidebar-block">
-          <h2 className="section-head">Scatti dagli eventi</h2>
-          <div className="aside-photo-grid">
-            {photoHighlights.map((item) => (
-              <Link key={item.slug} to={`/articolo/${item.slug}`} className="aside-photo-tile" title={item.title}>
-                <img src={item.src} alt={item.title} loading="lazy" />
-                <span>{item.title}</span>
-              </Link>
-            ))}
-          </div>
-          <p className="mt-2 mb-0">
-            <Link to="/foto" className="aside-box-link">
-              Tutte le foto e i video →
-            </Link>
+    // 1. Box editoriale principale
+    blocks.push({
+      key: 'editorial-intro',
+      node: (
+        <section className="sidebar-block aside-editorial-box" data-block-key="editorial-intro">
+          <div className="section-kicker mb-1">Giardini Giuseppe Garibaldi</div>
+          <h3 className="aside-box-title">La Villa Comunale vive tutto l’anno</h3>
+          <p className="aside-box-text">
+            Polmone verde storico nel cuore di Lecce, i Giardini pubblici Giuseppe Garibaldi sono da
+            oltre un secolo il luogo d’incontro privilegiato della città: tra viali alberati
+            monumentali, sculture storiche e l’iconico tempietto armonico, il parco accoglie
+            famiglie, bambini, giovani e visitatori con mercatini artigianali, laboratori creativi,
+            concerti dal vivo e benessere all’aria aperta.
           </p>
-        </section>
-      )}
-
-      {news.length > 0 && (
-        <section className="sidebar-block">
-          <h2 className="section-head"> Approfondimenti & Schede</h2>
-          <ul className="list-unstyled mb-0">
-            {news.map((article) => (
-              <li key={article.id}>
-                <div className="section-kicker mb-1">{TYPE_LABEL[article.type] || article.type}</div>
-                <Link to={`/articolo/${article.slug}`} className="aside-title">
-                  {article.title}
-                </Link>
-                {article.subtitle && <p className="aside-deck">{article.subtitle}</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="sidebar-block aside-project-card">
-        <div className="section-kicker mb-1">Architettura & Verde</div>
-        <h3 className="aside-box-title">Il nuovo volto dei Giardini Garibaldi</h3>
-        <Link to="/progetto" className="aside-project-thumb">
-          <img src="/progetto/slide-01.jpg" alt="Progetto Giardini Giuseppe Garibaldi Lecce" loading="lazy" />
-        </Link>
-        <p className="aside-deck mb-2">
-          Planimetrie, aree tematiche, ludoteca, chioschi e spazi per eventi culturali in Villa Comunale.
-        </p>
-        <div className="d-flex flex-wrap gap-3">
           <Link to="/progetto" className="aside-box-link">
-            Il progetto →
+            Scopri il progetto di riqualificazione →
           </Link>
-          <Link to="/progetto/foto" className="aside-box-link">
-            Tavole e foto →
-          </Link>
-        </div>
-      </section>
+        </section>
+      ),
+    });
 
-      <div className="page-aside-sticky">
-        <section className="sidebar-block">
+    // 2. Categorie Eventi
+    blocks.push({
+      key: 'cat-pills',
+      node: (
+        <section className="sidebar-block" data-block-key="cat-pills">
           <h2 className="section-head">Categorie Eventi</h2>
           <div className="aside-cat-pills">
             {EVENT_CATEGORIES.map((cat) => (
@@ -233,9 +231,15 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
             </Link>
           </div>
         </section>
+      ),
+    });
 
-        {companies.length > 0 && (
-          <section className="sidebar-block">
+    // 3. Partner della Villa
+    if (companies.length > 0) {
+      blocks.push({
+        key: 'partners-grid',
+        node: (
+          <section className="sidebar-block" data-block-key="partners-grid">
             <h2 className="section-head">Partner della Villa</h2>
             <div className="aside-partner-grid">
               {companies.slice(0, 6).map((company) => {
@@ -279,57 +283,473 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
               </Link>
             </p>
           </section>
-        )}
+        ),
+      });
+    }
 
-        <section className="sidebar-block">
-          <h2 className="section-head">In diretta & Contatti</h2>
-          <ul className="list-unstyled mb-0 aside-live">
-            <li>
-              <a href="https://radionorba.it/" target="_blank" rel="noopener noreferrer">
-                Radio Norba · Diretta radio
-              </a>
-            </li>
-            <li>
-              <a href="https://telenorba.it/" target="_blank" rel="noopener noreferrer">
-                Tele Norba · Diretta TV
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://www.instagram.com/lavillacomunale_lecce/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Instagram · @lavillacomunale_lecce
-              </a>
-            </li>
-            <li>
-              <a href="mailto:andiamo.lavilla@gmail.com">
-                Scrivici · andiamo.lavilla@gmail.com
-              </a>
-            </li>
-          </ul>
-        </section>
+    // 4. Appuntamenti chiave
+    const quickItems = QUICK_CALENDAR.filter((item) => !item.to.endsWith(`/${excludeSlug}`));
+    if (quickItems.length > 0) {
+      blocks.push({
+        key: 'quick-calendar',
+        node: (
+          <section className="sidebar-block" data-block-key="quick-calendar">
+            <h2 className="section-head">Appuntamenti chiave</h2>
+            <ul className="list-unstyled mb-0">
+              {quickItems.map((item) => (
+                <li key={item.to}>
+                  <div className="section-kicker mb-1">{item.when}</div>
+                  <Link to={item.to} className="aside-title">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ),
+      });
+    }
 
-        <section className="sidebar-block aside-editorial-box mb-0">
-          <div className="section-kicker mb-1">Ingresso Libero · Lecce Centro</div>
-          <h3 className="aside-box-title">Vieni a vivere la Villa Comunale</h3>
-          <p className="aside-box-text">
-            Giardini pubblici Giuseppe Garibaldi · Via XXV Luglio, a due passi da Piazza
-            Sant’Oronzo (73100 Lecce). Scopri ogni settimana mercatini artigianali, musica dal vivo,
-            laboratori per bambini, benessere nel verde e incontri culturali aperti a tutta la
-            città.
-          </p>
-          <div className="d-flex flex-wrap justify-content-between gap-2">
-            <Link to="/sezione/evento#calendario" className="aside-box-link">
-              Calendario completo →
+    // 5. Primo video in evidenza
+    if (allVideos[0]) {
+      const v0 = allVideos[0];
+      blocks.push({
+        key: `video-${v0.id}`,
+        node: (
+          <section className="sidebar-block" data-block-key={`video-${v0.id}`}>
+            <h2 className="section-head">Video in evidenza</h2>
+            <Link to={v0.to} className="aside-title mb-1">
+              {v0.title}
             </Link>
-            <Link to="/lavora-con-noi" className="aside-box-link">
-              Collabora con noi →
+            {v0.subtitle && <p className="aside-video-caption">{v0.subtitle}</p>}
+            <FacebookVideo url={v0.videoUrl} poster={v0.posterUrl} title={v0.title} />
+          </section>
+        ),
+      });
+    }
+
+    // 6. Prima griglia foto eventi
+    const photoGroups = chunkArray(allPhotoTiles, 4);
+    if (photoGroups[0]) {
+      blocks.push({
+        key: 'photos-group-0',
+        node: (
+          <section className="sidebar-block" data-block-key="photos-group-0">
+            <h2 className="section-head">Scatti dagli eventi</h2>
+            <div className="aside-photo-grid">
+              {photoGroups[0].map((item) => (
+                <Link key={item.key} to={`/articolo/${item.slug}`} className="aside-photo-tile" title={item.title}>
+                  <img src={item.src} alt={item.title} loading="lazy" />
+                  <span>{item.title}</span>
+                </Link>
+              ))}
+            </div>
+            <p className="mt-2 mb-0">
+              <Link to="/foto" className="aside-box-link">
+                Tutte le foto e i video →
+              </Link>
+            </p>
+          </section>
+        ),
+      });
+    }
+
+    // 7. Anteprima progetto
+    blocks.push({
+      key: 'project-main-card',
+      node: (
+        <section className="sidebar-block aside-project-card" data-block-key="project-main-card">
+          <div className="section-kicker mb-1">Architettura & Verde</div>
+          <h3 className="aside-box-title">Il nuovo volto dei Giardini Garibaldi</h3>
+          <Link to="/progetto" className="aside-project-thumb">
+            <img src="/progetto/slide-01.jpg" alt="Progetto Giardini Giuseppe Garibaldi Lecce" loading="lazy" />
+          </Link>
+          <p className="aside-deck mb-2">
+            Planimetrie, aree tematiche, ludoteca, chioschi e spazi per eventi culturali in Villa Comunale.
+          </p>
+          <div className="d-flex flex-wrap gap-3">
+            <Link to="/progetto" className="aside-box-link">
+              Il progetto →
+            </Link>
+            <Link to="/progetto/foto" className="aside-box-link">
+              Tavole e foto →
             </Link>
           </div>
         </section>
-      </div>
+      ),
+    });
+
+    // 8+. Alternanza equilibrata di notizie, video, gallerie fotografiche, tavole progetto e calendari
+    const newsChunks = chunkArray(ordered, 4);
+    const maxRounds = Math.max(
+      newsChunks.length,
+      allVideos.length,
+      photoGroups.length,
+      PROJECT_SLIDE_GROUPS.length,
+      EVENT_CALENDARS.length
+    );
+
+    for (let r = 0; r < maxRounds; r += 1) {
+      if (newsChunks[r]) {
+        const key = `news-chunk-${r}`;
+        blocks.push({
+          key,
+          node: (
+            <section className="sidebar-block" data-block-key={key}>
+              <h2 className="section-head">
+                {r === 0 ? 'Altre notizie & Schede' : `Dalla Villa · Rassegna ${r + 1}`}
+              </h2>
+              <ul className="list-unstyled mb-0">
+                {newsChunks[r].map((article) => (
+                  <li key={article.id}>
+                    <div className="section-kicker mb-1">{TYPE_LABEL[article.type] || article.type}</div>
+                    <Link to={`/articolo/${article.slug}`} className="aside-title">
+                      {article.title}
+                    </Link>
+                    {article.subtitle && <p className="aside-deck">{article.subtitle}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ),
+        });
+      }
+
+      if (r > 0 && allVideos[r]) {
+        const vid = allVideos[r];
+        const key = `video-${vid.id}`;
+        blocks.push({
+          key,
+          node: (
+            <section className="sidebar-block" data-block-key={key}>
+              <h2 className="section-head">Video dalla Villa</h2>
+              <Link to={vid.to} className="aside-title mb-1">
+                {vid.title}
+              </Link>
+              {vid.subtitle && <p className="aside-video-caption">{vid.subtitle}</p>}
+              <FacebookVideo url={vid.videoUrl} poster={vid.posterUrl} title={vid.title} />
+            </section>
+          ),
+        });
+      }
+
+      if (r > 0 && photoGroups[r]) {
+        const key = `photos-group-${r}`;
+        blocks.push({
+          key,
+          node: (
+            <section className="sidebar-block" data-block-key={key}>
+              <h2 className="section-head">Galleria Eventi · Selezione {r + 1}</h2>
+              <div className="aside-photo-grid">
+                {photoGroups[r].map((item) => (
+                  <Link key={item.key} to={`/articolo/${item.slug}`} className="aside-photo-tile" title={item.title}>
+                    <img src={item.src} alt={item.title} loading="lazy" />
+                    <span>{item.title}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ),
+        });
+      }
+
+      if (PROJECT_SLIDE_GROUPS[r]) {
+        const pg = PROJECT_SLIDE_GROUPS[r];
+        blocks.push({
+          key: pg.key,
+          node: (
+            <section className="sidebar-block" data-block-key={pg.key}>
+              <div className="section-kicker mb-1">{pg.kicker}</div>
+              <h2 className="section-head">{pg.title}</h2>
+              <div className="aside-photo-grid">
+                {pg.slides.map((sl) => (
+                  <Link key={sl.src} to="/progetto/foto" className="aside-photo-tile" title={sl.label}>
+                    <img src={sl.src} alt={sl.label} loading="lazy" />
+                    <span>{sl.label}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ),
+        });
+      }
+
+      if (EVENT_CALENDARS[r]) {
+        const cal = EVENT_CALENDARS[r];
+        const key = `cal-summary-${cal.id}`;
+        blocks.push({
+          key,
+          node: (
+            <section className="sidebar-block aside-editorial-box" data-block-key={key}>
+              <div className="section-kicker mb-1">Programma Ufficiale</div>
+              <h3 className="aside-box-title">{cal.period}</h3>
+              <ul className="list-unstyled mb-0">
+                {cal.entries.slice(0, 4).map((en, i) => (
+                  <li key={i}>
+                    <div className="section-kicker mb-1">{en.dates}</div>
+                    {en.slug ? (
+                      <Link to={`/articolo/${en.slug}`} className="aside-title">
+                        {en.title}
+                      </Link>
+                    ) : (
+                      <span className="aside-title">{en.title}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ),
+        });
+      }
+    }
+
+    // Schede illustrate singole per coprire anche pagine lunghissime con precisione fine
+    for (const art of ordered) {
+      if (!art.cover_url || art.cover_url.includes('logo')) continue;
+      const key = `spotlight-card-${art.slug}`;
+      blocks.push({
+        key,
+        node: (
+          <section className="sidebar-block aside-project-card" data-block-key={key}>
+            <div className="section-kicker mb-1">{TYPE_LABEL[art.type] || 'In Villa'}</div>
+            <h3 className="aside-box-title">
+              <Link to={`/articolo/${art.slug}`}>{art.title}</Link>
+            </h3>
+            <Link to={`/articolo/${art.slug}`} className="aside-project-thumb">
+              <img src={art.cover_url} alt={art.title} loading="lazy" />
+            </Link>
+            {art.subtitle && <p className="aside-deck mb-2">{art.subtitle}</p>}
+            <Link to={`/articolo/${art.slug}`} className="aside-box-link">
+              Approfondisci →
+            </Link>
+          </section>
+        ),
+      });
+    }
+
+    blocks.push({
+      key: 'visit-villa-box',
+      node: (
+        <section className="sidebar-block aside-editorial-box" data-block-key="visit-villa-box">
+          <div className="section-kicker mb-1">Ingresso Libero · Lecce Centro</div>
+          <h3 className="aside-box-title">Vieni a vivere la Villa Comunale</h3>
+          <p className="aside-box-text mb-2">
+            Giardini pubblici Giuseppe Garibaldi · Via XXV Luglio, a due passi da Piazza
+            Sant’Oronzo (73100 Lecce). Eventi, mercatini, musica, laboratori e benessere nel verde.
+          </p>
+          <div className="d-flex flex-wrap justify-content-between gap-2">
+            <Link to="/sezione/evento#calendario" className="aside-box-link">
+              Calendario →
+            </Link>
+            <Link to="/lavora-con-noi" className="aside-box-link">
+              Collabora →
+            </Link>
+          </div>
+        </section>
+      ),
+    });
+
+    return blocks;
+  }, [allPhotoTiles, allVideos, companies, excludeSlug, ordered]);
+
+  useEffect(() => {
+    heightCacheRef.current.clear();
+  }, [activeTo, excludeSlug, skipType, articles.length, companies.length]);
+
+  const syncSidebarHeight = useCallback(() => {
+    const asideEl = asideRef.current;
+    if (!asideEl) return;
+
+    if (window.innerWidth < 992) {
+      setVisibleCount((prev) => (prev === 6 ? prev : 6));
+      return;
+    }
+
+    const rowEl = asideEl.closest('.row');
+    const mainCol = rowEl?.querySelector('.sheet-main');
+    if (!mainCol) return;
+
+    const currentWidth = Math.round(asideEl.clientWidth);
+    if (Math.abs(currentWidth - lastWidthRef.current) > 10) {
+      heightCacheRef.current.clear();
+      lastWidthRef.current = currentWidth;
+    }
+
+    const targetHeight = measureMainInnerHeight(mainCol);
+    if (targetHeight <= 0) return;
+
+    // Misura altezza dei figli attualmente renderizzati in asideEl
+    const children = Array.from(asideEl.children);
+    let fixedHeight = 0;
+    const renderedMiddleHeights = [];
+
+    for (const child of children) {
+      const h = child.getBoundingClientRect().height;
+      const blockKey = child.getAttribute('data-block-key');
+      if (blockKey) {
+        heightCacheRef.current.set(blockKey, h);
+        renderedMiddleHeights.push({ key: blockKey, h });
+      } else {
+        fixedHeight += h;
+      }
+    }
+
+    // Conteggio gap base tra tutti gli elementi (2 fissi sopra + 1 fisso sotto + N centrali)
+    const fixedCount = children.length - renderedMiddleHeights.length;
+    const totalWithCount = (count) => {
+      let sum = fixedHeight;
+      for (let i = 0; i < count; i += 1) {
+        const key = middleBlocks[i]?.key;
+        const h =
+          i < renderedMiddleHeights.length
+            ? renderedMiddleHeights[i].h
+            : heightCacheRef.current.get(key) ?? 380;
+        sum += h;
+      }
+      const totalItems = fixedCount + count;
+      if (totalItems > 1) {
+        sum += (totalItems - 1) * BASE_BLOCK_GAP;
+      }
+      return sum;
+    };
+
+    const currentCount = renderedMiddleHeights.length;
+    const currentNatural = totalWithCount(currentCount);
+
+    // Se la sidebar supera l'altezza della colonna sinistra, riduci subito al massimo che entra
+    if (currentNatural > targetHeight + 6 && currentCount > 0) {
+      let best = 0;
+      for (let k = currentCount - 1; k >= 0; k -= 1) {
+        if (totalWithCount(k) <= targetHeight + 6) {
+          best = k;
+          break;
+        }
+      }
+      if (best !== currentCount) {
+        setVisibleCount(best);
+      }
+      return;
+    }
+
+    // Se la sidebar e' piu' corta della colonna sinistra, aggiungi blocchi finche' entrano senza sforare
+    if (currentNatural < targetHeight - 36 && currentCount < middleBlocks.length) {
+      let nextCount = currentCount;
+      while (nextCount < middleBlocks.length) {
+        const nextBlock = middleBlocks[nextCount];
+        const knownH = heightCacheRef.current.get(nextBlock.key);
+        if (knownH !== undefined) {
+          if (totalWithCount(nextCount) + knownH + BASE_BLOCK_GAP <= targetHeight + 6) {
+            nextCount += 1;
+          } else {
+            break;
+          }
+        } else {
+          // Blocco non ancora misurato: sblocca un passo (o piu' passi se il disavanzo e' grande)
+          const deficit = targetHeight - totalWithCount(nextCount);
+          const jump = Math.max(1, Math.min(middleBlocks.length - nextCount, Math.floor(deficit / 520)));
+          nextCount += jump;
+          break;
+        }
+      }
+      if (nextCount !== currentCount) {
+        setVisibleCount(nextCount);
+      }
+    }
+  }, [middleBlocks]);
+
+  useLayoutEffect(() => {
+    syncSidebarHeight();
+  }, [syncSidebarHeight, visibleCount, articles, companies]);
+
+  useEffect(() => {
+    const asideEl = asideRef.current;
+    const mainCol = asideEl?.closest('.row')?.querySelector('.sheet-main');
+    if (!asideEl || !mainCol) return undefined;
+
+    let rafId = 0;
+    const schedule = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(syncSidebarHeight);
+    };
+
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
+    if (ro) {
+      ro.observe(mainCol);
+      for (const child of mainCol.children) ro.observe(child);
+      ro.observe(asideEl);
+    }
+
+    window.addEventListener('resize', schedule);
+    mainCol.addEventListener('load', schedule, true);
+    asideEl.addEventListener('load', schedule, true);
+    mainCol.addEventListener('loadedmetadata', schedule, true);
+    asideEl.addEventListener('loadedmetadata', schedule, true);
+
+    const t1 = setTimeout(schedule, 250);
+    const t2 = setTimeout(schedule, 900);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', schedule);
+      mainCol.removeEventListener('load', schedule, true);
+      asideEl.removeEventListener('load', schedule, true);
+      mainCol.removeEventListener('loadedmetadata', schedule, true);
+      asideEl.removeEventListener('loadedmetadata', schedule, true);
+    };
+  }, [syncSidebarHeight, articles.length]);
+
+  const clampedCount = Math.max(0, Math.min(visibleCount, middleBlocks.length));
+
+  return (
+    <aside ref={asideRef} className="page-aside">
+      <nav className="aside-menu" aria-label="Sezioni">
+        {MENU.map((item) => (
+          <Link key={item.to} to={item.to} className={item.to === activeTo ? 'is-active' : undefined}>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+
+      <AdSlot code="sidebar-home" variant="panel" className="aside-ad-fixed" />
+
+      {middleBlocks.slice(0, clampedCount).map((block) => (
+        <div key={block.key} data-block-key={block.key} className="aside-block-wrap">
+          {block.node}
+        </div>
+      ))}
+
+      <section className="sidebar-block aside-contacts-final mb-0">
+        <h2 className="section-head">In diretta & Contatti</h2>
+        <ul className="list-unstyled mb-0 aside-live">
+          <li>
+            <a href="https://radionorba.it/" target="_blank" rel="noopener noreferrer">
+              Radio Norba · Diretta radio
+            </a>
+          </li>
+          <li>
+            <a href="https://telenorba.it/" target="_blank" rel="noopener noreferrer">
+              Tele Norba · Diretta TV
+            </a>
+          </li>
+          <li>
+            <a
+              href="https://www.instagram.com/lavillacomunale_lecce/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Instagram · @lavillacomunale_lecce
+            </a>
+          </li>
+          <li>
+            <a href="mailto:andiamo.lavilla@gmail.com">
+              Scrivici · andiamo.lavilla@gmail.com
+            </a>
+          </li>
+        </ul>
+      </section>
     </aside>
   );
 }
