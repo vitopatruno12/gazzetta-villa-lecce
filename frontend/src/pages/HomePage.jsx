@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { apiGet } from '../api/client';
@@ -10,6 +10,7 @@ import { EXTRA_VIDEOS } from '../data/extraVideos';
 import { PROJECT_ARTICLE_SLUG, PROJECT_PATH } from '../data/project';
 
 const NATALE_SLUG = 'un-natale-in-villa';
+const CARD_GAP = 20;
 
 function formatDate(value) {
   if (!value) return '';
@@ -33,17 +34,312 @@ function pickNextEvent(articles) {
     .sort((a, b) => new Date(a.event_start) - new Date(b.event_start))[0];
 }
 
+function guessCoverRatio(url) {
+  if (!url) return 0;
+  if (url.includes('quarta-stefania')) return 0.36;
+  if (url.includes('/schede/')) return 0.52;
+  if (url.includes('runcore')) return 1.0;
+  if (url.includes('falco') || url.includes('spettacolo-falchi')) return 1.18;
+  if (url.includes('yoga-cristiana-vergari')) return 1.25;
+  if (url.includes('locandina')) return 1.22;
+  return 0.72;
+}
+
+function shortBodyExcerpt(body, maxChars = 150) {
+  if (!body) return '';
+  const clean = String(body)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !/^(Link|Sito web:|Facebook:|Instagram:|•)/i.test(l))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (clean.length <= maxChars) return clean;
+  return `${clean.slice(0, maxChars).replace(/\s+\S*$/, '')}…`;
+}
+
+function packBalancedColumns(pool, targetHeight, colWidth, heightCache, ratioCache) {
+  const estimate = (art) => {
+    const cached = heightCache.get(art.id);
+    if (cached) return cached;
+    const ratio = ratioCache.get(art.slug) ?? guessCoverRatio(art.cover_url);
+    const imgH = art.cover_url ? Math.round(colWidth * ratio) : 0;
+    const titleLines = Math.ceil((art.title?.length || 24) / 26);
+    const subLines = art.subtitle ? Math.ceil(art.subtitle.length / 38) : 0;
+    return imgH + 54 + titleLines * 24 + subLines * 18;
+  };
+
+  const left = [];
+  const right = [];
+  let hLeft = 0;
+  let hRight = 0;
+
+  for (const art of pool) {
+    const h = estimate(art);
+    const tryFirstLeft = hLeft <= hRight;
+    const order = tryFirstLeft ? ['L', 'R'] : ['R', 'L'];
+
+    let placed = false;
+    for (const side of order) {
+      const curH = side === 'L' ? hLeft : hRight;
+      const list = side === 'L' ? left : right;
+      const nextH = curH + (list.length > 0 ? CARD_GAP : 0) + h;
+
+      if (list.length === 0 || nextH <= targetHeight + 65) {
+        list.push(art);
+        if (side === 'L') hLeft = nextH;
+        else hRight = nextH;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed && hLeft >= targetHeight - 90 && hRight >= targetHeight - 90) {
+      break;
+    }
+  }
+
+  return { left, right, hLeft, hRight };
+}
+
+function GridArticleCard({ article: a, forceUniformThumb = false, showExcerpt = false, onRatio }) {
+  return (
+    <article className="article-card home-stack-card" data-card-id={a.id}>
+      {a.cover_url && (
+        <Link
+          to={`/articolo/${a.slug}`}
+          className={forceUniformThumb ? 'home-uniform-thumb' : 'home-natural-thumb'}
+        >
+          <img
+            className="article-cover"
+            src={a.cover_url}
+            alt=""
+            onLoad={(e) => {
+              const { naturalWidth, naturalHeight } = e.currentTarget;
+              if (naturalWidth && naturalHeight && onRatio) {
+                onRatio(a.slug, naturalHeight / naturalWidth);
+              }
+            }}
+          />
+        </Link>
+      )}
+      <div className="article-card-copy">
+        <div className="meta mb-1">
+          <Badge className="badge-type me-2">{a.type}</Badge>
+          {a.is_sponsored && <Badge className="badge-sponsored">Sponsor</Badge>}
+        </div>
+        <h3>
+          <Link to={`/articolo/${a.slug}`}>{a.title}</Link>
+        </h3>
+        {a.subtitle && <p className="text-muted small mb-1">{a.subtitle}</p>}
+        {showExcerpt && a.body && (
+          <p className="home-card-excerpt mb-1">{shortBodyExcerpt(a.body, 145)}</p>
+        )}
+        <p className="text-muted small mb-0">
+          {formatDate(a.event_start || a.published_at)}
+        </p>
+      </div>
+    </article>
+  );
+}
+
 export default function HomePage() {
+  const mainRef = useRef(null);
+  const sideRef = useRef(null);
+  const eventsGridRef = useRef(null);
+  const cardHeightCacheRef = useRef(new Map());
+  const ratioCacheRef = useRef(new Map());
+  const seenPacksRef = useRef(new Set());
+  const lastWidthRef = useRef(0);
+
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [packedEvents, setPackedEvents] = useState(null);
 
   useEffect(() => {
-    apiGet('/api/articles?limit=24')
+    apiGet('/api/articles?limit=45')
       .then(setArticles)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  const spotlight = articles.find((article) => article.slug === NATALE_SLUG);
+  const news = useMemo(
+    () => articles.filter((article) => article.slug !== NATALE_SLUG),
+    [articles]
+  );
+  const hero = news.find((article) => article.type === 'notizia') || news[0];
+  const rest = useMemo(
+    () => news.filter((article) => article.id !== hero?.id),
+    [news, hero?.id]
+  );
+  const yogaSpotlight = articles.find(
+    (article) => article.slug === 'cristiana-vergari-yoga-villa-comunale'
+  );
+  const villaLabVideo = articles.find(
+    (article) => article.slug === 'laboratorio-cartapesta-e-argilla' && article.video_url
+  );
+  const side = [
+    spotlight,
+    yogaSpotlight,
+    ...news.filter((a) => a.slug !== 'cristiana-vergari-yoga-villa-comunale'),
+  ]
+    .filter(Boolean)
+    .slice(0, 6);
+
+  // Mettiamo Cronaca e Avvisi sopra, ed Eventi come sezione finale bilanciata al pixel con la sidebar
+  const groups = useMemo(() => {
+    return [
+      { type: 'notizia', title: 'Cronaca', to: '/sezione/notizia', maxItems: 4 },
+      { type: 'avviso', title: 'Avvisi', to: '/sezione/avviso', maxItems: 4 },
+      { type: 'evento', title: 'Eventi', to: '/sezione/evento', maxItems: 24 },
+    ]
+      .map((group) => {
+        const items = rest.filter((article) => article.type === group.type);
+        const nextEvent = group.type === 'evento' ? pickNextEvent(items) : null;
+        const ordered = nextEvent
+          ? [nextEvent, ...items.filter((article) => article.id !== nextEvent.id)]
+          : items;
+        return {
+          ...group,
+          articles: ordered.slice(0, group.maxItems),
+          nextId: nextEvent?.id || null,
+        };
+      })
+      .filter((group) => group.articles.length);
+  }, [rest]);
+
+  const eventGroup = groups.find((g) => g.type === 'evento');
+  const eventPool = useMemo(
+    () => (eventGroup ? eventGroup.articles.filter((a) => a.id !== eventGroup.nextId) : []),
+    [eventGroup]
+  );
+
+  const recomputeHomeBalance = useCallback(() => {
+    const mainEl = mainRef.current;
+    const sideEl = sideRef.current;
+    const gridEl = eventsGridRef.current;
+    if (!mainEl || !sideEl || !gridEl || !eventPool.length) return;
+
+    if (window.innerWidth < 768) {
+      return;
+    }
+
+    const curW = Math.round(gridEl.clientWidth);
+    if (Math.abs(curW - lastWidthRef.current) > 10) {
+      cardHeightCacheRef.current.clear();
+      seenPacksRef.current.clear();
+      lastWidthRef.current = curW;
+    }
+
+    // Misura altezze reali delle card gia' renderizzate
+    gridEl.querySelectorAll('[data-card-id]').forEach((el) => {
+      const id = Number(el.getAttribute('data-card-id'));
+      const h = el.getBoundingClientRect().height;
+      if (id && h > 0) {
+        cardHeightCacheRef.current.set(id, h);
+      }
+    });
+
+    // Altezza naturale della colonna destra (home-side)
+    const sideChildren = Array.from(sideEl.children);
+    const sideNatural = sideChildren.reduce((sum, el, idx) => {
+      return sum + el.getBoundingClientRect().height + (idx > 0 ? 24 : 0);
+    }, 0);
+
+    // Altezza naturale di tutto cio' che sta in home-main tranne la griglia 2 colonne di Eventi
+    let mainFixed = 0;
+    for (const child of mainEl.children) {
+      if (child.contains(gridEl)) {
+        for (const sub of child.children) {
+          if (sub !== gridEl) {
+            const cs = getComputedStyle(sub);
+            mainFixed +=
+              sub.getBoundingClientRect().height +
+              (parseFloat(cs.marginTop) || 0) +
+              (parseFloat(cs.marginBottom) || 0);
+          }
+        }
+      } else {
+        const cs = getComputedStyle(child);
+        mainFixed +=
+          child.getBoundingClientRect().height +
+          (parseFloat(cs.marginTop) || 0) +
+          (parseFloat(cs.marginBottom) || 0);
+      }
+    }
+
+    const targetGridH = Math.max(680, sideNatural - mainFixed - 16);
+    const colWidth = Math.max(220, Math.round((curW - 32) / 2));
+
+    const nextPack = packBalancedColumns(
+      eventPool,
+      targetGridH,
+      colWidth,
+      cardHeightCacheRef.current,
+      ratioCacheRef.current
+    );
+
+    const sig = `${nextPack.left.map((a) => a.id).join(',')}||${nextPack.right.map((a) => a.id).join(',')}`;
+    const curSig = packedEvents
+      ? `${packedEvents.left.map((a) => a.id).join(',')}||${packedEvents.right.map((a) => a.id).join(',')}`
+      : '';
+
+    if (sig !== curSig && !seenPacksRef.current.has(sig)) {
+      seenPacksRef.current.add(sig);
+      setPackedEvents(nextPack);
+    }
+  }, [eventPool, packedEvents]);
+
+  const handleRatio = useCallback(
+    (slug, ratio) => {
+      const prev = ratioCacheRef.current.get(slug);
+      if (!prev || Math.abs(prev - ratio) > 0.04) {
+        ratioCacheRef.current.set(slug, ratio);
+        seenPacksRef.current.clear();
+        recomputeHomeBalance();
+      }
+    },
+    [recomputeHomeBalance]
+  );
+
+  useLayoutEffect(() => {
+    if (!loading) {
+      recomputeHomeBalance();
+    }
+  }, [loading, recomputeHomeBalance]);
+
+  useEffect(() => {
+    if (loading) return undefined;
+    const mainEl = mainRef.current;
+    const sideEl = sideRef.current;
+    if (!mainEl || !sideEl) return undefined;
+
+    let raf = 0;
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(recomputeHomeBalance);
+    };
+
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
+    if (ro) {
+      ro.observe(mainEl);
+      ro.observe(sideEl);
+    }
+    window.addEventListener('resize', schedule);
+    sideEl.addEventListener('loadedmetadata', schedule, true);
+    mainEl.addEventListener('load', schedule, true);
+
+    const t1 = setTimeout(schedule, 300);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t1);
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', schedule);
+      sideEl.removeEventListener('loadedmetadata', schedule, true);
+      mainEl.removeEventListener('load', schedule, true);
+    };
+  }, [loading, recomputeHomeBalance]);
 
   if (loading) {
     return (
@@ -62,41 +358,15 @@ export default function HomePage() {
     );
   }
 
-  const spotlight = articles.find((article) => article.slug === NATALE_SLUG);
-  const news = articles.filter((article) => article.slug !== NATALE_SLUG);
-  const hero = news.find((article) => article.type === 'notizia') || news[0];
-  const rest = news.filter((article) => article.id !== hero?.id);
-  const yogaSpotlight = articles.find(
-    (article) => article.slug === 'cristiana-vergari-yoga-villa-comunale'
-  );
-  const villaLabVideo = articles.find(
-    (article) => article.slug === 'laboratorio-cartapesta-e-argilla' && article.video_url
-  );
-  const side = [
-    spotlight,
-    yogaSpotlight,
-    ...news.filter((a) => a.slug !== 'cristiana-vergari-yoga-villa-comunale'),
-  ]
-    .filter(Boolean)
-    .slice(0, 6);
-  const groups = [
-    { type: 'notizia', title: 'Cronaca', to: '/sezione/notizia' },
-    { type: 'evento', title: 'Eventi', to: '/sezione/evento' },
-    { type: 'avviso', title: 'Avvisi', to: '/sezione/avviso' },
-  ]
-    .map((group) => {
-      const items = rest.filter((article) => article.type === group.type);
-      const nextEvent = group.type === 'evento' ? pickNextEvent(items) : null;
-      const ordered = nextEvent
-        ? [nextEvent, ...items.filter((article) => article.id !== nextEvent.id)]
-        : items;
-      return {
-        ...group,
-        articles: ordered.slice(0, 6),
-        nextId: nextEvent?.id || null,
-      };
-    })
-    .filter((group) => group.articles.length);
+  const defaultEventPack =
+    packedEvents ||
+    packBalancedColumns(eventPool, 2000, 340, cardHeightCacheRef.current, ratioCacheRef.current);
+
+  const colGapDiff = Math.abs((defaultEventPack.hLeft || 0) - (defaultEventPack.hRight || 0));
+  const enrichLeftLast =
+    colGapDiff > 90 && (defaultEventPack.hLeft || 0) < (defaultEventPack.hRight || 0);
+  const enrichRightLast =
+    colGapDiff > 90 && (defaultEventPack.hRight || 0) < (defaultEventPack.hLeft || 0);
 
   const homeJsonLd = {
     '@context': 'https://schema.org',
@@ -130,49 +400,49 @@ export default function HomePage() {
         canonicalPath="/"
         jsonLd={homeJsonLd}
       />
-        {spotlight && (
-          <article className="home-highlight">
-            <Link className="home-highlight-poster" to={`/articolo/${spotlight.slug}`}>
-              <img src={spotlight.cover_url} alt="Locandina Natale in Villa 2026" />
-            </Link>
-            <div className="home-highlight-copy">
-              <div className="section-kicker">In evidenza · Dicembre 2026 – Febbraio 2027</div>
-              <h2>
-                <Link to={`/articolo/${spotlight.slug}`}>{spotlight.title}</Link>
-              </h2>
-              <p>
-                Da dicembre 2026 a febbraio 2027 la Villa Comunale di Lecce (Giardini pubblici
-                Giuseppe Garibaldi) accoglie cittadini, famiglie, bambini e visitatori con un ricco
-                calendario diffuso tra i Mercatini dell’Artigianato Salentino, i laboratori creativi
-                di Villa Lab, la musica dal vivo, gli incontri con i rapaci, il benessere del
-                venerdì con Cristiana Vergari e l’appuntamento di febbraio con Lecce Comic.
-              </p>
-              <ul className="home-highlight-points">
-                <li>Mercatini di Natale e Villaggio di Babbo Natale</li>
-                <li>Laboratori di cartapesta, argilla e creta</li>
-                <li>Musica live, concerti e jam session</li>
-                <li>Spettacolo con i falchi e Lecce Comic (Febbraio)</li>
-                <li>Ogni venerdì: Yoga, Pilates & Yoga Bambini</li>
-                <li>Ogni domenica: Passeggiata con i pony</li>
-              </ul>
-              <div className="home-highlight-actions">
-                <Link className="home-highlight-more" to={`/articolo/${spotlight.slug}`}>
-                  Scopri il programma completo
+      {spotlight && (
+        <article className="home-highlight">
+          <Link className="home-highlight-poster" to={`/articolo/${spotlight.slug}`}>
+            <img src={spotlight.cover_url} alt="Locandina Natale in Villa 2026" />
+          </Link>
+          <div className="home-highlight-copy">
+            <div className="section-kicker">In evidenza · Dicembre 2026 – Febbraio 2027</div>
+            <h2>
+              <Link to={`/articolo/${spotlight.slug}`}>{spotlight.title}</Link>
+            </h2>
+            <p>
+              Da dicembre 2026 a febbraio 2027 la Villa Comunale di Lecce (Giardini pubblici
+              Giuseppe Garibaldi) accoglie cittadini, famiglie, bambini e visitatori con un ricco
+              calendario diffuso tra i Mercatini dell’Artigianato Salentino, i laboratori creativi
+              di Villa Lab, la musica dal vivo, gli incontri con i rapaci, il benessere del
+              venerdì con Cristiana Vergari e l’appuntamento di febbraio con Lecce Comic.
+            </p>
+            <ul className="home-highlight-points">
+              <li>Mercatini di Natale e Villaggio di Babbo Natale</li>
+              <li>Laboratori di cartapesta, argilla e creta</li>
+              <li>Musica live, concerti e jam session</li>
+              <li>Spettacolo con i falchi e Lecce Comic (Febbraio)</li>
+              <li>Ogni venerdì: Yoga, Pilates & Yoga Bambini</li>
+              <li>Ogni domenica: Passeggiata con i pony</li>
+            </ul>
+            <div className="home-highlight-actions">
+              <Link className="home-highlight-more" to={`/articolo/${spotlight.slug}`}>
+                Scopri il programma completo
+              </Link>
+              {spotlight.video_url && (
+                <Link className="home-highlight-more" to={`/articolo/${spotlight.slug}#video`}>
+                  ▶ Guarda il video
                 </Link>
-                {spotlight.video_url && (
-                  <Link className="home-highlight-more" to={`/articolo/${spotlight.slug}#video`}>
-                    ▶ Guarda il video
-                  </Link>
-                )}
-                <Link className="home-highlight-more" to="/sezione/evento#calendario">
-                  Vai ai calendari →
-                </Link>
-              </div>
+              )}
+              <Link className="home-highlight-more" to="/sezione/evento#calendario">
+                Vai ai calendari →
+              </Link>
             </div>
-          </article>
-        )}
-        <Row className="home-columns g-0">
-        <Col lg={8} className="home-main">
+          </div>
+        </article>
+      )}
+      <Row className="home-columns g-0">
+        <Col lg={8} className="home-main" ref={mainRef}>
           {hero && (
             <article className="hero-article">
               <div className="section-kicker">{hero.type}</div>
@@ -187,7 +457,11 @@ export default function HomePage() {
               </h2>
               {hero.cover_url && (
                 <Link to={`/articolo/${hero.slug}`}>
-                  <img className="article-cover" src={hero.cover_url} alt={`${hero.title} – Villa Comunale Lecce`} />
+                  <img
+                    className="article-cover"
+                    src={hero.cover_url}
+                    alt={`${hero.title} – Villa Comunale Lecce`}
+                  />
                 </Link>
               )}
               {hero.subtitle && <p className="deck">{hero.subtitle}</p>}
@@ -204,69 +478,86 @@ export default function HomePage() {
             <SponsorBanners />
           </div>
 
-          {groups.map((group) => (
-            <section key={group.type} className="home-section">
-              <h2 className="section-head">
-                <Link to={group.to}>{group.title}</Link>
-              </h2>
-              {group.articles
-                .filter((a) => a.id === group.nextId)
-                .map((a) => (
-                  <article key={a.id} className="article-card article-card-next">
-                    {a.cover_url && (
-                      <Link to={`/articolo/${a.slug}`}>
-                        <img className="article-cover" src={a.cover_url} alt="" />
-                      </Link>
-                    )}
-                    <div className="article-card-copy">
-                      <span className="article-card-kicker">Prossimo evento</span>
-                      <div className="meta mb-1">
-                        <Badge className="badge-type me-2">{a.type}</Badge>
-                        {a.is_sponsored && <Badge className="badge-sponsored">Sponsor</Badge>}
-                      </div>
-                      <h3>
-                        <Link to={`/articolo/${a.slug}`}>{a.title}</Link>
-                      </h3>
-                      {a.subtitle && <p className="text-muted small mb-1">{a.subtitle}</p>}
-                      <p className="text-muted small mb-0">
-                        {formatDate(a.event_start || a.published_at) || a.location || ''}
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              <Row className="home-section-grid g-0">
+          {groups.map((group) => {
+            const isEventSection = group.type === 'evento';
+            const gridItems = group.articles.filter((a) => a.id !== group.nextId);
+            const nonEventLeft = !isEventSection
+              ? gridItems.filter((_, idx) => idx % 2 === 0)
+              : [];
+            const nonEventRight = !isEventSection
+              ? gridItems.filter((_, idx) => idx % 2 === 1)
+              : [];
+
+            const leftList = isEventSection ? defaultEventPack.left : nonEventLeft;
+            const rightList = isEventSection ? defaultEventPack.right : nonEventRight;
+
+            return (
+              <section
+                key={group.type}
+                className={`home-section${isEventSection ? ' home-section-grow' : ''}`}
+              >
+                <h2 className="section-head">
+                  <Link to={group.to}>{group.title}</Link>
+                </h2>
                 {group.articles
-                  .filter((a) => a.id !== group.nextId)
+                  .filter((a) => a.id === group.nextId)
                   .map((a) => (
-                    <Col md={6} key={a.id} className="home-section-cell">
-                      <article className="article-card h-100">
-                        {a.cover_url && (
-                          <Link to={`/articolo/${a.slug}`}>
-                            <img className="article-cover" src={a.cover_url} alt="" />
-                          </Link>
-                        )}
-                        <div className="article-card-copy">
-                          <div className="meta mb-1">
-                            <Badge className="badge-type me-2">{a.type}</Badge>
-                            {a.is_sponsored && <Badge className="badge-sponsored">Sponsor</Badge>}
-                          </div>
-                          <h3>
-                            <Link to={`/articolo/${a.slug}`}>{a.title}</Link>
-                          </h3>
-                          {a.subtitle && <p className="text-muted small mb-1">{a.subtitle}</p>}
-                          <p className="text-muted small mb-0">
-                            {formatDate(a.event_start || a.published_at)}
-                          </p>
+                    <article key={a.id} className="article-card article-card-next">
+                      {a.cover_url && (
+                        <Link to={`/articolo/${a.slug}`}>
+                          <img className="article-cover" src={a.cover_url} alt="" />
+                        </Link>
+                      )}
+                      <div className="article-card-copy">
+                        <span className="article-card-kicker">Prossimo evento</span>
+                        <div className="meta mb-1">
+                          <Badge className="badge-type me-2">{a.type}</Badge>
+                          {a.is_sponsored && <Badge className="badge-sponsored">Sponsor</Badge>}
                         </div>
-                      </article>
-                    </Col>
+                        <h3>
+                          <Link to={`/articolo/${a.slug}`}>{a.title}</Link>
+                        </h3>
+                        {a.subtitle && <p className="text-muted small mb-1">{a.subtitle}</p>}
+                        <p className="text-muted small mb-0">
+                          {formatDate(a.event_start || a.published_at) || a.location || ''}
+                        </p>
+                      </div>
+                    </article>
                   ))}
-              </Row>
-            </section>
-          ))}
+
+                <div
+                  ref={isEventSection ? eventsGridRef : undefined}
+                  className={`home-two-col${isEventSection ? ' home-events-two-col' : ''}`}
+                >
+                  <div className="home-two-col-track home-two-col-left">
+                    {leftList.map((a, idx) => (
+                      <GridArticleCard
+                        key={a.id}
+                        article={a}
+                        forceUniformThumb={!isEventSection}
+                        showExcerpt={isEventSection && enrichLeftLast && idx === leftList.length - 1}
+                        onRatio={isEventSection ? handleRatio : undefined}
+                      />
+                    ))}
+                  </div>
+                  <div className="home-two-col-track home-two-col-right">
+                    {rightList.map((a, idx) => (
+                      <GridArticleCard
+                        key={a.id}
+                        article={a}
+                        forceUniformThumb={!isEventSection}
+                        showExcerpt={isEventSection && enrichRightLast && idx === rightList.length - 1}
+                        onRatio={isEventSection ? handleRatio : undefined}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </section>
+            );
+          })}
         </Col>
 
-        <Col lg={4} className="home-side">
+        <Col lg={4} className="home-side" ref={sideRef}>
           <AdSlot code="sidebar-home" variant="panel" className="mb-4" />
           {EXTRA_VIDEOS.map((vid, idx) => (
             <section key={vid.id} className="sidebar-block mb-4">
@@ -306,7 +597,7 @@ export default function HomePage() {
               />
             </section>
           )}
-          <section className="sidebar-block">
+          <section className="sidebar-block mb-0">
             <h2 className="section-head">In evidenza</h2>
             <ul className="list-unstyled mb-0">
               {side.map((a) => (
@@ -320,7 +611,7 @@ export default function HomePage() {
             </ul>
           </section>
         </Col>
-        </Row>
+      </Row>
     </Container>
   );
 }
