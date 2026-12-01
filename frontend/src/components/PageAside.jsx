@@ -736,16 +736,16 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
           </li>
           <li>
             <a
-              href="https://www.instagram.com/lavillacomunale_lecce/"
+              href="https://www.instagram.com/villacomunalelecce/"
               target="_blank"
               rel="noopener noreferrer"
             >
-              Instagram · @lavillacomunale_lecce
+              Instagram · @villacomunalelecce
             </a>
           </li>
           <li>
-            <a href="mailto:andiamo.lavilla@gmail.com">
-              Scrivici · andiamo.lavilla@gmail.com
+            <a href="mailto:info@villacomunalelecce.it">
+              Scrivici · info@villacomunalelecce.it
             </a>
           </li>
         </ul>

@@ -26,7 +26,6 @@ export const SLUG_CATEGORIES = {
   'metropolitan-trio-christmas': ['musica'],
   'le-circostanze': ['musica'],
   'jem-section-giardini-garibaldi': ['musica'],
-  'trh-this': ['musica'],
   'oversound-music-festival-lecce': ['musica'],
 };
 
@@ -96,9 +95,9 @@ export const EVENT_CALENDARS = [
       },
       {
         dates: 'Tutte le domeniche',
-        title: 'Passeggiata con i Pony',
+        title: 'Passeggiate con i Pony',
         detail:
-          'Un’esperienza dolce ed educativa immersa nel verde dei Giardini pubblici Giuseppe Garibaldi: passeggiate domenicali a misura di bambino in totale sicurezza, accompagnate passo dopo passo da personale esperto e qualificato.',
+          'Un’esperienza dolce ed educativa immersa nel verde dei Giardini pubblici Giuseppe Garibaldi: passeggiate con pony domenicali a misura di bambino in totale sicurezza, accompagnate passo dopo passo da personale esperto e qualificato.',
         category: 'famiglie',
         slug: 'passeggiata-con-i-pony',
       },
@@ -146,9 +145,9 @@ export const EVENT_CALENDARS = [
       },
       {
         dates: '11 dicembre',
-        title: 'Educazione Ambientale e Spettacolo con i Rapaci · Yuna Lucky Owl',
+        title: 'Educazione Ambientale, Volo e Spettacolo con i Rapaci · Yuna Lucky Owl',
         detail:
-          'Incontro ravvicinato di educazione ambientale e falconeria UNESCO con Federico Quarta e il progetto Yuna Lucky Owl: osservazioni guidate, didattica sull’ecosistema e foto con Aquila delle steppe, Gufo bengalese e Falco pellegrino.',
+          'Incontro ravvicinato di educazione ambientale, falconeria UNESCO e conoscenza del volo con rapaci insieme a Federico Quarta e al progetto Yuna Lucky Owl: osservazioni guidate, didattica sull’ecosistema e foto con Aquila delle steppe, Gufo bengalese e Falco pellegrino.',
         category: 'famiglie',
         slug: 'spettacolo-con-i-falchi',
       },

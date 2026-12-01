@@ -38,7 +38,7 @@ const FOOTER_COLUMNS = [
   {
     title: 'Seguici',
     links: [
-      { href: 'https://www.instagram.com/villacomunalelecce/', label: 'Instagram' },
+      { href: 'https://www.instagram.com/villacomunalelecce/', label: 'Instagram · @villacomunalelecce' },
       { href: 'mailto:info@villacomunalelecce.it', label: 'info@villacomunalelecce.it' },
       { href: 'https://radionorba.it/', label: 'Radio Norba' },
       { href: 'https://telenorba.it/', label: 'Tele Norba' },

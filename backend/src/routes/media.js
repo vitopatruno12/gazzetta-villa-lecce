@@ -28,10 +28,10 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: 150 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (!file.mimetype.startsWith('image/')) {
-      return cb(new Error('Solo immagini consentite'));
+    if (!file.mimetype.startsWith('image/') && !file.mimetype.startsWith('video/')) {
+      return cb(new Error('Sono consentiti solo file immagine o video'));
     }
     cb(null, true);
   },
@@ -44,6 +44,7 @@ router.post('/upload', requireStaff, upload.single('file'), (req, res) => {
   res.status(201).json({
     url: `/uploads/${req.file.filename}`,
     filename: req.file.filename,
+    mimetype: req.file.mimetype,
   });
 });
 

@@ -19,27 +19,96 @@ export const MEDIA_FILTERS = [
   ...EVENT_CATEGORIES.filter((cat) => cat.id !== 'tutti'),
 ];
 
+const BAND_ALBUM_SLUGS = new Set([
+  'the-dytt',
+  'nitecity',
+  'metropolitan-trio-christmas',
+  'le-circostanze',
+]);
+
+const CUSTOM_ALBUM_EVENTS = {
+  'cristiana-vergari-yoga-villa-comunale': {
+    thumbSrc: '/eventi/yoga-cristiana-vergari/holistic-walking.jpg',
+    isLogoFit: true,
+    kickerKind: 'Scheda Attività',
+    posterKicker: 'Logo ufficiale',
+    fotoTabLabel: 'Foto',
+    videoTabLabel: 'Video',
+    hintText:
+      'Seleziona qui sotto Foto oppure Video per consultare la locandina con il calendario lezioni e tutte le immagini di Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini.',
+    linkLabel: 'Vai all’approfondimento dell’attività →',
+    emptyFotoTitle: 'Foto in arrivo',
+    emptyFotoText: 'Le foto delle attività verranno caricate qui.',
+    emptyVideoTitle: 'Video in arrivo',
+    emptyVideoText: 'I video delle lezioni e degli appuntamenti in Villa verranno caricati qui.',
+  },
+  'mercatini-di-natale-in-villa': {
+    thumbSrc: '/eventi/mercatini-artigianato/logo-mercatini.jpg',
+    isLogoFit: true,
+    kickerKind: 'Scheda Mercatini',
+    posterKicker: 'Logo ufficiale',
+    fotoTabLabel: 'Foto',
+    videoTabLabel: 'Video',
+    hintText:
+      'Seleziona qui sotto Foto oppure Video per consultare gli stand, le creazioni artigianali e i momenti dei Mercatini dell’Artigianato Salentino in Villa Comunale.',
+    linkLabel: 'Vai alla scheda dei Mercatini →',
+    emptyFotoTitle: 'Foto dei mercatini in arrivo',
+    emptyFotoText: 'Le foto degli stand e delle esposizioni artigianali verranno caricate qui.',
+    emptyVideoTitle: 'Video dei mercatini in arrivo',
+    emptyVideoText: 'I video dei Mercatini dell’Artigianato Salentino verranno caricati qui.',
+  },
+  'stefania-quarta-casa-quarta': {
+    thumbSrc: '/eventi/quarta-stefania/logo.png',
+    isLogoFit: true,
+    kickerKind: 'Scheda Espositore & Partner',
+    posterKicker: 'Logo ufficiale',
+    fotoTabLabel: 'Foto',
+    videoTabLabel: 'Video',
+    hintText:
+      'Seleziona qui sotto Foto oppure Video per scoprire le immagini e i contenuti dedicati a Quarta Store – Stefania Quarta e Casa Quarta.',
+    linkLabel: 'Vai alla scheda di Quarta Store · Casa Quarta →',
+    emptyFotoTitle: 'Foto in arrivo',
+    emptyFotoText: 'Le foto dedicate a Quarta Store e Casa Quarta verranno caricate qui.',
+    emptyVideoTitle: 'Video in arrivo',
+    emptyVideoText: 'I video dedicati a Quarta Store e Casa Quarta verranno caricati qui.',
+  },
+  'villaggio-di-babbo-natale': {
+    thumbSrc: '/eventi/villaggio-babbo-natale/locandina.jpg',
+    isLogoFit: false,
+    kickerKind: 'Scheda Evento',
+    posterKicker: 'Locandina ufficiale',
+    fotoTabLabel: 'Foto',
+    videoTabLabel: 'Video',
+    hintText:
+      'Seleziona qui sotto Foto oppure Video per consultare i momenti, gli allestimenti e i video de Il Villaggio di Babbo Natale in Villa Comunale.',
+    linkLabel: 'Vai alla scheda del Villaggio di Babbo Natale →',
+    emptyFotoTitle: 'Foto del Villaggio in arrivo',
+    emptyFotoText: 'Le foto de Il Villaggio di Babbo Natale (23–27 dicembre) verranno caricate qui.',
+    emptyVideoTitle: 'Video del Villaggio in arrivo',
+    emptyVideoText: 'I video de Il Villaggio di Babbo Natale verranno caricati qui.',
+  },
+};
+
 const EVENT_PRIORITY = [
   'un-natale-in-villa',
+  'musica-live-e-jam-session',
+  'villaggio-di-babbo-natale',
+  'the-dytt',
+  'nitecity',
+  'metropolitan-trio-christmas',
+  'le-circostanze',
   'cristiana-vergari-yoga-villa-comunale',
   'spettacolo-con-i-falchi',
   'laboratorio-cartapesta-e-argilla',
   'mercatini-di-natale-in-villa',
   'stefania-quarta-casa-quarta',
-  'trh-this',
-  'nitecity',
-  'metropolitan-trio-christmas',
-  'le-circostanze',
-  'the-dytt',
-  'villaggio-di-babbo-natale',
   'festa-immacolata-villa-comunale',
   'runcore-christmas-run',
   'passeggiata-con-i-pony',
-  'musica-live-e-jam-session',
   'lecce-comic',
 ];
 
-function parseGallery(raw) {
+function parseJsonArray(raw) {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw.filter(Boolean);
   try {
@@ -48,6 +117,26 @@ function parseGallery(raw) {
   } catch {
     return [];
   }
+}
+
+function isAlbumCardEvent(ev, cats) {
+  if (!ev) return false;
+  if (CUSTOM_ALBUM_EVENTS[ev.slug]) return true;
+  if (!ev.cover_url) return false;
+  if (BAND_ALBUM_SLUGS.has(ev.slug)) return true;
+  return (
+    cats.length === 1 &&
+    cats[0] === 'musica' &&
+    ev.slug !== 'musica-live-e-jam-session' &&
+    ev.slug !== 'oversound-music-festival-lecce'
+  );
+}
+
+function formatBandBadge(photoCount, videoCount, fallback = 'Locandina') {
+  const parts = [];
+  if (photoCount > 0) parts.push(`${photoCount} foto`);
+  if (videoCount > 0) parts.push(`${videoCount} video`);
+  return parts.length > 0 ? parts.join(' · ') : fallback;
 }
 
 function VideoPlayer({ url, poster, title }) {
@@ -62,7 +151,9 @@ export default function MediaGalleryPage() {
 
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [lightboxIndex, setLightboxIndex] = useState(-1);
+  const [lightboxState, setLightboxState] = useState(null); // { list: [{src, title, catLabel, slug}], index }
+  const [activeBandAlbum, setActiveBandAlbum] = useState(null);
+  const [bandMediaTab, setBandMediaTab] = useState('foto');
 
   useEffect(() => {
     setLoading(true);
@@ -73,7 +164,7 @@ export default function MediaGalleryPage() {
   }, []);
 
   const orderedEvents = useMemo(() => {
-    const events = articles.filter((a) => a.type === 'evento');
+    const events = articles.filter((a) => a.type === 'evento' && a.slug !== 'trh-this');
     return [...events].sort((a, b) => {
       const ia = EVENT_PRIORITY.indexOf(a.slug);
       const ib = EVENT_PRIORITY.indexOf(b.slug);
@@ -104,26 +195,36 @@ export default function MediaGalleryPage() {
     }
 
     for (const art of sortedForVideo) {
-      if (!art.video_url || seenUrls.has(art.video_url)) continue;
-      seenUrls.add(art.video_url);
+      const artVideoUrls = [art.video_url, ...parseJsonArray(art.video_urls)].filter(Boolean);
       const cats = SLUG_CATEGORIES[art.slug] || (art.type === 'evento' ? ['musica'] : []);
       const isNatale = art.slug === 'un-natale-in-villa';
-      const hasCoverAndVideo = Boolean(art.cover_url && art.video_url);
-      list.push({
-        id: `art-video-${art.id}`,
-        title: isNatale ? `${art.title} · Un mese pieno di spettacoli` : art.title,
-        subtitle: isNatale
-          ? 'Dal 5 dicembre al 6 gennaio in Villa Comunale: musica dal vivo, mercatini, spettacoli e attività per famiglie.'
-          : art.subtitle || 'Servizio video e approfondimento dalla Villa Comunale di Lecce',
-        videoUrl: art.video_url,
-        to: hasCoverAndVideo ? `/articolo/${art.slug}#video` : `/articolo/${art.slug}`,
-        linkLabel: art.type === 'evento' ? 'Vai all’evento →' : 'Leggi l’articolo →',
-        kicker: isNatale
-          ? 'Video Promo · Natale in Villa'
-          : art.type === 'evento'
-            ? 'Video Evento · La Villa'
-            : 'Servizio Video · Tele Norba',
-        categories: cats,
+      const isBandClip = isAlbumCardEvent(art, cats);
+
+      artVideoUrls.forEach((vUrl, vIdx) => {
+        if (seenUrls.has(vUrl)) return;
+        seenUrls.add(vUrl);
+        const hasCoverAndVideo = Boolean(art.cover_url && vUrl);
+        list.push({
+          id: `art-video-${art.id}-${vIdx}`,
+          isBandClip,
+          title: isNatale
+            ? `${art.title} · Un mese pieno di spettacoli`
+            : artVideoUrls.length > 1
+              ? `${art.title} · Video serata ${vIdx + 1}`
+              : art.title,
+          subtitle: isNatale
+            ? 'Dal 5 dicembre al 6 gennaio in Villa Comunale: musica dal vivo, mercatini, spettacoli e attività per famiglie.'
+            : art.subtitle || 'Servizio video e approfondimento dalla Villa Comunale di Lecce',
+          videoUrl: vUrl,
+          to: hasCoverAndVideo ? `/articolo/${art.slug}#video` : `/articolo/${art.slug}`,
+          linkLabel: art.type === 'evento' ? 'Vai all’evento →' : 'Leggi l’articolo →',
+          kicker: isNatale
+            ? 'Video Promo · Natale in Villa'
+            : art.type === 'evento'
+              ? 'Video Evento · La Villa'
+              : 'Servizio Video · Tele Norba',
+          categories: cats,
+        });
       });
     }
 
@@ -149,18 +250,29 @@ export default function MediaGalleryPage() {
     const globalSeen = new Set();
 
     for (const ev of orderedEvents) {
-      const rawUrls = [ev.cover_url, ...parseGallery(ev.gallery_urls)].filter(Boolean);
-      const uniqueForEvent = [...new Set(rawUrls)];
       const cats = SLUG_CATEGORIES[ev.slug] || ['musica'];
       const primaryCat = cats[0] || 'musica';
 
-      uniqueForEvent.forEach((src, idx) => {
-        const dedupKey = `${ev.slug}::${src}`;
-        if (globalSeen.has(dedupKey)) return;
-        globalSeen.add(dedupKey);
+      if (isAlbumCardEvent(ev, cats)) {
+        const customCfg = CUSTOM_ALBUM_EVENTS[ev.slug] || null;
+        const cardThumb = customCfg?.thumbSrc || ev.cover_url;
+        const allEventImgs = [...new Set([ev.cover_url, ...parseJsonArray(ev.gallery_urls)].filter(Boolean))];
+        const serataPhotos = allEventImgs.filter((u) => u !== cardThumb);
+        const serataVideos = [...new Set([ev.video_url, ...parseJsonArray(ev.video_urls)].filter(Boolean))];
         items.push({
-          id: `${ev.id}-${idx}`,
-          src,
+          id: `band-album-${ev.id}`,
+          src: cardThumb,
+          isBandAlbum: true,
+          isPosterFit: !customCfg?.isLogoFit,
+          isLogoFit: Boolean(customCfg?.isLogoFit),
+          albumMeta: customCfg,
+          badgeLabel: formatBandBadge(
+            serataPhotos.length,
+            serataVideos.length,
+            customCfg?.isLogoFit ? 'Scheda' : 'Locandina'
+          ),
+          serataPhotos,
+          serataVideos,
           eventSlug: ev.slug,
           eventTitle: ev.title,
           eventSubtitle: ev.subtitle || '',
@@ -168,6 +280,37 @@ export default function MediaGalleryPage() {
           categories: cats,
           primaryCategory: primaryCat,
           primaryCategoryLabel: categoryLabelOf(primaryCat),
+          indexInEvent: 1,
+          totalInEvent: 1,
+        });
+        continue;
+      }
+
+      const rawUrls = [ev.cover_url, ...parseJsonArray(ev.gallery_urls)].filter(Boolean);
+      const uniqueForEvent = [...new Set(rawUrls)];
+
+      uniqueForEvent.forEach((src, idx) => {
+        const dedupKey = `${ev.slug}::${src}`;
+        if (globalSeen.has(dedupKey)) return;
+        globalSeen.add(dedupKey);
+        const isCalendarPoster = src.includes('calendario-natale-ufficiale');
+        const isNataleMainPoster = ev.slug === 'un-natale-in-villa' && !isCalendarPoster;
+        items.push({
+          id: `${ev.id}-${idx}`,
+          src,
+          isBandAlbum: false,
+          isPosterFit: false,
+          eventSlug: ev.slug,
+          eventTitle: ev.title,
+          eventSubtitle: ev.subtitle || '',
+          location: ev.location || 'Villa Comunale di Lecce',
+          categories: cats,
+          primaryCategory: primaryCat,
+          primaryCategoryLabel: isCalendarPoster
+            ? 'Calendario'
+            : isNataleMainPoster
+              ? ''
+              : categoryLabelOf(primaryCat),
           indexInEvent: idx + 1,
           totalInEvent: uniqueForEvent.length,
         });
@@ -178,8 +321,10 @@ export default function MediaGalleryPage() {
   }, [orderedEvents]);
 
   const filteredVideos = useMemo(() => {
-    if (activeFilter === 'tutti' || activeFilter === 'video') return allVideos;
-    return allVideos.filter((v) => v.categories.includes(activeFilter));
+    if (activeFilter === 'video') return allVideos;
+    const nonBandVideos = allVideos.filter((v) => !v.isBandClip);
+    if (activeFilter === 'tutti') return nonBandVideos;
+    return nonBandVideos.filter((v) => v.categories.includes(activeFilter));
   }, [allVideos, activeFilter]);
 
   const filteredPhotos = useMemo(() => {
@@ -202,31 +347,48 @@ export default function MediaGalleryPage() {
       .filter((sec) => sec.photos.length > 0);
   }, [allPhotos, activeFilter]);
 
-  const lightboxList = useMemo(() => {
-    if (activeFilter === 'tutti') {
-      return groupedPhotoSections.flatMap((sec) => sec.photos);
-    }
-    return filteredPhotos;
+  const regularLightboxPool = useMemo(() => {
+    const source =
+      activeFilter === 'tutti'
+        ? groupedPhotoSections.flatMap((sec) => sec.photos)
+        : filteredPhotos;
+    return source.filter((item) => !item.isBandAlbum);
   }, [activeFilter, groupedPhotoSections, filteredPhotos]);
 
   useEffect(() => {
-    setLightboxIndex(-1);
+    setLightboxState(null);
+    setActiveBandAlbum(null);
   }, [activeFilter]);
 
   useEffect(() => {
-    if (lightboxIndex < 0) return undefined;
+    if (!lightboxState && !activeBandAlbum) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') setLightboxIndex(-1);
-      if (e.key === 'ArrowRight') {
-        setLightboxIndex((i) => (i + 1) % lightboxList.length);
+      if (e.key === 'Escape') {
+        if (lightboxState) {
+          setLightboxState(null);
+        } else {
+          setActiveBandAlbum(null);
+        }
+        return;
       }
-      if (e.key === 'ArrowLeft') {
-        setLightboxIndex((i) => (i - 1 + lightboxList.length) % lightboxList.length);
+      if (lightboxState && lightboxState.list.length > 1) {
+        if (e.key === 'ArrowRight') {
+          setLightboxState((prev) =>
+            prev ? { ...prev, index: (prev.index + 1) % prev.list.length } : null
+          );
+        }
+        if (e.key === 'ArrowLeft') {
+          setLightboxState((prev) =>
+            prev
+              ? { ...prev, index: (prev.index - 1 + prev.list.length) % prev.list.length }
+              : null
+          );
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxIndex, lightboxList.length]);
+  }, [lightboxState, activeBandAlbum]);
 
   function selectFilter(id) {
     if (!id || id === 'tutti') {
@@ -236,34 +398,74 @@ export default function MediaGalleryPage() {
     }
   }
 
-  function openPhotoInLightbox(photoId) {
-    const idx = lightboxList.findIndex((item) => item.id === photoId);
-    if (idx !== -1) setLightboxIndex(idx);
+  function handleOpenCard(photo, initialTab = 'foto') {
+    if (photo.isBandAlbum) {
+      setBandMediaTab(initialTab);
+      setActiveBandAlbum(photo);
+      return;
+    }
+    const list = regularLightboxPool.map((p) => ({
+      id: p.id,
+      src: p.src,
+      eventTitle: p.eventTitle,
+      eventSlug: p.eventSlug,
+      primaryCategoryLabel: p.primaryCategoryLabel,
+    }));
+    const idx = list.findIndex((item) => item.id === photo.id);
+    if (idx !== -1) {
+      setLightboxState({ list, index: idx });
+    }
+  }
+
+  function openBandImageZoom(band, clickedSrc) {
+    const allBandImages = [band.src, ...band.serataPhotos].filter(Boolean);
+    const firstCaption = band.isLogoFit ? 'Logo' : 'Locandina';
+    const itemWord = band.albumMeta?.fotoTabLabel ? 'Foto' : 'Foto serata';
+    const list = allBandImages.map((imgSrc, idx) => ({
+      id: `${band.id}-zoom-${idx}`,
+      src: imgSrc,
+      eventTitle:
+        idx === 0 ? `${band.eventTitle} · ${firstCaption}` : `${band.eventTitle} · ${itemWord} ${idx}`,
+      eventSlug: band.eventSlug,
+      primaryCategoryLabel: band.primaryCategoryLabel,
+    }));
+    const startIdx = Math.max(0, allBandImages.indexOf(clickedSrc));
+    setLightboxState({ list, index: startIdx });
   }
 
   const activeFilterObj = MEDIA_FILTERS.find((f) => f.id === activeFilter) || MEDIA_FILTERS[0];
   const canonicalPath =
     activeFilter === 'tutti' ? '/foto' : `/foto?categoria=${encodeURIComponent(activeFilter)}`;
 
-  const activeLightboxItem = lightboxIndex >= 0 ? lightboxList[lightboxIndex] : null;
+  const activeLightboxItem =
+    lightboxState && lightboxState.list[lightboxState.index]
+      ? lightboxState.list[lightboxState.index]
+      : null;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: `${activeFilterObj.label} – Villa Comunale di Lecce`,
+    name: `${activeFilterObj.label} – Eventi della Villa Comunale di Lecce`,
     description:
-      'Galleria fotografica e video degli eventi della Villa Comunale Giuseppe Garibaldi di Lecce: Natale in Villa, mercatini, laboratori, concerti, yoga e attività per famiglie.',
+      'Galleria fotografica e video degli eventi della Villa Comunale Giuseppe Garibaldi di Lecce: Natale in Villa, passeggiate con pony, volo con rapaci, serate musicali e jam session, mercatini, laboratori e yoga.',
     url: `${SITE_URL}${canonicalPath}`,
   };
+
+  const galleryBreadcrumbs = [
+    { name: 'Home', path: '/' },
+    { name: 'Foto e Video degli Eventi', path: '/foto' },
+    ...(activeFilter !== 'tutti' ? [{ name: activeFilterObj.shortLabel, path: canonicalPath }] : []),
+  ];
 
   return (
     <Container className="py-4 sheet-section media-gallery-page">
       <SeoHead
-        title={`${activeFilterObj.label} – Galleria Eventi | Villa Comunale di Lecce`}
-        description="Tutte le foto e i video degli eventi alla Villa Comunale Giuseppe Garibaldi di Lecce: concerti live, yoga e pilates, mercatini dell’artigianato, laboratori Villa Lab, rapaci e Natale in Villa."
-        keywords="foto eventi Villa Comunale Lecce, video Villa Comunale Lecce, galleria Natale in Villa, foto concerti Villa Comunale, foto mercatini Lecce"
+        title={`${activeFilterObj.label} – Foto e Video Eventi della Villa Comunale di Lecce`}
+        description="Tutte le foto e i video degli eventi della Villa Comunale Giuseppe Garibaldi di Lecce: serate musicali e jam session, passeggiate con pony, volo con rapaci, mercatini dell’artigianato, laboratori Villa Lab, yoga e Natale in Villa."
+        keywords="foto eventi della Villa Comunale Lecce, video Villa Comunale Lecce, foto passeggiate con pony Lecce, foto volo con rapaci Lecce, video serate musicali jam session Lecce, foto The Dytt Lecce, galleria Natale in Villa, foto mercatini di Natale Lecce"
         canonicalPath={canonicalPath}
         jsonLd={jsonLd}
+        breadcrumbs={galleryBreadcrumbs}
       />
 
       <Row className="g-4 sheet-frame">
@@ -276,9 +478,9 @@ export default function MediaGalleryPage() {
                 : activeFilterObj.label}
             </h1>
             <p className="media-gallery-lead">
-              Raccolta fotografica e video di tutti gli appuntamenti, i concerti dal vivo, i
-              mercatini artigianali, i laboratori creativi e le attività settimanali che animano la
-              Villa Comunale di Lecce.
+              Raccolta fotografica e video di tutti gli appuntamenti, le cover band, i concerti dal
+              vivo, i mercatini artigianali, i laboratori creativi e le attività settimanali che
+              animano la Villa Comunale di Lecce.
             </p>
             <p className="media-project-hint">
               Cerchi le planimetrie e le tavole architettoniche di riqualificazione?{' '}
@@ -376,7 +578,7 @@ export default function MediaGalleryPage() {
                         <MediaPhotoCard
                           key={photo.id}
                           photo={photo}
-                          onOpen={() => openPhotoInLightbox(photo.id)}
+                          onOpen={(tab) => handleOpenCard(photo, tab)}
                         />
                       ))}
                     </div>
@@ -386,7 +588,7 @@ export default function MediaGalleryPage() {
                 <section className="media-section">
                   <div className="media-section-head">
                     <h2 className="section-head mb-0">
-                      {activeFilterObj.label} ({filteredPhotos.length} foto)
+                      {activeFilterObj.label}
                     </h2>
                     <Link
                       to={`/sezione/evento?categoria=${activeFilter}`}
@@ -401,7 +603,7 @@ export default function MediaGalleryPage() {
                       <MediaPhotoCard
                         key={photo.id}
                         photo={photo}
-                        onOpen={() => openPhotoInLightbox(photo.id)}
+                        onOpen={(tab) => handleOpenCard(photo, tab)}
                       />
                     ))}
                   </div>
@@ -420,38 +622,206 @@ export default function MediaGalleryPage() {
         </Col>
       </Row>
 
-      {activeLightboxItem && (
+      {activeBandAlbum && (
         <div
           className="media-lightbox"
           role="dialog"
           aria-modal="true"
+          aria-label={activeBandAlbum.eventTitle}
+          onClick={() => setActiveBandAlbum(null)}
+        >
+          <div
+            className="media-lightbox-dialog band-album-dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="media-lightbox-top">
+              <div>
+                <span className="section-kicker">
+                  {activeBandAlbum.primaryCategoryLabel} ·{' '}
+                  {activeBandAlbum.albumMeta?.kickerKind || 'Scheda Serata'}
+                </span>
+                <h3 className="media-lightbox-title">{activeBandAlbum.eventTitle}</h3>
+                {activeBandAlbum.eventSubtitle && (
+                  <p className="band-album-subtitle mb-0">{activeBandAlbum.eventSubtitle}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="media-lightbox-close"
+                aria-label="Chiudi scheda"
+                onClick={() => setActiveBandAlbum(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="band-album-body">
+              <div className="band-album-poster-row">
+                <button
+                  type="button"
+                  className={`band-album-poster-btn${activeBandAlbum.isLogoFit ? ' is-logo' : ''}`}
+                  onClick={() => openBandImageZoom(activeBandAlbum, activeBandAlbum.src)}
+                  aria-label={`Ingrandisci ${activeBandAlbum.eventTitle}`}
+                >
+                  <img
+                    src={activeBandAlbum.src}
+                    alt={activeBandAlbum.eventTitle}
+                  />
+                </button>
+                <div className="band-album-poster-info">
+                  <div className="section-kicker mb-1">
+                    {activeBandAlbum.albumMeta?.posterKicker || 'Locandina ufficiale'}
+                  </div>
+                  <h4 className="band-album-section-title">{activeBandAlbum.eventTitle}</h4>
+                  {activeBandAlbum.location && (
+                    <p className="text-muted small mb-2">{activeBandAlbum.location}</p>
+                  )}
+                  <p className="band-album-hint mb-3">
+                    {activeBandAlbum.albumMeta?.hintText ? (
+                      activeBandAlbum.albumMeta.hintText
+                    ) : (
+                      <>
+                        Seleziona qui sotto <strong>Foto delle serate</strong> oppure{' '}
+                        <strong>Video delle serate</strong> per consultare i contenuti live della
+                        band.
+                      </>
+                    )}
+                  </p>
+                  <Link
+                    to={`/articolo/${activeBandAlbum.eventSlug}`}
+                    className="media-event-link"
+                    onClick={() => setActiveBandAlbum(null)}
+                  >
+                    {activeBandAlbum.albumMeta?.linkLabel || 'Vai all’approfondimento della band →'}
+                  </Link>
+                </div>
+              </div>
+
+              <div className="band-album-tabs" role="tablist" aria-label="Foto e Video">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={bandMediaTab === 'foto'}
+                  className={`band-album-tab${bandMediaTab === 'foto' ? ' is-active' : ''}`}
+                  onClick={() => setBandMediaTab('foto')}
+                >
+                  {activeBandAlbum.albumMeta?.fotoTabLabel || 'Foto delle serate'} (
+                  {activeBandAlbum.serataPhotos.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={bandMediaTab === 'video'}
+                  className={`band-album-tab${bandMediaTab === 'video' ? ' is-active' : ''}`}
+                  onClick={() => setBandMediaTab('video')}
+                >
+                  ▶ {activeBandAlbum.albumMeta?.videoTabLabel || 'Video delle serate'} (
+                  {activeBandAlbum.serataVideos.length})
+                </button>
+              </div>
+
+              {bandMediaTab === 'foto' ? (
+                <section className="band-album-section" role="tabpanel">
+                  {activeBandAlbum.serataPhotos.length > 0 ? (
+                    <div className="band-album-photos-grid">
+                      {activeBandAlbum.serataPhotos.map((src, idx) => (
+                        <button
+                          key={src}
+                          type="button"
+                          className="band-album-photo-item"
+                          onClick={() => openBandImageZoom(activeBandAlbum, src)}
+                          aria-label={`${activeBandAlbum.eventTitle}, foto ${idx + 1}`}
+                        >
+                          <img
+                            src={src}
+                            alt={`${activeBandAlbum.eventTitle} – foto ${idx + 1}`}
+                            loading="lazy"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="band-album-empty">
+                      <strong>
+                        {activeBandAlbum.albumMeta?.emptyFotoTitle || 'Foto delle serate in arrivo'}
+                      </strong>{' '}
+                      —{' '}
+                      {activeBandAlbum.albumMeta?.emptyFotoText ||
+                        'Le foto live verranno caricate qui al termine dell’esibizione.'}
+                    </div>
+                  )}
+                </section>
+              ) : (
+                <section className="band-album-section" role="tabpanel">
+                  {activeBandAlbum.serataVideos.length > 0 ? (
+                    <div className="d-flex flex-column gap-3">
+                      {activeBandAlbum.serataVideos.map((vUrl, idx) => (
+                        <VideoPlayer
+                          key={`${vUrl}-${idx}`}
+                          url={vUrl}
+                          title={`${activeBandAlbum.eventTitle} – Video ${idx + 1}`}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="band-album-empty">
+                      <strong>
+                        {activeBandAlbum.albumMeta?.emptyVideoTitle ||
+                          'Video delle serate in arrivo'}
+                      </strong>{' '}
+                      —{' '}
+                      {activeBandAlbum.albumMeta?.emptyVideoText ||
+                        'I video live verranno caricati qui al termine dell’esibizione.'}
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeLightboxItem && (
+        <div
+          className="media-lightbox media-lightbox-topmost"
+          role="dialog"
+          aria-modal="true"
           aria-label={activeLightboxItem.eventTitle}
-          onClick={() => setLightboxIndex(-1)}
+          onClick={() => setLightboxState(null)}
         >
           <div className="media-lightbox-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="media-lightbox-top">
               <div>
-                <span className="section-kicker">{activeLightboxItem.primaryCategoryLabel}</span>
+                {activeLightboxItem.primaryCategoryLabel && (
+                  <span className="section-kicker">{activeLightboxItem.primaryCategoryLabel}</span>
+                )}
                 <h3 className="media-lightbox-title">{activeLightboxItem.eventTitle}</h3>
               </div>
               <button
                 type="button"
                 className="media-lightbox-close"
                 aria-label="Chiudi ingrandimento"
-                onClick={() => setLightboxIndex(-1)}
+                onClick={() => setLightboxState(null)}
               >
                 ×
               </button>
             </div>
 
             <div className="media-lightbox-stage">
-              {lightboxList.length > 1 && (
+              {lightboxState.list.length > 1 && (
                 <button
                   type="button"
                   className="media-lightbox-nav media-lightbox-prev"
                   aria-label="Foto precedente"
                   onClick={() =>
-                    setLightboxIndex((i) => (i - 1 + lightboxList.length) % lightboxList.length)
+                    setLightboxState((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            index: (prev.index - 1 + prev.list.length) % prev.list.length,
+                          }
+                        : null
+                    )
                   }
                 >
                   ‹
@@ -462,12 +832,16 @@ export default function MediaGalleryPage() {
                 alt={activeLightboxItem.eventTitle}
                 className="media-lightbox-img"
               />
-              {lightboxList.length > 1 && (
+              {lightboxState.list.length > 1 && (
                 <button
                   type="button"
                   className="media-lightbox-nav media-lightbox-next"
                   aria-label="Foto successiva"
-                  onClick={() => setLightboxIndex((i) => (i + 1) % lightboxList.length)}
+                  onClick={() =>
+                    setLightboxState((prev) =>
+                      prev ? { ...prev, index: (prev.index + 1) % prev.list.length } : null
+                    )
+                  }
                 >
                   ›
                 </button>
@@ -476,12 +850,15 @@ export default function MediaGalleryPage() {
 
             <div className="media-lightbox-foot">
               <span className="media-lightbox-count">
-                Foto {lightboxIndex + 1} di {lightboxList.length}
+                Foto {lightboxState.index + 1} di {lightboxState.list.length}
               </span>
               <Link
                 to={`/articolo/${activeLightboxItem.eventSlug}`}
                 className="media-event-link"
-                onClick={() => setLightboxIndex(-1)}
+                onClick={() => {
+                  setLightboxState(null);
+                  setActiveBandAlbum(null);
+                }}
               >
                 Vai alla scheda dell’evento →
               </Link>
@@ -494,26 +871,65 @@ export default function MediaGalleryPage() {
 }
 
 function MediaPhotoCard({ photo, onOpen }) {
+  const badgeText = photo.isBandAlbum
+    ? photo.badgeLabel
+    : photo.totalInEvent > 1
+      ? `${photo.indexInEvent}/${photo.totalInEvent}`
+      : null;
+
+  const thumbModifier = photo.isLogoFit ? ' is-logo' : photo.isPosterFit ? ' is-poster' : '';
+
   return (
     <figure className="media-photo-card">
       <button
         type="button"
-        className="media-photo-thumb"
-        onClick={onOpen}
-        aria-label={`Ingrandisci foto di ${photo.eventTitle}`}
+        className={`media-photo-thumb${thumbModifier}`}
+        onClick={() => onOpen('foto')}
+        aria-label={
+          photo.isBandAlbum
+            ? `Apri foto e video di ${photo.eventTitle}`
+            : `Ingrandisci foto di ${photo.eventTitle}`
+        }
       >
         <img src={photo.src} alt={photo.eventTitle} loading="lazy" />
-        {photo.totalInEvent > 1 && (
-          <span className="media-photo-badge">
-            {photo.indexInEvent}/{photo.totalInEvent}
-          </span>
-        )}
+        {badgeText && <span className="media-photo-badge">{badgeText}</span>}
       </button>
       <figcaption className="media-photo-caption">
-        <span className="media-photo-cat">{photo.primaryCategoryLabel}</span>
-        <Link to={`/articolo/${photo.eventSlug}`} className="media-photo-title">
-          {photo.eventTitle}
-        </Link>
+        {photo.primaryCategoryLabel && (
+          <span className="media-photo-cat">{photo.primaryCategoryLabel}</span>
+        )}
+        {photo.isBandAlbum ? (
+          <>
+            <button
+              type="button"
+              className="media-photo-title media-photo-title-btn"
+              onClick={() => onOpen('foto')}
+            >
+              {photo.eventTitle}
+            </button>
+            <div className="band-card-quick-tabs">
+              <button
+                type="button"
+                className="band-card-quick-btn"
+                onClick={() => onOpen('foto')}
+              >
+                Foto ({photo.serataPhotos.length})
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                className="band-card-quick-btn"
+                onClick={() => onOpen('video')}
+              >
+                ▶ Video ({photo.serataVideos.length})
+              </button>
+            </div>
+          </>
+        ) : (
+          <Link to={`/articolo/${photo.eventSlug}`} className="media-photo-title">
+            {photo.eventTitle}
+          </Link>
+        )}
       </figcaption>
     </figure>
   );

@@ -5,8 +5,9 @@ import { apiGet } from '../api/client';
 import AdSlot from '../components/AdSlot';
 import FacebookVideo from '../components/FacebookVideo';
 import PageAside from '../components/PageAside';
-import SeoHead, { DEFAULT_KEYWORDS, SITE_URL } from '../components/SeoHead';
+import SeoHead, { SITE_URL, toAbsoluteUrl } from '../components/SeoHead';
 import { PROJECT_ARTICLE_SLUG, PROJECT_PATH } from '../data/project';
+import { buildArticleSeo } from '../data/seoKeywords';
 
 const BACK = {
   evento: { to: '/sezione/evento', label: 'Torna agli eventi e calendari' },
@@ -15,14 +16,21 @@ const BACK = {
   sponsorizzato: { to: '/sponsor', label: 'Torna ai partner' },
 };
 
-function galleryOf(article) {
-  if (!article?.gallery_urls) return [];
+function parseJsonArray(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter(Boolean);
   try {
-    const parsed = JSON.parse(article.gallery_urls);
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
   } catch {
     return [];
   }
+}
+
+function videosOf(article) {
+  if (!article) return [];
+  const all = [article.video_url, ...parseJsonArray(article.video_urls)].filter(Boolean);
+  return [...new Set(all)];
 }
 
 const URL_REGEX = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
@@ -52,12 +60,14 @@ export default function ArticlePage() {
   const { slug } = useParams();
   const [article, setArticle] = useState(null);
   const [wideCover, setWideCover] = useState(false);
+  const [zoomIndex, setZoomIndex] = useState(-1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
     setWideCover(false);
+    setZoomIndex(-1);
     window.scrollTo(0, 0);
     apiGet(`/api/articles/slug/${slug}`)
       .then((data) => {
@@ -87,6 +97,24 @@ export default function ArticlePage() {
     window.scrollTo(0, 0);
   }, [loading, slug]);
 
+  const gallery = parseJsonArray(article?.gallery_urls).filter((src) => src !== article?.cover_url);
+  const videos = videosOf(article);
+
+  useEffect(() => {
+    if (zoomIndex < 0) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setZoomIndex(-1);
+      if (e.key === 'ArrowRight' && gallery.length > 1) {
+        setZoomIndex((i) => (i + 1) % gallery.length);
+      }
+      if (e.key === 'ArrowLeft' && gallery.length > 1) {
+        setZoomIndex((i) => (i - 1 + gallery.length) % gallery.length);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoomIndex, gallery.length]);
+
   if (loading) {
     return (
       <Container className="py-5 text-center">
@@ -105,13 +133,11 @@ export default function ArticlePage() {
   }
 
   const back = BACK[article.type] || { to: '/', label: 'Torna alla home' };
-  const gallery = galleryOf(article).filter((src) => src !== article.cover_url);
+  const articleSeo = buildArticleSeo(article);
 
-  const excerpt = String(article.body || '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 155);
-  const seoDescription = [article.subtitle, excerpt].filter(Boolean).join(' — ').slice(0, 165);
+  const allArticleImages = [article.cover_url, ...gallery]
+    .filter(Boolean)
+    .map((u) => toAbsoluteUrl(u));
 
   const articleJsonLd =
     article.type === 'evento'
@@ -119,26 +145,41 @@ export default function ArticlePage() {
           '@context': 'https://schema.org',
           '@type': 'Event',
           name: article.title,
-          description: seoDescription || article.title,
+          description: articleSeo.description,
           startDate: article.event_start ? String(article.event_start).slice(0, 10) : '2026-12-05',
           ...(article.event_end ? { endDate: String(article.event_end).slice(0, 10) } : {}),
+          isAccessibleForFree: true,
           eventStatus: 'https://schema.org/EventScheduled',
           eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
           url: `${SITE_URL}/articolo/${article.slug}`,
-          ...(article.cover_url
-            ? {
-                image: [`${SITE_URL}${article.cover_url}`],
-              }
-            : {}),
+          ...(allArticleImages.length ? { image: allArticleImages } : {}),
+          organizer: {
+            '@type': 'Organization',
+            name: 'La Villa Comunale di Lecce',
+            url: SITE_URL,
+          },
+          offers: {
+            '@type': 'Offer',
+            url: `${SITE_URL}/articolo/${article.slug}`,
+            price: '0',
+            priceCurrency: 'EUR',
+            availability: 'https://schema.org/InStock',
+          },
           location: {
             '@type': 'Place',
             name: article.location || 'Villa Comunale di Lecce – Giardini Pubblici Giuseppe Garibaldi',
             address: {
               '@type': 'PostalAddress',
+              streetAddress: 'Giardini Pubblici Giuseppe Garibaldi',
               addressLocality: 'Lecce',
               addressRegion: 'LE',
               postalCode: '73100',
               addressCountry: 'IT',
+            },
+            geo: {
+              '@type': 'GeoCoordinates',
+              latitude: 40.3548,
+              longitude: 18.1743,
             },
           },
         }
@@ -146,30 +187,38 @@ export default function ArticlePage() {
           '@context': 'https://schema.org',
           '@type': 'NewsArticle',
           headline: article.title,
-          description: seoDescription || article.title,
+          description: articleSeo.description,
           ...(article.published_at ? { datePublished: article.published_at } : {}),
           url: `${SITE_URL}/articolo/${article.slug}`,
-          ...(article.cover_url
-            ? {
-                image: [`${SITE_URL}${article.cover_url}`],
-              }
-            : {}),
+          ...(allArticleImages.length ? { image: allArticleImages } : {}),
           publisher: {
             '@type': 'Organization',
             name: 'La Villa Comunale di Lecce',
+            url: SITE_URL,
           },
         };
+
+  const articleBreadcrumbs = [
+    { name: 'Home', path: '/' },
+    {
+      name: article.type === 'evento' ? 'Eventi della Villa Comunale' : 'Cronaca e Notizie',
+      path: back.to,
+    },
+    { name: article.title, path: `/articolo/${article.slug}` },
+  ];
 
   return (
     <Container className="sheet-wrap">
       <SeoHead
-        title={`${article.title} – Villa Comunale Lecce`}
-        description={seoDescription}
-        keywords={`${article.title}, ${DEFAULT_KEYWORDS}`}
+        title={articleSeo.title}
+        description={articleSeo.description}
+        keywords={articleSeo.keywords}
         canonicalPath={`/articolo/${article.slug}`}
-        image={article.cover_url || '/assets/logo-villa-comunale.png'}
+        image={article.cover_url || '/eventi/natale-in-villa/locandina-natale-ufficiale.jpg'}
+        imageAlt={`${article.title} – Eventi della Villa Comunale di Lecce`}
         type={article.type === 'evento' ? 'website' : 'article'}
         jsonLd={articleJsonLd}
+        breadcrumbs={articleBreadcrumbs}
       />
       <Row className="g-0 sheet-columns">
         <Col lg={8} className="sheet-main">
@@ -240,36 +289,60 @@ export default function ArticlePage() {
                 }}
               />
             ) : (
-              article.video_url && <FacebookVideo url={article.video_url} title={article.title} />
+              videos[0] && <FacebookVideo url={videos[0]} title={article.title} />
             )}
             <div className="article-body mb-4">{renderBodyWithLinks(article.body)}</div>
-            {article.cover_url && article.video_url && (
+
+            {gallery.length === 1 ? (
+              <section className="mb-4">
+                <h2 className="section-head">Foto · {article.title}</h2>
+                <div className="event-gallery-single">
+                  <button
+                    type="button"
+                    className="article-gallery-btn"
+                    onClick={() => setZoomIndex(0)}
+                  >
+                    <img src={gallery[0]} alt={article.title} />
+                  </button>
+                </div>
+              </section>
+            ) : gallery.length > 1 ? (
+              <section className="mb-4">
+                <h2 className="section-head">
+                  Foto della serata e galleria ({gallery.length})
+                </h2>
+                <div className="event-gallery-grid">
+                  {gallery.map((src, index) => (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() => setZoomIndex(index)}
+                      className={`event-gallery-item article-gallery-btn${
+                        src.includes('logo-') || src.includes('/schede/') ? ' is-logo' : ''
+                      }`}
+                    >
+                      <img src={src} alt={`${article.title}, foto ${index + 1}`} loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {(article.cover_url ? videos : videos.slice(1)).length > 0 && (
               <section id="video" className="article-video-section mb-4">
                 <h2 className="section-head">Video · {article.title}</h2>
-                <FacebookVideo url={article.video_url} title={article.title} />
+                <div className="d-flex flex-column gap-3">
+                  {(article.cover_url ? videos : videos.slice(1)).map((vUrl, idx) => (
+                    <FacebookVideo
+                      key={`${vUrl}-${idx}`}
+                      url={vUrl}
+                      title={`${article.title} – Video ${idx + 1}`}
+                    />
+                  ))}
+                </div>
               </section>
             )}
-            {gallery.length === 1 ? (
-              <div className="event-gallery-single mb-4">
-                <img src={gallery[0]} alt={article.title} />
-              </div>
-            ) : gallery.length > 1 ? (
-              <div className="event-gallery-grid mb-4">
-                {gallery.map((src, index) => (
-                  <a
-                    key={src}
-                    href={src}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`event-gallery-item${
-                      src.includes('logo-') || src.includes('/schede/') ? ' is-logo' : ''
-                    }`}
-                  >
-                    <img src={src} alt={`${article.title}, immagine ${index + 1}`} loading="lazy" />
-                  </a>
-                ))}
-              </div>
-            ) : null}
+
             {article.slug === PROJECT_ARTICLE_SLUG && (
               <p className="project-callout">
                 <Link to={PROJECT_PATH}>La presentazione del progetto</Link>
@@ -287,6 +360,62 @@ export default function ArticlePage() {
           <PageAside excludeSlug={article.slug} activeTo={back.to} />
         </Col>
       </Row>
+
+      {zoomIndex >= 0 && gallery[zoomIndex] && (
+        <div
+          className="media-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={article.title}
+          onClick={() => setZoomIndex(-1)}
+        >
+          <div className="media-lightbox-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="media-lightbox-top">
+              <div>
+                <span className="section-kicker">Galleria · {article.title}</span>
+                <h3 className="media-lightbox-title">
+                  Foto {zoomIndex + 1} di {gallery.length}
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="media-lightbox-close"
+                aria-label="Chiudi ingrandimento"
+                onClick={() => setZoomIndex(-1)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="media-lightbox-stage">
+              {gallery.length > 1 && (
+                <button
+                  type="button"
+                  className="media-lightbox-nav media-lightbox-prev"
+                  aria-label="Foto precedente"
+                  onClick={() => setZoomIndex((i) => (i - 1 + gallery.length) % gallery.length)}
+                >
+                  ‹
+                </button>
+              )}
+              <img
+                src={gallery[zoomIndex]}
+                alt={`${article.title} – foto ${zoomIndex + 1}`}
+                className="media-lightbox-img"
+              />
+              {gallery.length > 1 && (
+                <button
+                  type="button"
+                  className="media-lightbox-nav media-lightbox-next"
+                  aria-label="Foto successiva"
+                  onClick={() => setZoomIndex((i) => (i + 1) % gallery.length)}
+                >
+                  ›
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </Container>
   );
 }

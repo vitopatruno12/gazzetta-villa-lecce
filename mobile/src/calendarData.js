@@ -26,7 +26,6 @@ export const SLUG_CATEGORIES = {
   'metropolitan-trio-christmas': ['musica'],
   'le-circostanze': ['musica'],
   'jem-section-giardini-garibaldi': ['musica'],
-  'trh-this': ['musica'],
   'oversound-music-festival-lecce': ['musica'],
 };
 

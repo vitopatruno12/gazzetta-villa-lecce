@@ -222,16 +222,16 @@ export default function MobileSideMenu({
             <Pressable
               style={styles.menuItem}
               onPress={() =>
-                Linking.openURL('https://www.instagram.com/lavillacomunale_lecce/').catch(() => {})
+                Linking.openURL('https://www.instagram.com/villacomunalelecce/').catch(() => {})
               }
             >
-              <Text style={styles.menuItemText}>Instagram · @lavillacomunale_lecce</Text>
+              <Text style={styles.menuItemText}>Instagram · @villacomunalelecce</Text>
             </Pressable>
             <Pressable
               style={[styles.menuItem, { borderBottomWidth: 0 }]}
-              onPress={() => Linking.openURL('mailto:andiamo.lavilla@gmail.com').catch(() => {})}
+              onPress={() => Linking.openURL('mailto:info@villacomunalelecce.it').catch(() => {})}
             >
-              <Text style={styles.menuItemText}>andiamo.lavilla@gmail.com</Text>
+              <Text style={styles.menuItemText}>info@villacomunalelecce.it</Text>
             </Pressable>
           </ScrollView>
         </View>

@@ -13,64 +13,13 @@ import {
   entryMatchesCategory,
   matchesEventCategory,
 } from '../data/eventsCalendar';
+import { CATEGORY_SEO_MAP } from '../data/seoKeywords';
 
 const SECTION_TITLES = {
   notizia: 'Cronaca',
   evento: 'Eventi',
   avviso: 'Avvisi',
   sponsorizzato: 'Sponsorizzati',
-};
-
-const CATEGORY_SEO = {
-  tutti: {
-    title: 'Eventi Villa Comunale Lecce – Calendario Natale in Villa, Mercatini, Concerti e Laboratori',
-    description:
-      'Calendario ufficiale degli eventi alla Villa Comunale Giuseppe Garibaldi di Lecce: Natale in Villa, mercatini di Natale, eventi musicali, laboratori Villa Comunale, yoga e attività per famiglie.',
-    keywords:
-      'eventi Villa Comunale, eventi Villa Comunale Lecce, Natale in Villa, Villa Comunale Giuseppe Garibaldi Lecce, mercatini di Natale, eventi musicali Villa Comunale, laboratori Villa Comunale',
-  },
-  mercatini: {
-    title: 'Mercatini di Natale Villa Comunale Lecce – Date e Programma Natale in Villa',
-    description:
-      'Tutte le date dei Mercatini di Natale nella Villa Comunale Giuseppe Garibaldi di Lecce per Natale in Villa: artigianato, prodotti tipici, Festa dell’Immacolata, Villaggio di Babbo Natale ed Epifania.',
-    keywords:
-      'mercatini di Natale, mercatini di Natale Lecce, mercatini di Natale Villa Comunale, Natale in Villa Lecce, Villa Comunale Giuseppe Garibaldi Lecce',
-  },
-  musica: {
-    title: 'Eventi Musicali Villa Comunale Lecce – Concerti, Jam Session e Musica Live',
-    description:
-      'Eventi musicali nella Villa Comunale Giuseppe Garibaldi di Lecce: concerti dal vivo, jam session e serate musicali di Natale in Villa.',
-    keywords:
-      'eventi musicali Villa Comunale, concerti Villa Comunale Lecce, musica live Villa Comunale Lecce, Natale in Villa concerti, Giardini Giuseppe Garibaldi Lecce',
-  },
-  laboratori: {
-    title: 'Laboratori Villa Comunale Lecce – Cartapesta, Argilla, Creta e Creatività',
-    description:
-      'Laboratori alla Villa Comunale Giuseppe Garibaldi di Lecce: laboratori di cartapesta, argilla e creta per bambini, famiglie e adulti durante Natale in Villa.',
-    keywords:
-      'laboratori Villa Comunale, laboratori Villa Comunale Lecce, laboratorio cartapesta Lecce, laboratorio argilla e creta Villa Comunale, Natale in Villa laboratori',
-  },
-  yoga: {
-    title: 'Yoga, Pilates e Benessere Villa Comunale Lecce – Cristiana Vergari & Yoga Bambini',
-    description:
-      'Ogni venerdì nella Villa Comunale Giuseppe Garibaldi di Lecce: Yoga, Pilates, Holistic Yoga Walking e Yoga Bambini Educational con Cristiana Vergari.',
-    keywords:
-      'yoga Villa Comunale Lecce, pilates Villa Comunale Lecce, Yoga Bambini Lecce, Cristiana Vergari Lecce, eventi Villa Comunale benessere',
-  },
-  famiglie: {
-    title: 'Eventi per Famiglie e Bambini – Villa Comunale Giuseppe Garibaldi Lecce',
-    description:
-      'Eventi per famiglie e bambini nella Villa Comunale di Lecce: Villaggio di Babbo Natale, passeggiata con i pony ogni domenica, spettacolo con i falchi e Natale in Villa.',
-    keywords:
-      'eventi famiglie Villa Comunale Lecce, Villaggio di Babbo Natale Lecce, Natale in Villa bambini, Villa Comunale Giuseppe Garibaldi Lecce',
-  },
-  cultura: {
-    title: 'Lecce Comic e Cultura – Villa Comunale Giuseppe Garibaldi Lecce',
-    description:
-      'Lecce Comic e appuntamenti culturali nella Villa Comunale Giuseppe Garibaldi di Lecce: fumetto, illustrazione, laboratori di disegno e cultura pop.',
-    keywords:
-      'Lecce Comic, eventi culturali Villa Comunale Lecce, laboratori disegno Villa Comunale, Giardini Giuseppe Garibaldi Lecce',
-  },
 };
 
 const FEATURED_EVENTS = [
@@ -287,27 +236,44 @@ export default function SectionPage() {
     : [];
 
   const seoConfig = isEvents
-    ? CATEGORY_SEO[selectedCategory] || CATEGORY_SEO.tutti
+    ? CATEGORY_SEO_MAP[selectedCategory] || CATEGORY_SEO_MAP.tutti
     : type === 'notizia'
       ? {
           title: 'Cronaca e Notizie – Villa Comunale Giuseppe Garibaldi Lecce',
           description:
-            'Notizie, cronaca e aggiornamenti sulla Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) e sulla vita cittadina.',
-          keywords: 'notizie Villa Comunale Lecce, cronaca Villa Comunale, Giuseppe Garibaldi Lecce',
+            'Notizie, cronaca, riqualificazione ed eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) e della vita cittadina.',
+          keywords:
+            'notizie Villa Comunale Lecce, cronaca Villa Comunale Lecce, riqualificazione Villa Comunale Lecce, eventi della Villa Comunale Lecce, Giardini Giuseppe Garibaldi Lecce',
         }
       : {
           title: `${SECTION_TITLES[type] || type} – Villa Comunale Giuseppe Garibaldi Lecce`,
-          description: `Contenuti e aggiornamenti della sezione ${SECTION_TITLES[type] || type} de La Villa Comunale di Lecce.`,
+          description: `Comunicazioni ufficiali, avvisi ed eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi).`,
+          keywords:
+            'avvisi Villa Comunale Lecce, comunicazioni Giardini Giuseppe Garibaldi Lecce, orari ed eventi della Villa Comunale Lecce',
         };
+
+  const canonicalPath =
+    isEvents && selectedCategory !== 'tutti'
+      ? `/sezione/evento?categoria=${selectedCategory}`
+      : `/sezione/${type}`;
+
+  const sectionBreadcrumbs = [
+    { name: 'Home', path: '/' },
+    { name: SECTION_TITLES[type] || type, path: `/sezione/${type}` },
+    ...(isEvents && selectedCategory !== 'tutti'
+      ? [{ name: categoryLabelOf(selectedCategory), path: canonicalPath }]
+      : []),
+  ];
 
   const sectionJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: seoConfig.title,
     description: seoConfig.description,
+    url: `${SITE_URL}${canonicalPath}`,
     mainEntity: {
       '@type': 'ItemList',
-      itemListElement: visibleArticles.slice(0, 15).map((item, idx) => ({
+      itemListElement: visibleArticles.slice(0, 20).map((item, idx) => ({
         '@type': 'ListItem',
         position: idx + 1,
         name: item.title,
@@ -322,12 +288,9 @@ export default function SectionPage() {
         title={seoConfig.title}
         description={seoConfig.description}
         keywords={seoConfig.keywords}
-        canonicalPath={
-          isEvents && selectedCategory !== 'tutti'
-            ? `/sezione/evento?categoria=${selectedCategory}`
-            : `/sezione/${type}`
-        }
+        canonicalPath={canonicalPath}
         jsonLd={sectionJsonLd}
+        breadcrumbs={sectionBreadcrumbs}
       />
       <Row className="g-0 sheet-columns">
         <Col lg={8} className="sheet-main">

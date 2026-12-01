@@ -34,7 +34,6 @@ async function ensureArticleVideo() {
 }
 
 const SPONSOR_LOGOS = [
-  ['andromeda-prog', 'Andromeda Programmazione', '/pubblicita/andromeda-prog.png', 'https://www.andromedaprog.it/'],
   ['le-mani-in-pasta', 'Le Mani in Pasta', '/pubblicita/le-mani-in-pasta.jpg', null],
   ['gazza-ladra', 'Gazza Ladra', '/pubblicita/gazza-ladra.jpg', null],
   ['le-mucche-volanti', 'Le Mucche Volanti', '/pubblicita/le-mucche-volanti.jpg', null],
@@ -59,7 +58,7 @@ async function ensureCompanyLogos() {
   }
   await queryImpl(
     `UPDATE companies SET logo_url = NULL
-     WHERE slug IN ('bar-del-parco', 'farmacia-centro', 'ristorante-salento')`
+     WHERE slug IN ('bar-del-parco', 'farmacia-centro', 'ristorante-salento', 'andromeda-prog')`
   );
 }
 
@@ -324,40 +323,25 @@ async function ensureJemSectionEvent() {
   );
 }
 
-const TRH_PHOTOS = [
-  '/eventi/trh-this/01.jpg',
-  '/eventi/trh-this/02.jpg',
-  '/eventi/trh-this/03.jpg',
-  '/eventi/trh-this/04.jpg',
-  '/eventi/trh-this/05.jpg',
-  '/eventi/trh-this/06.jpg',
+const THE_DYTT_PHOTOS = [
+  '/eventi/the-dytt/01.jpg',
+  '/eventi/the-dytt/02.jpg',
+  '/eventi/the-dytt/03.jpg',
+  '/eventi/the-dytt/04.jpg',
+  '/eventi/the-dytt/05.jpg',
+  '/eventi/the-dytt/06.jpg',
+];
+
+const THE_DYTT_VIDEOS = [
+  '/eventi/the-dytt/video-01.mp4',
+  '/eventi/the-dytt/video-02.mp4',
+  '/eventi/the-dytt/video-03.mp4',
 ];
 
 async function ensureTrhThisEvent() {
   await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS gallery_urls TEXT');
-  await queryImpl(
-    `INSERT INTO articles
-       (slug, title, subtitle, body, type, status, cover_url, gallery_urls, published_at)
-     VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, NOW())
-     ON CONFLICT (slug) DO UPDATE
-       SET title = EXCLUDED.title,
-           subtitle = EXCLUDED.subtitle,
-           body = EXCLUDED.body,
-           type = 'evento',
-           status = 'published',
-           cover_url = EXCLUDED.cover_url,
-           gallery_urls = EXCLUDED.gallery_urls`,
-    [
-      'trh-this',
-      'TRH This',
-      'Gruppo musicale · Chitarra, tromba, basso e batteria dal vivo',
-      `Il gruppo musicale TRH This porta sul palco un dialogo serrato tra chitarra, tromba, basso e batteria, costruendo un suono strumentale e contemporaneo capace di alternare improvvisazione, dinamica ritmica e melodie avvolgenti.
-
-L’intreccio tra il timbro caldo dei fiati e la spinta della sezione ritmica accompagna il pubblico in un percorso sonoro pensato per essere vissuto dal vivo, all’aperto, tra ascolto attento, energia condivisa e atmosfere che uniscono ricerca musicale e immediatezza espressiva.`,
-      TRH_PHOTOS[0],
-      JSON.stringify(TRH_PHOTOS),
-    ]
-  );
+  await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS video_urls TEXT');
+  await queryImpl(`DELETE FROM articles WHERE slug = 'trh-this'`);
 }
 
 const DECEMBER_CONCERTS = [
@@ -383,7 +367,7 @@ La scaletta attraversa cinquant’anni di grande musica da ballare e da cantare 
 
 Conosciuta e seguita in tutto il Salento per il coinvolgimento diretto del pubblico, la band trasforma ogni appuntamento in una vera festa collettiva a cielo aperto, ideale per aprire il primo fine settimana natalizio tra musica, luci e condivisione.`,
     cover: '/eventi/nitecity/locandina.jpg',
-    video: '/video/band-5-dicembre.mp4',
+    video: null,
     start: '2026-12-05',
   },
   {
@@ -408,6 +392,8 @@ The Dytt propone un viaggio sonoro avvincente nel rock ’n’ roll, nel blues, 
 
 La scaletta attraversa decenni di grande musica passando dai Beatles ai Police, da Bill Withers a Stevie Ray Vaughan, fino a John Mayer, Prince, Oasis, Daft Punk e Red Hot Chili Peppers. Sul versante italiano trovano spazio l’anima mediterranea e blues di Pino Daniele insieme a Jovanotti, Neffa e Alex Britti, in un live dinamico pensato per chi ama la musica suonata dal vivo.`,
     cover: '/eventi/the-dytt/locandina.jpg',
+    gallery: JSON.stringify(THE_DYTT_PHOTOS),
+    videos: JSON.stringify(THE_DYTT_VIDEOS),
     start: '2026-11-13',
     location: 'Caffè del Teatro',
   },
@@ -530,7 +516,7 @@ Riferimenti e canali ufficiali Diciottesimomeridiano
 Sito web: https://www.diciottesimomeridiano.it/
 Facebook: https://www.facebook.com/Diciottesimomeridiano/`,
     cover: '/eventi/mercatini-artigianato/logo-mercatini.jpg',
-    gallery: JSON.stringify(['/eventi/natale-in-villa/schede/mercatini-natale.jpg']),
+    gallery: null,
     start: '2026-12-05',
     end: '2027-01-06',
     location: 'Villa Comunale di Lecce',
@@ -547,7 +533,7 @@ In programma:
 • Mercatini di Natale e dell’artigianato lungo i viali della Villa
 • Momenti di musica dal vivo e intrattenimento nel parco
 • Attività ricreative e spazi dedicati a famiglie e bambini`,
-    cover: '/eventi/natale-in-villa/schede/immacolata.jpg',
+    cover: null,
     gallery: null,
     start: '2026-12-08',
     end: null,
@@ -565,8 +551,9 @@ In programma:
 • Incontro con Babbo Natale e spazi fotografici per i bambini
 • Attività ludiche, letture animate e intrattenimento per famiglie
 • Laboratori creativi e manuali di Natale
-• Musica e appuntamenti speciali (24 dicembre Rapaci in Villa · 26 dicembre Musica Live e Jam Session)`,
-    cover: '/eventi/natale-in-villa/schede/villaggio-babbo-natale.jpg',
+• 24 dicembre · Rapaci in Villa: incontro ravvicinato con i rapaci
+• 26 dicembre · Musica Live e Jam Session`,
+    cover: '/eventi/villaggio-babbo-natale/locandina.jpg',
     gallery: null,
     start: '2026-12-23',
     end: '2026-12-27',
@@ -590,10 +577,7 @@ Info e prenotazioni Villa Lab
 Betty: 328 617 8251`,
     cover: '/eventi/villa-lab/locandina.jpg',
     video: '/eventi/villa-lab/video-villa-lab.mp4',
-    gallery: JSON.stringify([
-      '/eventi/natale-in-villa/schede/cartapesta-argilla.jpg',
-      '/eventi/natale-in-villa/schede/creativita-nuovo-anno.jpg',
-    ]),
+    gallery: null,
     start: '2026-12-07',
     end: '2027-01-05',
     location: 'Villa Comunale di Lecce · Ore 10:00–12:00 e 15:00–17:00',
@@ -601,15 +585,18 @@ Betty: 328 617 8251`,
   {
     slug: 'passeggiata-con-i-pony',
     title: 'Passeggiata con i Pony',
-    subtitle: 'Tutte le domeniche · Un’esperienza speciale nel parco per i più piccoli',
-    body: `Tutte le domeniche la Villa Comunale di Lecce rinnova uno degli appuntamenti più amati dalle famiglie e dai bambini: la Passeggiata con i Pony lungo i viali alberati dei Giardini pubblici Giuseppe Garibaldi, pensata per avvicinare i più piccoli al contatto dolce e rispettoso con gli animali.
+    subtitle: 'Tutte le domeniche · Passeggiate con pony nel parco per bambini e famiglie · Info: 327 178 0661',
+    body: `Tutte le domeniche tra gli eventi della Villa Comunale di Lecce torna uno degli appuntamenti più amati dalle famiglie e dai bambini: le passeggiate con pony lungo i viali alberati dei Giardini pubblici Giuseppe Garibaldi, a cura del Centro Ippico A.S.D. Colò, pensate per avvicinare i più piccoli al contatto dolce e rispettoso con gli animali.
 
-Accompagnati in ogni passo da personale esperto e qualificato, i bambini vivono l’emozione di un giro in sella nel verde del parco in totale tranquillità e sicurezza, trasformando la domenica mattina o il pomeriggio in Villa in un ricordo speciale da condividere con tutta la famiglia.
+Accompagnati in ogni passo da personale esperto e qualificato, i bambini vivono l’emozione di una passeggiata con i pony in sella nel verde del parco in totale tranquillità e sicurezza, trasformando la domenica mattina o il pomeriggio in Villa in un ricordo speciale da condividere con tutta la famiglia.
 
-• Passeggiate nel parco a misura di bambino lungo i viali della Villa
-• Accompagnamento costante da parte di personale qualificato
-• Un’esperienza educativa all’aria aperta dedicata a tutta la famiglia`,
-    cover: '/eventi/natale-in-villa/schede/passeggiata-pony.jpg',
+• Passeggiate con pony nel parco a misura di bambino lungo i viali della Villa
+• Accompagnamento costante da parte degli istruttori del Centro Ippico A.S.D. Colò
+• Un’esperienza educativa all’aria aperta dedicata a tutta la famiglia
+
+Info e riferimenti
+Centro Ippico A.S.D. Colò · Info al 327 178 0661`,
+    cover: '/eventi/passeggiata-pony/locandina-pony.png',
     gallery: null,
     start: null,
     end: null,
@@ -618,13 +605,13 @@ Accompagnati in ogni passo da personale esperto e qualificato, i bambini vivono 
   {
     slug: 'spettacolo-con-i-falchi',
     title: 'Educazione Ambientale e Spettacolo con i Rapaci · Yuna Lucky Owl',
-    subtitle: '11 e 24 dicembre 2026 · 1 gennaio 2027 · Aquila delle steppe, Gufo bengalese e Falco pellegrino',
-    body: `Nella cornice della Villa Comunale di Lecce arriva l’appuntamento dedicato all’educazione ambientale con rapaci in presenza, curato sul territorio tra attività didattiche, eventi e rievocazioni storiche con Federico Quarta e il progetto salentino Yuna Lucky Owl, già raccontato anche dalle cronache per gli incontri ravvicinati dedicati a famiglie, bambini e scuole.
+    subtitle: '11 e 24 dicembre 2026 · 1 gennaio 2027 · Volo con rapaci, Aquila delle steppe, Gufo bengalese e Falco pellegrino',
+    body: `Nella cornice degli eventi della Villa Comunale di Lecce arriva l’appuntamento dedicato all’educazione ambientale e allo spettacolo e volo con rapaci in presenza, curato sul territorio tra attività didattiche, falconeria e rievocazioni storiche con Federico Quarta e il progetto salentino Yuna Lucky Owl, già raccontato anche dalle cronache per gli incontri ravvicinati dedicati a famiglie, bambini e scuole.
 
-Durante le giornate in programma i visitatori potranno osservare da vicino tre straordinari esemplari — l’Aquila delle steppe (Aquila nipalensis), il Gufo bengalese (Bubo bengalensis) con la celebre Yuna e il Falco pellegrino (Falco peregrinus) — scoprendo le caratteristiche del volo, la biologia diurna e notturna e il ruolo insostituibile che i rapaci svolgono per la salute e l’equilibrio dell’ecosistema naturale.
+Durante le giornate in programma i visitatori potranno osservare da vicino tre straordinari esemplari — l’Aquila delle steppe (Aquila nipalensis), il Gufo bengalese (Bubo bengalensis) con la celebre Yuna e il Falco pellegrino (Falco peregrinus) — scoprendo i segreti del volo con i rapaci, la biologia diurna e notturna e il ruolo insostituibile che questi uccelli svolgono per la salute e l’equilibrio dell’ecosistema naturale.
 
 Cosa prevede l’incontro in Villa:
-• Sessioni didattiche interattive con osservazioni guidate da vicino
+• Sessioni didattiche interattive con osservazioni guidate da vicino e dimostrazioni sul volo con rapaci
 • Esposizione di materiale, attrezzature tradizionali e libri dedicati ai rapaci e all’arte della falconeria (riconosciuta Patrimonio culturale immateriale dell’umanità UNESCO)
 • Approfondimenti divulgativi sulla tutela della biodiversità e sul rispetto della fauna selvatica
 • Possibilità per bambini, famiglie e visitatori di scattare foto ricordo insieme ai rapaci
@@ -641,7 +628,6 @@ Instagram (@yuna.lucky.owl): https://www.instagram.com/yuna.lucky.owl`,
     gallery: JSON.stringify([
       '/eventi/spettacolo-falchi/aquila.jpg',
       '/eventi/spettacolo-falchi/gufo-reale.jpg',
-      '/eventi/natale-in-villa/schede/spettacolo-falchi.jpg',
     ]),
     start: '2026-12-11',
     end: '2027-01-01',
@@ -650,22 +636,19 @@ Instagram (@yuna.lucky.owl): https://www.instagram.com/yuna.lucky.owl`,
   {
     slug: 'musica-live-e-jam-session',
     title: 'Musica Live e Jam Session in Villa',
-    subtitle: '5, 12, 19 e 26 dicembre 2026 · 2 gennaio 2027 · Palcoscenico a cielo aperto',
-    body: `Per tutto il calendario delle festività la Villa Comunale di Lecce si trasforma in un vero palcoscenico a cielo aperto dedicato alla musica suonata dal vivo, all’incontro tra musicisti salentini, band affermate e giovani talenti del territorio.
+    subtitle: '5, 8, 12, 19 e 26 dicembre 2026 · 1, 2, 3 e 9 gennaio 2027 · Groovejet, Le Circostanze, Metropolitan Trio e NiteCity',
+    body: `Per tutto il calendario delle festività gli eventi della Villa Comunale di Lecce accendono un vero palcoscenico a cielo aperto con serate musicali dal vivo, concerti e jam session dedicate all’incontro tra musicisti salentini, band affermate e giovani talenti del territorio.
 
-Ogni sabato in programma alterna i concerti principali — dal groove dance e pop di NiteCity alle atmosfere soul-jazz natalizie del Metropolitan Trio, fino al grande cantautorato italiano de Le Circostanze — a momenti di jam session aperta, in cui l’energia dell’improvvisazione e della condivisione musicale accompagna la passeggiata tra i mercatini e gli spazi del parco.
+Il cartellone unisce le serate musicali principali — con Groovejet, Le Circostanze (Live Show), Metropolitan Trio (Christmas Edition) e NiteCity — a momenti di jam session aperta davanti alla storica cassa armonica, in cui l’energia dell’improvvisazione e della condivisione musicale accompagna la passeggiata tra i mercatini e gli spazi dei Giardini pubblici Giuseppe Garibaldi.
 
-Date in programma:
-• Sabato 5 dicembre 2026 (con NiteCity e jam session)
-• Sabato 12 dicembre 2026 (con Metropolitan Trio – Christmas Edition)
-• Sabato 19 dicembre 2026 (con Le Circostanze)
-• Sabato 26 dicembre 2026 (Santo Stefano in musica)
-• Sabato 2 gennaio 2027 (Jam session di inizio anno)`,
-    cover: '/eventi/natale-in-villa/schede/musica-jam-session.jpg',
-    video: '/video/band-5-dicembre.mp4',
+Date delle serate musicali e jam session:
+• 5 · 8 · 12 · 19 · 26 dicembre 2026
+• 1 · 2 · 3 · 9 gennaio 2027`,
+    cover: '/eventi/jam-session-in-villa/locandina.jpg',
+    video: '/video/sabati-in-villa.mp4',
     gallery: null,
     start: '2026-12-05',
-    end: '2027-01-02',
+    end: '2027-01-09',
     location: 'Villa Comunale di Lecce',
   },
   {
@@ -705,7 +688,7 @@ In programma:
 • Mostre espositive e laboratori pratici di disegno e fumetto
 • Stand tematici, fumetterie e spazi per il collezionismo
 • Aree dedicate alla cultura pop, all’animazione e al gaming`,
-    cover: '/eventi/natale-in-villa/schede/lecce-comic.jpg',
+    cover: null,
     gallery: null,
     start: '2027-02-01',
     end: '2027-02-28',
@@ -714,11 +697,14 @@ In programma:
 ];
 
 async function ensureDecemberConcerts() {
+  await queryImpl(
+    `UPDATE articles SET video_url = NULL WHERE slug = 'nitecity' AND video_url = '/video/sabati-in-villa.mp4'`
+  );
   for (const concert of DECEMBER_CONCERTS) {
     await queryImpl(
       `INSERT INTO articles
-         (slug, title, subtitle, body, type, status, cover_url, video_url, event_start, location, published_at)
-       VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, $8, NOW() - INTERVAL '3 days')
+         (slug, title, subtitle, body, type, status, cover_url, video_url, video_urls, gallery_urls, event_start, location, published_at)
+       VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, $8, $9, $10, NOW() - INTERVAL '3 days')
        ON CONFLICT (slug) DO UPDATE
          SET title = EXCLUDED.title,
              subtitle = EXCLUDED.subtitle,
@@ -726,7 +712,22 @@ async function ensureDecemberConcerts() {
              type = 'evento',
              status = 'published',
              cover_url = EXCLUDED.cover_url,
-             video_url = COALESCE(EXCLUDED.video_url, articles.video_url),
+             video_url = COALESCE(articles.video_url, EXCLUDED.video_url),
+             video_urls = CASE
+               WHEN articles.video_urls IS NOT NULL
+                    AND articles.video_urls <> ''
+                    AND articles.video_urls <> '[]'
+               THEN articles.video_urls
+               ELSE EXCLUDED.video_urls
+             END,
+             gallery_urls = CASE
+               WHEN articles.gallery_urls IS NOT NULL
+                    AND articles.gallery_urls <> ''
+                    AND articles.gallery_urls <> '[]'
+                    AND articles.gallery_urls NOT LIKE '%trh-this%'
+               THEN articles.gallery_urls
+               ELSE EXCLUDED.gallery_urls
+             END,
              event_start = EXCLUDED.event_start,
              location = EXCLUDED.location`,
       [
@@ -736,6 +737,8 @@ async function ensureDecemberConcerts() {
         concert.body,
         concert.cover,
         concert.video || null,
+        concert.videos || null,
+        concert.gallery || null,
         concert.start,
         concert.location || null,
       ]
@@ -755,7 +758,13 @@ async function ensureDecemberConcerts() {
              status = 'published',
              cover_url = EXCLUDED.cover_url,
              video_url = COALESCE(EXCLUDED.video_url, articles.video_url),
-             gallery_urls = EXCLUDED.gallery_urls,
+             gallery_urls = CASE
+               WHEN articles.gallery_urls IS NOT NULL
+                    AND articles.gallery_urls <> ''
+                    AND articles.gallery_urls <> '[]'
+               THEN articles.gallery_urls
+               ELSE EXCLUDED.gallery_urls
+             END,
              event_start = EXCLUDED.event_start,
              event_end = EXCLUDED.event_end,
              location = EXCLUDED.location`,
@@ -793,19 +802,19 @@ async function ensureDecemberConcerts() {
     [
       'un-natale-in-villa',
       'Natale in Villa',
-      'Dicembre 2026 – Febbraio 2027 · Mercatini, laboratori, musica, famiglie, yoga e cultura',
-      `La Villa Comunale di Lecce si anima da dicembre 2026 a febbraio 2027 con un calendario diffuso di eventi, cultura e intrattenimento aperto alla città, alle famiglie, ai giovani e ai visitatori.
+      'Dicembre 2026 – Febbraio 2027 · Eventi della Villa Comunale Lecce: mercatini, laboratori, serate musicali, jam session, pony e rapaci',
+      `Gli eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) animano la città da dicembre 2026 a febbraio 2027 con il ricco programma di Natale in Villa, aperto a famiglie, bambini, giovani e visitatori.
 
-Dicembre 2026 si apre nei fine settimana del 5–6, 12–13 e 19–20 con i Mercatini di Natale e, ogni sabato, musica live e jam session. Martedì 8 dicembre la Festa dell’Immacolata Concezione porta in Villa mercatini, musica e attività per famiglie, mentre venerdì 11 dicembre arriva lo Spettacolo con i Falchi. Dal 23 al 27 dicembre prende vita Il Villaggio di Babbo Natale con mercatini e laboratori per bambini (giovedì 24 spettacolo con i falchi, sabato 26 musica live), seguito il 28 e 29 dicembre dal Laboratorio di Cartapesta e Argilla.
+Dicembre 2026 si apre nei fine settimana del 5–6, 12–13 e 19–20 con i Mercatini dell’Artigianato Salentino e, ogni sabato, serate musicali dal vivo e jam session. Martedì 8 dicembre la Festa dell’Immacolata Concezione porta in Villa mercatini, musica e attività per famiglie, mentre venerdì 11 dicembre arriva l’incontro di educazione ambientale e volo con i rapaci (Yuna Lucky Owl). Dal 23 al 27 dicembre prende vita Il Villaggio di Babbo Natale con mercatini e laboratori per bambini (giovedì 24 volo e spettacolo con i rapaci, sabato 26 serata musicale live e jam session), seguito il 28 e 29 dicembre dal Laboratorio di Cartapesta e Argilla.
 
-Gennaio 2027 prosegue dall’1 al 3 gennaio con mercatini, laboratori di creta, spettacolo con i falchi (1 gennaio) e jam session musicali (2 gennaio); lunedì 4 e martedì 5 con il Laboratorio di Cartapesta e Argilla; mercoledì 6 gennaio per l’Epifania con mercatini e attività per le famiglie.
+Gennaio 2027 prosegue dall’1 al 3 gennaio con mercatini, laboratori di creta, incontro e volo con i rapaci (1 gennaio) e serate musicali con jam session (2 gennaio); lunedì 4 e martedì 5 con il Laboratorio di Cartapesta e Argilla; mercoledì 6 gennaio per l’Epifania con mercatini e attività per le famiglie.
 
 Febbraio 2027 accoglie Lecce Comic, l’appuntamento dedicato al fumetto, all’illustrazione, al collezionismo e alla cultura pop.
 
-Ogni settimana in Villa: tutti i venerdì Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini con Cristiana Vergari; tutte le domeniche la Passeggiata con i Pony.`,
-      '/eventi/natale-in-villa/locandina-natale-2026.jpg',
+Ogni settimana tra gli eventi della Villa Comunale di Lecce: tutti i venerdì Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini con Cristiana Vergari; tutte le domeniche le passeggiate con i pony nel parco.`,
+      '/eventi/natale-in-villa/locandina-natale-ufficiale.jpg',
       '/eventi/natale-in-villa/video-natale-in-villa.mp4',
-      JSON.stringify(['/eventi/natale-in-villa/programma-completo.jpg']),
+      JSON.stringify(['/eventi/natale-in-villa/calendario-natale-ufficiale.png']),
       'Villa Comunale di Lecce',
       '2026-12-05',
       '2027-02-28',

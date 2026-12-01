@@ -8,7 +8,10 @@ const KNOWN_POSTERS = {
   '/eventi/spettacolo-falchi/video-falchi.mp4':
     '/eventi/spettacolo-falchi/falco-pellegrino.jpg',
   '/video/villa-27-novembre.mp4': '/video/villa-27-novembre-poster.jpg',
-  '/video/band-5-dicembre.mp4': '/video/band-5-dicembre-poster.jpg',
+  '/video/sabati-in-villa.mp4': '/video/sabati-in-villa-poster.jpg',
+  '/eventi/the-dytt/video-01.mp4': '/eventi/the-dytt/video-01-poster.jpg',
+  '/eventi/the-dytt/video-02.mp4': '/eventi/the-dytt/video-02-poster.jpg',
+  '/eventi/the-dytt/video-03.mp4': '/eventi/the-dytt/video-03-poster.jpg',
 };
 
 function isDirectVideoFile(url) {

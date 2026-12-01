@@ -25,8 +25,8 @@ export default function SearchPage() {
   return (
     <Container className="py-4">
       <SeoHead
-        title={q ? `Ricerca «${q}»` : 'Cerca eventi e notizie'}
-        description="Cerca eventi Villa Comunale, Natale in Villa, mercatini di Natale, eventi musicali e laboratori nella Villa Comunale Giuseppe Garibaldi di Lecce."
+        title={q ? `Ricerca «${q}» – Eventi della Villa Comunale di Lecce` : 'Cerca Eventi e Notizie – Villa Comunale di Lecce'}
+        description="Cerca eventi della Villa Comunale di Lecce, Natale in Villa, passeggiate con pony, volo con rapaci, serate musicali, jam session, mercatini di Natale e laboratori."
         noindex
       />
       <h1 className="section-head">Cerca</h1>

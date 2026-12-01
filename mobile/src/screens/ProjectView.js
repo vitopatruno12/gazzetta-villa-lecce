@@ -158,16 +158,16 @@ export default function ProjectView({ onOpenArticle, initialSubView = 'info' }) 
             <Pressable
               style={styles.linkRow}
               onPress={() =>
-                Linking.openURL('https://www.instagram.com/lavillacomunale_lecce/').catch(() => {})
+                Linking.openURL('https://www.instagram.com/villacomunalelecce/').catch(() => {})
               }
             >
-              <Text style={styles.linkTitle}>Instagram · @lavillacomunale_lecce</Text>
+              <Text style={styles.linkTitle}>Instagram · @villacomunalelecce</Text>
             </Pressable>
             <Pressable
               style={[styles.linkRow, { borderBottomWidth: 0 }]}
-              onPress={() => Linking.openURL('mailto:andiamo.lavilla@gmail.com').catch(() => {})}
+              onPress={() => Linking.openURL('mailto:info@villacomunalelecce.it').catch(() => {})}
             >
-              <Text style={styles.linkTitle}>Scrivici · andiamo.lavilla@gmail.com</Text>
+              <Text style={styles.linkTitle}>Scrivici · info@villacomunalelecce.it</Text>
             </Pressable>
           </View>
         </>

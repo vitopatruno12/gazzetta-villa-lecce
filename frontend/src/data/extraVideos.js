@@ -1,15 +1,16 @@
 /** Video in primo piano mostrati in Home e in Galleria Media. */
 export const EXTRA_VIDEOS = [
   {
-    id: 'band-5-dicembre',
-    homeHeading: 'Video · Vi aspettiamo il 5 dicembre',
-    title: 'Vi aspettiamo il 5 dicembre · Musica Live in Villa',
-    subtitle: 'Sabato 5 dicembre prende il via il calendario musicale dal vivo in Villa Comunale di Lecce.',
-    videoUrl: '/video/band-5-dicembre.mp4',
-    posterUrl: '/video/band-5-dicembre-poster.jpg',
+    id: 'sabati-in-villa',
+    homeHeading: 'Video · Il sabato sera in Villa',
+    title: 'Non sapete cosa fare il sabato sera? · Serate Musicali in Villa',
+    subtitle:
+      'Segnatevi le date delle serate musicali, dei concerti dal vivo e delle jam session nella Villa Comunale di Lecce.',
+    videoUrl: '/video/sabati-in-villa.mp4',
+    posterUrl: '/video/sabati-in-villa-poster.jpg',
     to: '/articolo/musica-live-e-jam-session#video',
     linkLabel: 'Vai agli eventi musicali →',
-    kicker: 'Video · 5 Dicembre in Villa',
+    kicker: 'Video · Sabati in Villa',
     categories: ['musica', 'natale'],
   },
   {

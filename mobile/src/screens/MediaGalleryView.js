@@ -61,12 +61,13 @@ export default function MediaGalleryView({
     }
     list.unshift(
       {
-        id: 'vid-band-5-dicembre',
-        title: 'Vi aspettiamo il 5 dicembre · Musica Live in Villa',
-        subtitle: 'Sabato 5 dicembre prende il via il calendario musicale dal vivo in Villa Comunale di Lecce.',
-        videoUrl: resolveMediaUrl('/video/band-5-dicembre.mp4'),
+        id: 'vid-sabati-in-villa',
+        title: 'Non sapete cosa fare il sabato sera? · Serate Musicali in Villa',
+        subtitle:
+          'Segnatevi le date delle serate musicali, dei concerti dal vivo e delle jam session nella Villa Comunale di Lecce.',
+        videoUrl: resolveMediaUrl('/video/sabati-in-villa.mp4'),
         slug: 'musica-live-e-jam-session',
-        kicker: 'Video · 5 Dicembre in Villa',
+        kicker: 'Video · Sabati in Villa',
         categories: ['musica', 'natale'],
       },
       {
@@ -94,22 +95,62 @@ export default function MediaGalleryView({
   const photos = useMemo(() => {
     const items = [];
     const seen = new Set();
-    const events = articles.filter((a) => a.type === 'evento');
+    const events = articles.filter((a) => a.type === 'evento' && a.slug !== 'trh-this');
+    const bandSlugs = new Set(['the-dytt', 'nitecity', 'metropolitan-trio-christmas', 'le-circostanze']);
+    const customAlbumThumbs = {
+      'cristiana-vergari-yoga-villa-comunale': '/eventi/yoga-cristiana-vergari/holistic-walking.jpg',
+      'mercatini-di-natale-in-villa': '/eventi/mercatini-artigianato/logo-mercatini.jpg',
+      'stefania-quarta-casa-quarta': '/eventi/quarta-stefania/logo.png',
+      'villaggio-di-babbo-natale': '/eventi/villaggio-babbo-natale/locandina.jpg',
+    };
     for (const ev of events) {
-      const urls = [...new Set([ev.cover_url, ...parseGallery(ev.gallery_urls)].filter(Boolean))];
       const cats = SLUG_CATEGORIES[ev.slug] || ['musica'];
       const primaryCat = cats[0] || 'musica';
+      const customThumb = customAlbumThumbs[ev.slug] || null;
+      const isBand =
+        Boolean(customThumb) ||
+        (Boolean(ev.cover_url) &&
+          (bandSlugs.has(ev.slug) ||
+            (cats.length === 1 && cats[0] === 'musica' && ev.slug !== 'musica-live-e-jam-session')));
+      if (isBand) {
+        const cardSrc = customThumb || ev.cover_url;
+        const allImgs = [...new Set([ev.cover_url, ...parseGallery(ev.gallery_urls)].filter(Boolean))];
+        const serataCount = allImgs.filter((u) => u !== cardSrc).length;
+        const vidCount = [ev.video_url, ...parseGallery(ev.video_urls)].filter(Boolean).length;
+        const badgeParts = [];
+        if (serataCount > 0) badgeParts.push(`${serataCount} foto`);
+        if (vidCount > 0) badgeParts.push(`${vidCount} video`);
+        items.push({
+          id: `band-${ev.id}`,
+          uri: resolveMediaUrl(cardSrc),
+          slug: ev.slug,
+          title: ev.title,
+          isBandAlbum: true,
+          categories: cats,
+          catLabel: categoryLabelOf(primaryCat),
+          badge: badgeParts.length > 0 ? badgeParts.join(' · ') : 'Locandina',
+        });
+        continue;
+      }
+      const urls = [...new Set([ev.cover_url, ...parseGallery(ev.gallery_urls)].filter(Boolean))];
       urls.forEach((src, idx) => {
         const key = `${ev.slug}::${src}`;
         if (seen.has(key)) return;
         seen.add(key);
+        const isCalendarPoster = src.includes('calendario-natale-ufficiale');
+        const isNataleMainPoster = ev.slug === 'un-natale-in-villa' && !isCalendarPoster;
         items.push({
           id: `${ev.id}-${idx}`,
           uri: resolveMediaUrl(src),
           slug: ev.slug,
           title: ev.title,
+          isBandAlbum: false,
           categories: cats,
-          catLabel: categoryLabelOf(primaryCat),
+          catLabel: isCalendarPoster
+            ? 'Calendario'
+            : isNataleMainPoster
+              ? ''
+              : categoryLabelOf(primaryCat),
           badge: urls.length > 1 ? `${idx + 1}/${urls.length}` : null,
         });
       });
@@ -200,7 +241,7 @@ export default function MediaGalleryView({
                   ) : null}
                 </Pressable>
                 <Pressable style={styles.photoMeta} onPress={() => onOpenArticle(p.slug)}>
-                  <Text style={styles.photoCat}>{p.catLabel}</Text>
+                  {p.catLabel ? <Text style={styles.photoCat}>{p.catLabel}</Text> : null}
                   <Text style={styles.photoTitle} numberOfLines={2}>
                     {p.title}
                   </Text>

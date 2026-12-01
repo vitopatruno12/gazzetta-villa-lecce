@@ -1,25 +1,9 @@
 import { useEffect } from 'react';
+import { DEFAULT_SEO_KEYWORDS_STRING } from '../data/seoKeywords';
 
 export const SITE_NAME = 'La Villa Comunale di Lecce';
 export const SITE_URL = 'https://www.villacomunalelecce.it';
-export const DEFAULT_KEYWORDS = [
-  'Villa Comunale Lecce',
-  'Villa Comunale',
-  'Giuseppe Garibaldi Lecce',
-  'Giardini pubblici Giuseppe Garibaldi Lecce',
-  'Natale in Villa',
-  'Natale in Villa Lecce',
-  'eventi Villa Comunale',
-  'eventi Villa Comunale Lecce',
-  'mercatini di Natale',
-  'mercatini di Natale Lecce',
-  'mercatini di Natale Villa Comunale',
-  'eventi musicali Villa Comunale',
-  'concerti Villa Comunale Lecce',
-  'laboratori Villa Comunale',
-  'laboratori creativi Lecce',
-  'yoga Villa Comunale Lecce',
-].join(', ');
+export const DEFAULT_KEYWORDS = DEFAULT_SEO_KEYWORDS_STRING;
 
 function upsertMeta(attrName, attrValue, content) {
   if (!content) return;
@@ -43,7 +27,7 @@ function upsertLink(rel, href) {
   el.setAttribute('href', href);
 }
 
-function toAbsoluteUrl(pathOrUrl) {
+export function toAbsoluteUrl(pathOrUrl) {
   if (!pathOrUrl) return `${SITE_URL}/`;
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
   const prefix = pathOrUrl.startsWith('/') ? '' : '/';
@@ -55,19 +39,25 @@ export default function SeoHead({
   description,
   keywords = DEFAULT_KEYWORDS,
   canonicalPath,
-  image = '/assets/logo-villa-comunale.png',
+  image = '/eventi/natale-in-villa/locandina-natale-ufficiale.jpg',
+  imageAlt = 'Eventi della Villa Comunale di Lecce – Giardini Pubblici Giuseppe Garibaldi',
   type = 'website',
   noindex = false,
   jsonLd = null,
+  breadcrumbs = null,
 }) {
   useEffect(() => {
+    const hasSiteName =
+      title && /villa comunale/i.test(title) && /lecce/i.test(title);
     const fullTitle = title
-      ? `${title} | ${SITE_NAME}`
-      : `${SITE_NAME} – Giardini Pubblici Giuseppe Garibaldi | Eventi, Natale in Villa e Mercatini`;
+      ? hasSiteName
+        ? title
+        : `${title} | ${SITE_NAME}`
+      : `${SITE_NAME} – Eventi della Villa Comunale Lecce, Natale in Villa, Pony, Rapaci e Serate Musicali`;
 
     const desc =
       description ||
-      'La Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi): calendario eventi Villa Comunale, Natale in Villa, mercatini di Natale, eventi musicali, laboratori creativi, yoga e notizie.';
+      'Scopri tutti gli eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi): Natale in Villa, passeggiate con pony, volo con rapaci, serate musicali, jam session, mercatini di Natale, laboratori creativi, yoga e notizie.';
 
     const canonicalUrl = canonicalPath
       ? toAbsoluteUrl(canonicalPath)
@@ -94,25 +84,69 @@ export default function SeoHead({
     upsertMeta('property', 'og:description', desc);
     upsertMeta('property', 'og:url', canonicalUrl);
     upsertMeta('property', 'og:image', imageUrl);
+    upsertMeta('property', 'og:image:alt', imageAlt || fullTitle);
 
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', fullTitle);
     upsertMeta('name', 'twitter:description', desc);
     upsertMeta('name', 'twitter:image', imageUrl);
+    upsertMeta('name', 'twitter:image:alt', imageAlt || fullTitle);
+
+    const graphItems = [];
+    if (jsonLd) {
+      if (Array.isArray(jsonLd)) {
+        graphItems.push(...jsonLd);
+      } else {
+        graphItems.push(jsonLd);
+      }
+    }
+    if (Array.isArray(breadcrumbs) && breadcrumbs.length > 0) {
+      graphItems.push({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbs.map((b, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: b.name,
+          item: toAbsoluteUrl(b.path),
+        })),
+      });
+    }
 
     let ldScript = document.getElementById('dynamic-seo-jsonld');
-    if (jsonLd) {
+    if (graphItems.length > 0) {
       if (!ldScript) {
         ldScript = document.createElement('script');
         ldScript.id = 'dynamic-seo-jsonld';
         ldScript.type = 'application/ld+json';
         document.head.appendChild(ldScript);
       }
-      ldScript.textContent = JSON.stringify(jsonLd);
+      const payload =
+        graphItems.length === 1
+          ? graphItems[0]
+          : {
+              '@context': 'https://schema.org',
+              '@graph': graphItems.map((item) => {
+                const { '@context': _ctx, ...rest } = item;
+                return rest;
+              }),
+            };
+      ldScript.textContent = JSON.stringify(payload);
     } else if (ldScript) {
       ldScript.remove();
     }
-  }, [title, description, keywords, canonicalPath, image, type, noindex, jsonLd]);
+  }, [
+    title,
+    description,
+    keywords,
+    canonicalPath,
+    image,
+    imageAlt,
+    type,
+    noindex,
+    jsonLd,
+    breadcrumbs,
+  ]);
 
   return null;
 }

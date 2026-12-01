@@ -6,9 +6,14 @@ export default function AdvertisePage() {
   return (
     <Container className="py-4">
       <SeoHead
-        title="Fai Pubblicità – Partner Villa Comunale di Lecce"
-        description="Porta la tua attività su La Villa Comunale di Lecce: spazi pubblicitari e partnership per gli eventi della Villa Comunale Giuseppe Garibaldi."
+        title="Fai Pubblicità e Diventa Partner – La Villa Comunale di Lecce"
+        description="Promuovi la tua attività su La Villa Comunale di Lecce: spazi pubblicitari, visibilità e partnership ufficiali per gli eventi della Villa Comunale Giuseppe Garibaldi."
+        keywords="pubblicità Villa Comunale Lecce, diventa sponsor eventi Lecce, visibilità aziende Lecce, partner eventi della Villa Comunale Lecce"
         canonicalPath="/fai-pubblicita"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Fai Pubblicità', path: '/fai-pubblicita' },
+        ]}
       />
       <div className="info-page">
         <div className="section-kicker">Pubblicità</div>
@@ -23,8 +28,8 @@ export default function AdvertisePage() {
         </p>
         <p>
           Per info e richieste scrivi a{' '}
-          <a className="social-link" href="mailto:andiamo.lavilla@gmail.com">
-            andiamo.lavilla@gmail.com
+          <a className="social-link" href="mailto:info@villacomunalelecce.it">
+            info@villacomunalelecce.it
           </a>
           .
         </p>

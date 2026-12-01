@@ -7,10 +7,28 @@ import SeoHead, { SITE_URL } from '../components/SeoHead';
 import SponsorBanners from '../components/SponsorBanners';
 import FacebookVideo from '../components/FacebookVideo';
 import { EXTRA_VIDEOS } from '../data/extraVideos';
-import { PROJECT_ARTICLE_SLUG, PROJECT_PATH } from '../data/project';
+import { PROJECT_ARTICLE_SLUG } from '../data/project';
 
 const NATALE_SLUG = 'un-natale-in-villa';
 const CARD_GAP = 20;
+
+const HOME_EVENT_ORDER = [
+  'musica-live-e-jam-session',
+  'villaggio-di-babbo-natale',
+  'passeggiata-con-i-pony',
+  'spettacolo-con-i-falchi',
+  'laboratorio-cartapesta-e-argilla',
+  'runcore-christmas-run',
+  'cristiana-vergari-yoga-villa-comunale',
+  'mercatini-di-natale-in-villa',
+  'nitecity',
+  'metropolitan-trio-christmas',
+  'le-circostanze',
+  'the-dytt',
+  'stefania-quarta-casa-quarta',
+  'festa-immacolata-villa-comunale',
+  'lecce-comic',
+];
 
 function formatDate(value) {
   if (!value) return '';
@@ -40,6 +58,9 @@ function guessCoverRatio(url) {
   if (url.includes('/schede/')) return 0.52;
   if (url.includes('runcore')) return 1.0;
   if (url.includes('falco') || url.includes('spettacolo-falchi')) return 1.18;
+  if (url.includes('jam-session-in-villa')) return 1.25;
+  if (url.includes('villaggio-babbo-natale')) return 1.25;
+  if (url.includes('passeggiata-pony')) return 1.25;
   if (url.includes('yoga-cristiana-vergari')) return 1.25;
   if (url.includes('locandina')) return 1.22;
   return 0.72;
@@ -112,7 +133,8 @@ function GridArticleCard({ article: a, forceUniformThumb = false, showExcerpt = 
           <img
             className="article-cover"
             src={a.cover_url}
-            alt=""
+            alt={`${a.title} – Eventi della Villa Comunale di Lecce`}
+            loading="lazy"
             onLoad={(e) => {
               const { naturalWidth, naturalHeight } = e.currentTarget;
               if (naturalWidth && naturalHeight && onRatio) {
@@ -165,24 +187,36 @@ export default function HomePage() {
 
   const spotlight = articles.find((article) => article.slug === NATALE_SLUG);
   const news = useMemo(
-    () => articles.filter((article) => article.slug !== NATALE_SLUG),
+    () =>
+      articles.filter(
+        (article) => article.slug !== NATALE_SLUG && article.slug !== PROJECT_ARTICLE_SLUG
+      ),
     [articles]
   );
-  const hero = news.find((article) => article.type === 'notizia') || news[0];
-  const rest = useMemo(
-    () => news.filter((article) => article.id !== hero?.id),
-    [news, hero?.id]
-  );
+  const rest = news;
   const yogaSpotlight = articles.find(
     (article) => article.slug === 'cristiana-vergari-yoga-villa-comunale'
+  );
+  const villaggioSpotlight = articles.find(
+    (article) => article.slug === 'villaggio-di-babbo-natale'
+  );
+  const musicaSpotlight = articles.find(
+    (article) => article.slug === 'musica-live-e-jam-session'
   );
   const villaLabVideo = articles.find(
     (article) => article.slug === 'laboratorio-cartapesta-e-argilla' && article.video_url
   );
   const side = [
     spotlight,
+    musicaSpotlight,
+    villaggioSpotlight,
     yogaSpotlight,
-    ...news.filter((a) => a.slug !== 'cristiana-vergari-yoga-villa-comunale'),
+    ...news.filter(
+      (a) =>
+        a.slug !== 'cristiana-vergari-yoga-villa-comunale' &&
+        a.slug !== 'villaggio-di-babbo-natale' &&
+        a.slug !== 'musica-live-e-jam-session'
+    ),
   ]
     .filter(Boolean)
     .slice(0, 6);
@@ -196,14 +230,20 @@ export default function HomePage() {
     ]
       .map((group) => {
         const items = rest.filter((article) => article.type === group.type);
-        const nextEvent = group.type === 'evento' ? pickNextEvent(items) : null;
-        const ordered = nextEvent
-          ? [nextEvent, ...items.filter((article) => article.id !== nextEvent.id)]
-          : items;
+        const ordered =
+          group.type === 'evento'
+            ? [...items].sort((a, b) => {
+                const ia = HOME_EVENT_ORDER.indexOf(a.slug);
+                const ib = HOME_EVENT_ORDER.indexOf(b.slug);
+                if (ia !== -1 && ib !== -1) return ia - ib;
+                if (ia !== -1) return -1;
+                if (ib !== -1) return 1;
+                return 0;
+              })
+            : items;
         return {
           ...group,
           articles: ordered.slice(0, group.maxItems),
-          nextId: nextEvent?.id || null,
         };
       })
       .filter((group) => group.articles.length);
@@ -211,7 +251,7 @@ export default function HomePage() {
 
   const eventGroup = groups.find((g) => g.type === 'evento');
   const eventPool = useMemo(
-    () => (eventGroup ? eventGroup.articles.filter((a) => a.id !== eventGroup.nextId) : []),
+    () => (eventGroup ? eventGroup.articles : []),
     [eventGroup]
   );
 
@@ -372,38 +412,88 @@ export default function HomePage() {
     '@context': 'https://schema.org',
     '@type': 'EventSeries',
     url: `${SITE_URL}/`,
-    name: 'Natale in Villa – Eventi Villa Comunale Giuseppe Garibaldi Lecce',
+    name: 'Natale in Villa – Eventi della Villa Comunale di Lecce',
     description:
-      'Calendario eventi della Villa Comunale Giuseppe Garibaldi di Lecce: Natale in Villa, mercatini di Natale, eventi musicali, concerti, laboratori creativi di cartapesta, argilla e creta, yoga e attività per famiglie.',
+      'Calendario ufficiale degli eventi della Villa Comunale Giuseppe Garibaldi di Lecce: Natale in Villa, passeggiate con pony, volo e spettacolo con i rapaci, serate musicali e jam session, mercatini di Natale, laboratori creativi di cartapesta, argilla e creta, yoga e attività per famiglie.',
     startDate: '2026-12-05',
     endDate: '2027-02-28',
+    isAccessibleForFree: true,
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    image: [`${SITE_URL}/eventi/natale-in-villa/locandina-natale-ufficiale.jpg`],
     location: {
       '@type': 'Place',
       name: 'Villa Comunale di Lecce – Giardini Pubblici Giuseppe Garibaldi',
       address: {
         '@type': 'PostalAddress',
+        streetAddress: 'Giardini Pubblici Giuseppe Garibaldi',
         addressLocality: 'Lecce',
         addressRegion: 'LE',
         postalCode: '73100',
         addressCountry: 'IT',
       },
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: 40.3548,
+        longitude: 18.1743,
+      },
     },
+    subEvent: [
+      {
+        '@type': 'Event',
+        name: 'Passeggiate con Pony nella Villa Comunale di Lecce',
+        url: `${SITE_URL}/articolo/passeggiata-con-i-pony`,
+        startDate: '2026-12-06',
+        endDate: '2027-02-28',
+      },
+      {
+        '@type': 'Event',
+        name: 'Volo e Spettacolo con i Rapaci – Yuna Lucky Owl',
+        url: `${SITE_URL}/articolo/spettacolo-con-i-falchi`,
+        startDate: '2026-12-11',
+        endDate: '2027-01-01',
+      },
+      {
+        '@type': 'Event',
+        name: 'Serate Musicali e Jam Session in Villa Comunale',
+        url: `${SITE_URL}/articolo/musica-live-e-jam-session`,
+        startDate: '2026-12-05',
+        endDate: '2027-01-02',
+      },
+      {
+        '@type': 'Event',
+        name: 'Mercatini di Natale e dell’Artigianato Salentino',
+        url: `${SITE_URL}/articolo/mercatini-di-natale-in-villa`,
+        startDate: '2026-12-05',
+        endDate: '2027-01-06',
+      },
+      {
+        '@type': 'Event',
+        name: 'Villa Lab – Laboratori di Cartapesta, Argilla e Creta per Bambini',
+        url: `${SITE_URL}/articolo/laboratorio-cartapesta-e-argilla`,
+        startDate: '2026-12-07',
+        endDate: '2027-01-05',
+      },
+    ],
   };
 
   return (
     <Container className="home-wrap">
       <SeoHead
         title=""
-        description="La Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi): scopri Natale in Villa, eventi Villa Comunale, mercatini di Natale, eventi musicali, laboratori Villa Comunale, yoga e notizie."
+        description="Scopri tutti gli eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi): Natale in Villa, passeggiate con pony, volo con rapaci, serate musicali e jam session, mercatini di Natale, laboratori creativi, yoga e cronaca."
         canonicalPath="/"
+        image="/eventi/natale-in-villa/locandina-natale-ufficiale.jpg"
+        imageAlt="Locandina ufficiale Natale in Villa – Eventi della Villa Comunale di Lecce"
         jsonLd={homeJsonLd}
       />
       {spotlight && (
         <article className="home-highlight">
           <Link className="home-highlight-poster" to={`/articolo/${spotlight.slug}`}>
-            <img src={spotlight.cover_url} alt="Locandina Natale in Villa 2026" />
+            <img
+              src={spotlight.cover_url}
+              alt="Locandina Natale in Villa – Eventi della Villa Comunale di Lecce"
+            />
           </Link>
           <div className="home-highlight-copy">
             <div className="section-kicker">In evidenza · Dicembre 2026 – Febbraio 2027</div>
@@ -411,19 +501,18 @@ export default function HomePage() {
               <Link to={`/articolo/${spotlight.slug}`}>{spotlight.title}</Link>
             </h2>
             <p>
-              Da dicembre 2026 a febbraio 2027 la Villa Comunale di Lecce (Giardini pubblici
-              Giuseppe Garibaldi) accoglie cittadini, famiglie, bambini e visitatori con un ricco
-              calendario diffuso tra i Mercatini dell’Artigianato Salentino, i laboratori creativi
-              di Villa Lab, la musica dal vivo, gli incontri con i rapaci, il benessere del
-              venerdì con Cristiana Vergari e l’appuntamento di febbraio con Lecce Comic.
+              Da dicembre 2026 a febbraio 2027 gli eventi della Villa Comunale di Lecce (Giardini
+              pubblici Giuseppe Garibaldi) accolgono famiglie, bambini e visitatori tra Mercatini
+              dell’Artigianato Salentino, laboratori Villa Lab, serate musicali e jam session, volo
+              e incontri con i rapaci, yoga del venerdì e l’appuntamento con Lecce Comic.
             </p>
             <ul className="home-highlight-points">
               <li>Mercatini di Natale e Villaggio di Babbo Natale</li>
               <li>Laboratori di cartapesta, argilla e creta</li>
-              <li>Musica live, concerti e jam session</li>
-              <li>Spettacolo con i falchi e Lecce Comic (Febbraio)</li>
+              <li>Serate musicali, concerti live e jam session</li>
+              <li>Volo con i rapaci e Lecce Comic (Febbraio)</li>
               <li>Ogni venerdì: Yoga, Pilates & Yoga Bambini</li>
-              <li>Ogni domenica: Passeggiata con i pony</li>
+              <li>Ogni domenica: Passeggiate con i pony</li>
             </ul>
             <div className="home-highlight-actions">
               <Link className="home-highlight-more" to={`/articolo/${spotlight.slug}`}>
@@ -443,44 +532,13 @@ export default function HomePage() {
       )}
       <Row className="home-columns g-0">
         <Col lg={8} className="home-main" ref={mainRef}>
-          {hero && (
-            <article className="hero-article">
-              <div className="section-kicker">{hero.type}</div>
-              <div className="meta mb-2">
-                {hero.is_sponsored && (
-                  <Badge className="badge-sponsored me-2">Sponsorizzato</Badge>
-                )}
-                <span>{formatDate(hero.published_at)}</span>
-              </div>
-              <h2>
-                <Link to={`/articolo/${hero.slug}`}>{hero.title}</Link>
-              </h2>
-              {hero.cover_url && (
-                <Link to={`/articolo/${hero.slug}`}>
-                  <img
-                    className="article-cover"
-                    src={hero.cover_url}
-                    alt={`${hero.title} – Villa Comunale Lecce`}
-                  />
-                </Link>
-              )}
-              {hero.subtitle && <p className="deck">{hero.subtitle}</p>}
-              {hero.video_url && <FacebookVideo url={hero.video_url} />}
-              {hero.slug === PROJECT_ARTICLE_SLUG && (
-                <p className="project-callout">
-                  <Link to={PROJECT_PATH}>La presentazione del progetto</Link>
-                </p>
-              )}
-            </article>
-          )}
-
           <div className="home-feed-banners">
             <SponsorBanners />
           </div>
 
           {groups.map((group) => {
             const isEventSection = group.type === 'evento';
-            const gridItems = group.articles.filter((a) => a.id !== group.nextId);
+            const gridItems = group.articles;
             const nonEventLeft = !isEventSection
               ? gridItems.filter((_, idx) => idx % 2 === 0)
               : [];
@@ -499,31 +557,36 @@ export default function HomePage() {
                 <h2 className="section-head">
                   <Link to={group.to}>{group.title}</Link>
                 </h2>
-                {group.articles
-                  .filter((a) => a.id === group.nextId)
-                  .map((a) => (
-                    <article key={a.id} className="article-card article-card-next">
-                      {a.cover_url && (
-                        <Link to={`/articolo/${a.slug}`}>
-                          <img className="article-cover" src={a.cover_url} alt="" />
-                        </Link>
-                      )}
-                      <div className="article-card-copy">
-                        <span className="article-card-kicker">Prossimo evento</span>
-                        <div className="meta mb-1">
-                          <Badge className="badge-type me-2">{a.type}</Badge>
-                          {a.is_sponsored && <Badge className="badge-sponsored">Sponsor</Badge>}
-                        </div>
-                        <h3>
-                          <Link to={`/articolo/${a.slug}`}>{a.title}</Link>
-                        </h3>
-                        {a.subtitle && <p className="text-muted small mb-1">{a.subtitle}</p>}
-                        <p className="text-muted small mb-0">
-                          {formatDate(a.event_start || a.published_at) || a.location || ''}
-                        </p>
+                {isEventSection && (
+                  <article className="article-card article-card-next">
+                    <Link to={`/articolo/${NATALE_SLUG}`}>
+                      <img
+                        className="article-cover"
+                        src="/eventi/natale-in-villa/calendario-natale-ufficiale.png"
+                        alt="Calendario ufficiale Natale in Villa Dicembre 2026 – Gennaio 2027 – Eventi della Villa Comunale di Lecce"
+                      />
+                    </Link>
+                    <div className="article-card-copy">
+                      <span className="article-card-kicker">Calendario Ufficiale · Natale in Villa</span>
+                      <div className="meta mb-1">
+                        <Badge className="badge-type me-2">evento</Badge>
                       </div>
-                    </article>
-                  ))}
+                      <h3>
+                        <Link to={`/articolo/${NATALE_SLUG}`}>
+                          Natale in Villa · Il Calendario Completo (Dicembre 2026 – Gennaio 2027)
+                        </Link>
+                      </h3>
+                      <p className="text-muted small mb-1">
+                        Dal 5 dicembre al 9 gennaio · Mercatini di Natale, musica dal vivo, jam
+                        session, passeggiate con i pony, spettacolo con i falchi, laboratori e
+                        Holistic Yoga Walking
+                      </p>
+                      <p className="text-muted small mb-0">
+                        5 dicembre 2026 – 9 gennaio 2027 · Villa Comunale di Lecce
+                      </p>
+                    </div>
+                  </article>
+                )}
 
                 <div
                   ref={isEventSection ? eventsGridRef : undefined}

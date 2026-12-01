@@ -25,10 +25,15 @@ export default function ProjectPhotosPage() {
   return (
     <Container className="py-4 project-page">
       <SeoHead
-        title="Foto e Tavole – Giardini Pubblici Giuseppe Garibaldi | Villa Comunale Lecce"
-        description="Planimetrie, foto e tavole progettuali dei Giardini pubblici Giuseppe Garibaldi – Villa Comunale di Lecce: percorsi per mercatini, aree eventi, laboratori e famiglie."
-        keywords="foto Villa Comunale Lecce, planimetria Giardini Giuseppe Garibaldi Lecce, Giuseppe Garibaldi Lecce, Villa Comunale Lecce"
+        title="Foto, Planimetrie e Tavole – Giardini Pubblici Giuseppe Garibaldi | Villa Comunale di Lecce"
+        description="Planimetrie, rendering, foto e tavole progettuali dei Giardini pubblici Giuseppe Garibaldi – Villa Comunale di Lecce: percorsi per mercatini, aree eventi, ludoteca, bar, ristorante e parco giochi."
+        keywords="foto progetto Villa Comunale Lecce, planimetria Giardini Giuseppe Garibaldi Lecce, rendering Villa Comunale Lecce, eventi della Villa Comunale Lecce"
         canonicalPath="/progetto/foto"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Il Progetto', path: '/progetto' },
+          { name: 'Foto e Tavole del Progetto', path: '/progetto/foto' },
+        ]}
       />
       <div className="section-kicker">Il nuovo volto della Villa</div>
       <h1 className="page-title">Foto del progetto</h1>

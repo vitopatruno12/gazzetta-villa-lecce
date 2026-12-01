@@ -11,7 +11,7 @@ import articlesRoutes from './routes/articles.js';
 import companiesRoutes from './routes/companies.js';
 import adsRoutes from './routes/ads.js';
 import mediaRoutes from './routes/media.js';
-import seoRoutes from './routes/seo.js';
+import seoRoutes, { renderSeoIndexHtml } from './routes/seo.js';
 import { initDb, pool } from './db.js';
 
 dotenv.config();
@@ -68,12 +68,17 @@ app.use('/api/media', mediaRoutes);
 const frontendDist = path.resolve(__dirname, '..', '..', 'frontend', 'dist');
 const frontendIndex = path.join(frontendDist, 'index.html');
 if (fs.existsSync(frontendIndex)) {
-  app.use(express.static(frontendDist));
-  app.get('*', (req, res, next) => {
+  app.use(express.static(frontendDist, { index: false }));
+  app.get('*', async (req, res, next) => {
     if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
       return next();
     }
-    return res.sendFile(frontendIndex);
+    try {
+      const html = await renderSeoIndexHtml(frontendIndex, req);
+      return res.type('text/html; charset=utf-8').send(html);
+    } catch {
+      return res.sendFile(frontendIndex);
+    }
   });
 }
 

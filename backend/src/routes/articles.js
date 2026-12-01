@@ -10,6 +10,33 @@ function makeSlug(title) {
   return `${base}-${Date.now().toString(36)}`;
 }
 
+function normalizeJsonArrayField(val) {
+  if (val == null || val === '') return null;
+  if (Array.isArray(val)) {
+    const clean = val.map((x) => String(x || '').trim()).filter(Boolean);
+    return clean.length ? JSON.stringify(clean) : null;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed) return null;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        const clean = parsed.map((x) => String(x || '').trim()).filter(Boolean);
+        return clean.length ? JSON.stringify(clean) : null;
+      }
+    } catch {
+      // Consenti anche elenco separato da a-capo
+      const lines = trimmed
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      return lines.length ? JSON.stringify(lines) : null;
+    }
+  }
+  return null;
+}
+
 /** Pubblico: elenco articoli pubblicati */
 router.get('/', async (req, res) => {
   const { type, q, limit = 20, offset = 0 } = req.query;
@@ -22,15 +49,17 @@ router.get('/', async (req, res) => {
   }
   if (q) {
     params.push(`%${q}%`);
-    where.push(`(title ILIKE $${params.length} OR body ILIKE $${params.length})`);
+    where.push(
+      `(title ILIKE $${params.length} OR COALESCE(subtitle, '') ILIKE $${params.length} OR body ILIKE $${params.length})`
+    );
   }
 
   params.push(Number(limit) || 20);
   params.push(Number(offset) || 0);
 
   const { rows } = await query(
-    `SELECT id, slug, title, subtitle, body, type, cover_url, gallery_urls, video_url, location, event_start, event_end,
-            is_sponsored, company_id, published_at, created_at
+    `SELECT id, slug, title, subtitle, body, type, cover_url, gallery_urls, video_url, video_urls,
+            location, event_start, event_end, is_sponsored, company_id, published_at, created_at
      FROM articles
      WHERE ${where.join(' AND ')}
      ORDER BY published_at DESC NULLS LAST
@@ -53,7 +82,7 @@ router.get('/slug/:slug', async (req, res) => {
 });
 
 /** Admin: tutti gli articoli */
-router.get('/admin/all', requireStaff, async (req, res) => {
+router.get('/admin/all', requireStaff, async (_req, res) => {
   const { rows } = await query(
     `SELECT id, slug, title, type, status, is_sponsored, published_at, updated_at
      FROM articles
@@ -73,12 +102,14 @@ router.post('/', requireStaff, async (req, res) => {
   const slug = b.slug || makeSlug(b.title);
   const status = b.status || 'draft';
   const publishedAt = status === 'published' ? new Date() : null;
+  const galleryUrls = normalizeJsonArrayField(b.gallery_urls);
+  const videoUrls = normalizeJsonArrayField(b.video_urls);
 
   const { rows } = await query(
     `INSERT INTO articles
-      (slug, title, subtitle, body, type, status, cover_url, video_url, location, event_start, event_end,
-       is_sponsored, company_id, author_id, published_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+      (slug, title, subtitle, body, type, status, cover_url, gallery_urls, video_url, video_urls,
+       location, event_start, event_end, is_sponsored, company_id, author_id, published_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
      RETURNING *`,
     [
       slug,
@@ -88,7 +119,9 @@ router.post('/', requireStaff, async (req, res) => {
       b.type || 'notizia',
       status,
       b.cover_url || null,
+      galleryUrls,
       b.video_url || null,
+      videoUrls,
       b.location || null,
       b.event_start || null,
       b.event_end || null,
@@ -110,14 +143,19 @@ router.put('/:id', requireStaff, async (req, res) => {
   const status = b.status ?? prev.status;
   let publishedAt = prev.published_at;
   if (status === 'published' && !publishedAt) publishedAt = new Date();
-  if (status !== 'published') publishedAt = status === 'draft' ? publishedAt : publishedAt;
+
+  const galleryUrls =
+    b.gallery_urls !== undefined ? normalizeJsonArrayField(b.gallery_urls) : prev.gallery_urls;
+  const videoUrls =
+    b.video_urls !== undefined ? normalizeJsonArrayField(b.video_urls) : prev.video_urls;
 
   const { rows } = await query(
     `UPDATE articles SET
       title = $1, subtitle = $2, body = $3, type = $4, status = $5, cover_url = $6,
-      video_url = $7, location = $8, event_start = $9, event_end = $10, is_sponsored = $11,
-      company_id = $12, published_at = $13, updated_at = NOW()
-     WHERE id = $14
+      gallery_urls = $7, video_url = $8, video_urls = $9, location = $10,
+      event_start = $11, event_end = $12, is_sponsored = $13,
+      company_id = $14, published_at = $15, updated_at = NOW()
+     WHERE id = $16
      RETURNING *`,
     [
       b.title ?? prev.title,
@@ -126,7 +164,9 @@ router.put('/:id', requireStaff, async (req, res) => {
       b.type ?? prev.type,
       status,
       b.cover_url ?? prev.cover_url,
+      galleryUrls,
       b.video_url !== undefined ? b.video_url || null : prev.video_url,
+      videoUrls,
       b.location ?? prev.location,
       b.event_start ?? prev.event_start,
       b.event_end ?? prev.event_end,

@@ -83,19 +83,6 @@ Tappe e serate
   NOW()
 );
 
-INSERT INTO articles (slug, title, subtitle, body, type, status, cover_url, gallery_urls, published_at) VALUES
-(
-  'trh-this',
-  'TRH This',
-  'Gruppo musicale',
-  'Il gruppo musicale TRH This in concerto. Chitarra, tromba, basso e batteria.',
-  'evento',
-  'published',
-  '/eventi/trh-this/01.jpg',
-  '["/eventi/trh-this/01.jpg","/eventi/trh-this/02.jpg","/eventi/trh-this/03.jpg","/eventi/trh-this/04.jpg","/eventi/trh-this/05.jpg","/eventi/trh-this/06.jpg"]',
-  NOW()
-);
-
 INSERT INTO articles (slug, title, subtitle, body, type, status, cover_url, event_start, published_at) VALUES
 (
   'metropolitan-trio-christmas',
@@ -203,7 +190,7 @@ Febbraio 2027 accoglie Lecce Comic, l’appuntamento dedicato al fumetto, all’
 Ogni settimana in Villa: tutti i venerdì Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini con Cristiana Vergari; tutte le domeniche la Passeggiata con i Pony.',
   'evento',
   'published',
-  '/eventi/natale-in-villa/locandina-natale-2026.jpg',
+  '/eventi/natale-in-villa/locandina-natale-ufficiale.jpg',
   DATE '2026-12-05',
   NOW()
 );
