@@ -106,7 +106,7 @@ Colì e Carrieri sono una coppia di palco del Salento. Lei è una delle voci pi�
 Il repertorio pesca nella dance e nel pop dagli anni ’70 a oggi, con soul, funk e musica latina, italiana compresa. A Lecce la band è da anni un live da ballare e da cantare.',
   'evento',
   'published',
-  '/eventi/nitecity/locandina.jpg',
+  '/eventi/nitecity/locandina-nitecity.jpg',
   DATE '2026-12-05',
   NOW() - INTERVAL '3 days'
 ),
@@ -178,14 +178,12 @@ Instagram: https://www.instagram.com/cristianavergari_academy?exln=MXBqdjFpdzg5O
 (
   'un-natale-in-villa',
   'Natale in Villa',
-  'Dicembre 2026 – Febbraio 2027 · Mercatini, laboratori, musica, famiglie, yoga e cultura',
-  'La Villa Comunale di Lecce si anima da dicembre 2026 a febbraio 2027 con un calendario diffuso di eventi, cultura e intrattenimento aperto alla città, alle famiglie, ai giovani e ai visitatori.
+  'Dicembre 2026 – Gennaio 2027 · Mercatini, Villaggio di Babbo Natale, laboratori, musica, famiglie e yoga',
+  'La Villa Comunale di Lecce si anima da dicembre 2026 a gennaio 2027 con un calendario diffuso di eventi, cultura e intrattenimento aperto alla città, alle famiglie, ai giovani e ai visitatori.
 
 Dicembre 2026 si apre nei fine settimana del 5–6, 12–13 e 19–20 con i Mercatini di Natale e, ogni sabato, musica live e jam session. Martedì 8 dicembre la Festa dell’Immacolata Concezione porta in Villa mercatini, musica e attività per famiglie, mentre venerdì 11 dicembre arriva lo Spettacolo con i Falchi. Dal 23 al 27 dicembre prende vita Il Villaggio di Babbo Natale con mercatini e laboratori per bambini (giovedì 24 spettacolo con i falchi, sabato 26 musica live), seguito il 28 e 29 dicembre dal Laboratorio di Cartapesta e Argilla.
 
 Gennaio 2027 prosegue dall’1 al 3 gennaio con mercatini, laboratori di creta, spettacolo con i falchi (1 gennaio) e jam session musicali (2 gennaio); lunedì 4 e martedì 5 con il Laboratorio di Cartapesta e Argilla; mercoledì 6 gennaio per l’Epifania con mercatini e attività per le famiglie.
-
-Febbraio 2027 accoglie Lecce Comic, l’appuntamento dedicato al fumetto, all’illustrazione, al collezionismo e alla cultura pop.
 
 Ogni settimana in Villa: tutti i venerdì Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini con Cristiana Vergari; tutte le domeniche la Passeggiata con i Pony.',
   'evento',

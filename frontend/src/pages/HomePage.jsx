@@ -27,7 +27,6 @@ const HOME_EVENT_ORDER = [
   'the-dytt',
   'stefania-quarta-casa-quarta',
   'festa-immacolata-villa-comunale',
-  'lecce-comic',
 ];
 
 function formatDate(value) {
@@ -416,7 +415,7 @@ export default function HomePage() {
     description:
       'Calendario ufficiale degli eventi della Villa Comunale Giuseppe Garibaldi di Lecce: Natale in Villa, passeggiate con pony, volo e spettacolo con i rapaci, serate musicali e jam session, mercatini di Natale, laboratori creativi di cartapesta, argilla e creta, yoga e attività per famiglie.',
     startDate: '2026-12-05',
-    endDate: '2027-02-28',
+    endDate: '2027-01-09',
     isAccessibleForFree: true,
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
@@ -496,23 +495,23 @@ export default function HomePage() {
             />
           </Link>
           <div className="home-highlight-copy">
-            <div className="section-kicker">In evidenza · Dicembre 2026 – Febbraio 2027</div>
+            <div className="section-kicker">In evidenza · Dicembre 2026 – Gennaio 2027</div>
             <h2>
               <Link to={`/articolo/${spotlight.slug}`}>{spotlight.title}</Link>
             </h2>
             <p>
-              Da dicembre 2026 a febbraio 2027 gli eventi della Villa Comunale di Lecce (Giardini
+              Da dicembre 2026 a gennaio 2027 gli eventi della Villa Comunale di Lecce (Giardini
               pubblici Giuseppe Garibaldi) accolgono famiglie, bambini e visitatori tra Mercatini
-              dell’Artigianato Salentino, laboratori Villa Lab, serate musicali e jam session, volo
-              e incontri con i rapaci, yoga del venerdì e l’appuntamento con Lecce Comic.
+              dell’Artigianato Salentino, Il Villaggio di Babbo Natale, laboratori Villa Lab,
+              serate musicali e jam session, volo e incontri con i rapaci e yoga del venerdì.
             </p>
             <ul className="home-highlight-points">
-              <li>Mercatini di Natale e Villaggio di Babbo Natale</li>
+              <li>Il Villaggio di Babbo Natale (23–27 dicembre)</li>
+              <li>Mercatini dell’Artigianato Salentino</li>
               <li>Laboratori di cartapesta, argilla e creta</li>
               <li>Serate musicali, concerti live e jam session</li>
-              <li>Volo con i rapaci e Lecce Comic (Febbraio)</li>
-              <li>Ogni venerdì: Yoga, Pilates & Yoga Bambini</li>
-              <li>Ogni domenica: Passeggiate con i pony</li>
+              <li>Educazione ambientale e volo con i rapaci</li>
+              <li>Ogni venerdì Yoga & ogni domenica Passeggiate con i pony</li>
             </ul>
             <div className="home-highlight-actions">
               <Link className="home-highlight-more" to={`/articolo/${spotlight.slug}`}>

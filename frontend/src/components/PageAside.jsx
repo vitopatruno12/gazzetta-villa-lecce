@@ -15,15 +15,14 @@ const MENU = [
 ];
 
 const QUICK_CALENDAR = [
+  { when: '23 – 27 dicembre', label: 'Il Villaggio di Babbo Natale', to: '/articolo/villaggio-di-babbo-natale' },
   { when: 'Tutti i venerdì', label: 'Yoga, Pilates & Yoga Bambini', to: '/articolo/cristiana-vergari-yoga-villa-comunale' },
   { when: 'Tutte le domeniche', label: 'Passeggiata con i Pony', to: '/articolo/passeggiata-con-i-pony' },
   { when: 'Dal 5 dicembre', label: 'Mercatini dell’Artigianato Salentino', to: '/articolo/mercatini-di-natale-in-villa' },
-  { when: '5, 12, 19, 26 dic · 2 gen', label: 'Musica Live e Jam Session in Villa', to: '/articolo/musica-live-e-jam-session' },
+  { when: '5, 8, 12, 19, 26 dic · gen', label: 'Musica Live e Jam Session in Villa', to: '/articolo/musica-live-e-jam-session' },
   { when: '11 e 24 dic · 1 gen', label: 'Rapaci in Villa · Yuna Lucky Owl', to: '/articolo/spettacolo-con-i-falchi' },
   { when: '20 dicembre', label: 'RUNCORE Give More · Christmas Run', to: '/articolo/runcore-christmas-run' },
-  { when: '23 – 27 dicembre', label: 'Il Villaggio di Babbo Natale', to: '/articolo/villaggio-di-babbo-natale' },
   { when: 'Dicembre – Gennaio', label: 'Villa Lab · Cartapesta e Terracotta', to: '/articolo/laboratorio-cartapesta-e-argilla' },
-  { when: 'Febbraio 2027', label: 'Lecce Comic · Fumetto e Cultura Pop', to: '/articolo/lecce-comic' },
 ];
 
 const PROJECT_SLIDE_GROUPS = [

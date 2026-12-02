@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import SideMenu from './SideMenu';
 import SocialIcon from './SocialIcon';
+import UpcomingEventsBanner from './UpcomingEventsBanner';
 import WeatherBadge from './WeatherBadge';
 import { useClientAuth } from '../auth/ClientAuth';
 import { EVENT_CATEGORIES, FEATURED_DROPDOWN_EVENTS } from '../data/eventsCalendar';
@@ -28,6 +29,7 @@ const FOOTER_COLUMNS = [
       { to: '/progetto', label: 'Il progetto · Giardini Garibaldi' },
       { to: '/progetto/foto', label: 'Foto del progetto' },
       { to: '/articolo/un-natale-in-villa', label: 'Natale in Villa' },
+      { to: '/articolo/villaggio-di-babbo-natale', label: 'Il Villaggio di Babbo Natale' },
       { to: '/sezione/evento?categoria=mercatini', label: 'Mercatini di Natale' },
       { to: '/sezione/evento?categoria=musica', label: 'Eventi musicali Villa Comunale' },
       { to: '/sezione/evento?categoria=laboratori', label: 'Laboratori Villa Comunale' },
@@ -411,7 +413,7 @@ export default function Layout() {
                     className="nav-events-link nav-events-link-strong"
                     onClick={closeAllDropdowns}
                   >
-                    Calendari degli eventi (Dic 2026 – Feb 2027)
+                    Calendari degli eventi (Dic 2026 – Gen 2027)
                   </Link>
                   {EVENT_CATEGORIES.map((cat) => (
                     <Link
@@ -449,6 +451,8 @@ export default function Layout() {
           </Nav>
         </Container>
       </Navbar>
+
+      <UpcomingEventsBanner />
 
       <SideMenu open={menuOpen} onClose={closeMenu} />
 

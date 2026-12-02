@@ -360,15 +360,16 @@ Con la spinta ritmica di Alessio Borgia alla batteria, il trio rilegge i brani s
   {
     slug: 'nitecity',
     title: 'NiteCity',
-    subtitle: 'Dance, pop e latino, dal vivo · 5 dicembre',
-    body: `Sabato 5 dicembre inaugura il calendario musicale di dicembre NiteCity, il progetto nato dall’idea di Ciki Forchetti, dj e cantante salentino che ha trasformato il ritmo e lo spirito della sua storica trasmissione radiofonica Nite City in uno spettacolo dal vivo ad alta energia.
+    subtitle: 'Partenza sabato 5 dicembre · Ore 19:00 · Funk · Disco anni ’70 e ’80 · Pop',
+    body: `Sabato 5 dicembre alle ore 19:00 inaugura il calendario musicale di dicembre NiteCity, il progetto nato dall’idea di Ciki Forchetti, dj e cantante salentino che ha trasformato il ritmo e lo spirito della sua storica trasmissione radiofonica Nite City in uno spettacolo dal vivo ad alta energia nella Villa Comunale di Lecce.
 
-La scaletta attraversa cinquant’anni di grande musica da ballare e da cantare insieme: dai classici intramontabili della dance e della disco anni ’70 e ’80 fino al pop contemporaneo, intrecciando soul, funk e sonorità latine e italiane dal forte impatto ritmico.
+La scaletta attraversa cinquant’anni di grande musica da ballare e da cantare insieme: funk, classici intramontabili della disco anni ’70 e ’80 e pop contemporaneo, intrecciando soul e sonorità dal forte impatto ritmico.
 
 Conosciuta e seguita in tutto il Salento per il coinvolgimento diretto del pubblico, la band trasforma ogni appuntamento in una vera festa collettiva a cielo aperto, ideale per aprire il primo fine settimana natalizio tra musica, luci e condivisione.`,
-    cover: '/eventi/nitecity/locandina.jpg',
+    cover: '/eventi/nitecity/locandina-nitecity.jpg',
     video: null,
     start: '2026-12-05',
+    location: 'Villa Comunale Lecce · Ore 19:00',
   },
   {
     slug: 'le-circostanze',
@@ -675,28 +676,10 @@ Ristoro finale offerto da Andiamo S.r.l. In caso di maltempo intenso o allerta m
     end: null,
     location: 'Villa Comunale di Lecce · Centro storico',
   },
-  {
-    slug: 'lecce-comic',
-    title: 'Lecce Comic · Fumetto, Illustrazione e Cultura Pop',
-    subtitle: 'Febbraio 2027 · Creatività contemporanea, autori, disegno e cultura pop',
-    body: `A febbraio 2027 la programmazione invernale della Villa Comunale di Lecce culmina con Lecce Comic, l’appuntamento interamente dedicato all’universo del fumetto, dell’illustrazione d’autore, del gioco e della creatività contemporanea, pensato per coinvolgere giovani, appassionati, scuole e famiglie.
-
-I viali e gli spazi del parco ospiteranno incontri dal vivo con fumettisti e illustratori, esposizioni di tavole originali, workshop di disegno e narrazione visiva, insieme a stand tematici dedicati all’editoria indipendente, al collezionismo, alla cultura pop e al gaming, confermando la vocazione culturale e intergenerazionale della nuova Villa Comunale.
-
-In programma:
-• Incontri, talk e sessioni di dediche con autori e illustratori
-• Mostre espositive e laboratori pratici di disegno e fumetto
-• Stand tematici, fumetterie e spazi per il collezionismo
-• Aree dedicate alla cultura pop, all’animazione e al gaming`,
-    cover: null,
-    gallery: null,
-    start: '2027-02-01',
-    end: '2027-02-28',
-    location: 'Villa Comunale di Lecce · Febbraio 2027',
-  },
 ];
 
 async function ensureDecemberConcerts() {
+  await queryImpl(`DELETE FROM articles WHERE slug = 'lecce-comic'`);
   await queryImpl(
     `UPDATE articles SET video_url = NULL WHERE slug = 'nitecity' AND video_url = '/video/sabati-in-villa.mp4'`
   );
@@ -802,14 +785,12 @@ async function ensureDecemberConcerts() {
     [
       'un-natale-in-villa',
       'Natale in Villa',
-      'Dicembre 2026 – Febbraio 2027 · Eventi della Villa Comunale Lecce: mercatini, laboratori, serate musicali, jam session, pony e rapaci',
-      `Gli eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) animano la città da dicembre 2026 a febbraio 2027 con il ricco programma di Natale in Villa, aperto a famiglie, bambini, giovani e visitatori.
+      'Dicembre 2026 – Gennaio 2027 · Eventi della Villa Comunale Lecce: mercatini, Villaggio di Babbo Natale, laboratori, serate musicali, jam session, pony e rapaci',
+      `Gli eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) animano la città da dicembre 2026 a gennaio 2027 con il ricco programma di Natale in Villa, aperto a famiglie, bambini, giovani e visitatori.
 
 Dicembre 2026 si apre nei fine settimana del 5–6, 12–13 e 19–20 con i Mercatini dell’Artigianato Salentino e, ogni sabato, serate musicali dal vivo e jam session. Martedì 8 dicembre la Festa dell’Immacolata Concezione porta in Villa mercatini, musica e attività per famiglie, mentre venerdì 11 dicembre arriva l’incontro di educazione ambientale e volo con i rapaci (Yuna Lucky Owl). Dal 23 al 27 dicembre prende vita Il Villaggio di Babbo Natale con mercatini e laboratori per bambini (giovedì 24 volo e spettacolo con i rapaci, sabato 26 serata musicale live e jam session), seguito il 28 e 29 dicembre dal Laboratorio di Cartapesta e Argilla.
 
-Gennaio 2027 prosegue dall’1 al 3 gennaio con mercatini, laboratori di creta, incontro e volo con i rapaci (1 gennaio) e serate musicali con jam session (2 gennaio); lunedì 4 e martedì 5 con il Laboratorio di Cartapesta e Argilla; mercoledì 6 gennaio per l’Epifania con mercatini e attività per le famiglie.
-
-Febbraio 2027 accoglie Lecce Comic, l’appuntamento dedicato al fumetto, all’illustrazione, al collezionismo e alla cultura pop.
+Gennaio 2027 prosegue dall’1 al 3 gennaio con mercatini, laboratori di creta, incontro e volo con i rapaci (1 gennaio) e serate musicali con jam session (2 gennaio); lunedì 4 e martedì 5 con il Laboratorio di Cartapesta e Argilla; mercoledì 6 gennaio per l’Epifania con mercatini e attività per le famiglie, fino alla serata musicale conclusiva del 9 gennaio.
 
 Ogni settimana tra gli eventi della Villa Comunale di Lecce: tutti i venerdì Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini con Cristiana Vergari; tutte le domeniche le passeggiate con i pony nel parco.`,
       '/eventi/natale-in-villa/locandina-natale-ufficiale.jpg',
@@ -817,7 +798,7 @@ Ogni settimana tra gli eventi della Villa Comunale di Lecce: tutti i venerdì Yo
       JSON.stringify(['/eventi/natale-in-villa/calendario-natale-ufficiale.png']),
       'Villa Comunale di Lecce',
       '2026-12-05',
-      '2027-02-28',
+      '2027-01-09',
     ]
   );
 }

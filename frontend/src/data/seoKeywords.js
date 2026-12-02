@@ -61,8 +61,6 @@ export const CORE_SEO_KEYWORDS = [
   'Yoga Bambini Lecce',
   'Cristiana Vergari Lecce',
   'RUNCORE Christmas Run Lecce',
-  'Lecce Comic',
-  'fiera del fumetto Lecce',
 ];
 
 export const DEFAULT_SEO_KEYWORDS_STRING = CORE_SEO_KEYWORDS.join(', ');
@@ -186,17 +184,16 @@ export const CATEGORY_SEO_MAP = {
       'eventi della Villa Comunale Lecce',
     ].join(', '),
   },
-  cultura: {
+  villaggio: {
     title:
-      'Lecce Comic, Fumetto e Cultura – Eventi della Villa Comunale di Lecce',
+      'Il Villaggio di Babbo Natale a Lecce – Eventi della Villa Comunale (23–27 Dicembre)',
     description:
-      'Lecce Comic e rassegne culturali nella Villa Comunale Giuseppe Garibaldi di Lecce: fumetto, illustrazione, mostre, laboratori di disegno, collezionismo e cultura pop.',
+      'Dal 23 al 27 dicembre nella Villa Comunale Giuseppe Garibaldi di Lecce apre Il Villaggio di Babbo Natale: incontro con Babbo Natale, laboratori creativi bambini, mercatini, spettacolo con i rapaci e musica live.',
     keywords: [
-      'Lecce Comic',
-      'fiera del fumetto Lecce',
-      'eventi culturali Villa Comunale Lecce',
-      'illustrazione e cultura pop Salento',
-      'laboratori disegno fumetto Lecce',
+      'Villaggio di Babbo Natale Lecce',
+      'Il Villaggio di Babbo Natale Villa Comunale Lecce',
+      'Casa di Babbo Natale Lecce',
+      'eventi Natale bambini Lecce',
       'eventi della Villa Comunale Lecce',
       'Giardini Giuseppe Garibaldi Lecce',
     ].join(', '),
@@ -211,7 +208,7 @@ export const ARTICLE_SEO_BY_SLUG = {
     seoTitle:
       'Natale in Villa Lecce – Programma Eventi della Villa Comunale: Mercatini, Pony, Rapaci, Serate Musicali e Jam Session',
     seoDescription:
-      'Programma ufficiale di Natale in Villa (dicembre 2026 – febbraio 2027) tra gli eventi della Villa Comunale di Lecce: mercatini di Natale, passeggiate con pony, volo con rapaci, serate musicali, jam session, laboratori e yoga.',
+      'Programma ufficiale di Natale in Villa (dicembre 2026 – gennaio 2027) tra gli eventi della Villa Comunale di Lecce: mercatini di Natale, Villaggio di Babbo Natale, passeggiate con pony, volo con rapaci, serate musicali, jam session, laboratori e yoga.',
     keywords: [
       'Natale in Villa',
       'Natale in Villa Lecce',
@@ -365,21 +362,6 @@ export const ARTICLE_SEO_BY_SLUG = {
       'corsa 5 km Villa Comunale Lecce',
       'evento sportivo solidale Lecce',
       '20 dicembre eventi Lecce',
-      'eventi della Villa Comunale Lecce',
-    ],
-  },
-  'lecce-comic': {
-    seoTitle:
-      'Lecce Comic – Festival del Fumetto, Illustrazione, Gaming e Cultura Pop in Villa Comunale',
-    seoDescription:
-      'A febbraio nella Villa Comunale Giuseppe Garibaldi di Lecce arriva Lecce Comic: autori, fumettisti, illustratori, workshop di disegno, collezionismo, cultura pop e gaming.',
-    keywords: [
-      'Lecce Comic',
-      'fiera del fumetto Lecce',
-      'festival fumetto Salento',
-      'illustrazione e cultura pop Lecce',
-      'gaming e collezionismo Lecce',
-      'eventi febbraio Lecce',
       'eventi della Villa Comunale Lecce',
     ],
   },

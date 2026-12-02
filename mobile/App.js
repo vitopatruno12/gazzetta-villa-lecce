@@ -496,13 +496,13 @@ function VillaAppContent() {
                   </Pressable>
                 ) : null}
                 <View style={styles.spotlightCopy}>
-                  <Text style={styles.kicker}>In evidenza · Dicembre 2026 – Febbraio 2027</Text>
+                  <Text style={styles.kicker}>In evidenza · Dicembre 2026 – Gennaio 2027</Text>
                   <Pressable onPress={() => openArticle(spotlight.slug)}>
                     <Text style={styles.spotlightTitle}>{spotlight.title}</Text>
                   </Pressable>
                   <Text style={styles.spotlightText}>
-                    Mercatini dell’artigianato salentino, Villa Lab per bambini, concerti, rapaci,
-                    Yoga con Cristiana Vergari e Lecce Comic.
+                    Il Villaggio di Babbo Natale, Mercatini dell’artigianato salentino, Villa Lab per
+                    bambini, concerti, rapaci e Yoga con Cristiana Vergari.
                   </Text>
                   <View style={styles.spotlightLinks}>
                     <Pressable

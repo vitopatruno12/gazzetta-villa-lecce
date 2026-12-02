@@ -105,7 +105,6 @@ const EVENT_PRIORITY = [
   'festa-immacolata-villa-comunale',
   'runcore-christmas-run',
   'passeggiata-con-i-pony',
-  'lecce-comic',
 ];
 
 function parseJsonArray(raw) {

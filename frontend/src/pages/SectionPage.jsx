@@ -37,7 +37,6 @@ const FEATURED_EVENTS = [
   'festa-immacolata-villa-comunale',
   'passeggiata-con-i-pony',
   'musica-live-e-jam-session',
-  'lecce-comic',
 ];
 
 function formatDay(value) {
@@ -343,7 +342,7 @@ export default function SectionPage() {
                 <div className="section-kicker mb-1">Il calendario ufficiale · Villa Comunale di Lecce</div>
                 <h2 className="events-calendar-heading">
                   Gli appuntamenti in programma
-                  {selectedCategory !== 'tutti' ? ` · ${categoryLabelOf(selectedCategory)}` : ' (Dicembre 2026 – Febbraio 2027)'}
+                  {selectedCategory !== 'tutti' ? ` · ${categoryLabelOf(selectedCategory)}` : ' (Dicembre 2026 – Gennaio 2027)'}
                 </h2>
               </div>
 

@@ -1,26 +1,25 @@
 export const EVENT_CATEGORIES = [
   { id: 'tutti', label: 'Tutte le categorie', shortLabel: 'Tutti gli eventi' },
+  { id: 'villaggio', label: 'Il Villaggio di Babbo Natale', shortLabel: 'Villaggio di Babbo Natale' },
   { id: 'yoga', label: 'Yoga, Pilates & Benessere', shortLabel: 'Yoga & Benessere' },
   { id: 'mercatini', label: 'Mercatini di Natale', shortLabel: 'Mercatini' },
   { id: 'laboratori', label: 'Laboratori Creativi', shortLabel: 'Laboratori' },
   { id: 'musica', label: 'Musica Live & Concerti', shortLabel: 'Musica & Live' },
   { id: 'famiglie', label: 'Famiglie, Bambini & Natura', shortLabel: 'Famiglie & Natura' },
-  { id: 'cultura', label: 'Cultura & Fumetto (Lecce Comic)', shortLabel: 'Cultura & Fumetto' },
 ];
 
 export const SLUG_CATEGORIES = {
-  'un-natale-in-villa': ['mercatini', 'laboratori', 'musica', 'famiglie', 'yoga', 'cultura'],
-  'stefania-quarta-casa-quarta': ['mercatini', 'cultura', 'famiglie'],
+  'un-natale-in-villa': ['mercatini', 'laboratori', 'musica', 'famiglie', 'yoga', 'villaggio'],
+  'stefania-quarta-casa-quarta': ['mercatini', 'famiglie'],
   'cristiana-vergari-yoga-villa-comunale': ['yoga', 'famiglie'],
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
-  'villaggio-di-babbo-natale': ['famiglie', 'mercatini', 'laboratori', 'musica'],
+  'villaggio-di-babbo-natale': ['villaggio', 'famiglie', 'mercatini', 'laboratori', 'musica'],
   'laboratorio-cartapesta-e-argilla': ['laboratori', 'famiglie'],
   'passeggiata-con-i-pony': ['famiglie'],
   'spettacolo-con-i-falchi': ['famiglie'],
   'runcore-christmas-run': ['famiglie'],
   'musica-live-e-jam-session': ['musica'],
-  'lecce-comic': ['cultura', 'famiglie', 'laboratori'],
   'the-dytt': ['musica'],
   'nitecity': ['musica'],
   'metropolitan-trio-christmas': ['musica'],
@@ -30,6 +29,11 @@ export const SLUG_CATEGORIES = {
 };
 
 export const FEATURED_DROPDOWN_EVENTS = [
+  {
+    slug: 'villaggio-di-babbo-natale',
+    label: 'Il Villaggio di Babbo Natale',
+    when: '23–27 dicembre',
+  },
   {
     slug: 'stefania-quarta-casa-quarta',
     label: 'Quarta Store & Casa Quarta · Stefania Quarta',
@@ -55,12 +59,7 @@ export const FEATURED_DROPDOWN_EVENTS = [
   {
     slug: 'un-natale-in-villa',
     label: 'Natale in Villa · Il programma generale',
-    when: 'Dic 2026 – Feb 2027',
-  },
-  {
-    slug: 'villaggio-di-babbo-natale',
-    label: 'Il Villaggio di Babbo Natale',
-    when: '23–27 dicembre',
+    when: 'Dic 2026 – Gen 2027',
   },
   {
     slug: 'spettacolo-con-i-falchi',
@@ -71,11 +70,6 @@ export const FEATURED_DROPDOWN_EVENTS = [
     slug: 'runcore-christmas-run',
     label: 'RUNCORE Give More · Christmas Run',
     when: '20 dicembre',
-  },
-  {
-    slug: 'lecce-comic',
-    label: 'Lecce Comic · Fumetto e Cultura Pop',
-    when: 'Febbraio 2027',
   },
 ];
 
@@ -118,10 +112,10 @@ export const EVENT_CALENDARS = [
         slug: 'mercatini-di-natale-in-villa',
       },
       {
-        dates: '5 dicembre',
-        title: 'NiteCity in concerto + Musica Live e Jam Session',
+        dates: '5 dicembre · ore 19:00',
+        title: 'NiteCity Live Music + Jam Session',
         detail:
-          'Il progetto live ideato da Ciki Forchetti apre i sabati musicali in Villa con un viaggio trascinante tra dance anni ’70 e ’80, pop contemporaneo, soul, funk e ritmi latini e italiani tutti da ballare.',
+          'Partenza sabato 5 dicembre ore 19:00 in Villa Comunale con i NiteCity: un viaggio dal vivo tra Funk, Disco anni ’70 e ’80 e Pop tutto da cantare e ballare.',
         category: 'musica',
         slug: 'nitecity',
       },
@@ -182,8 +176,8 @@ export const EVENT_CALENDARS = [
         title: 'Il Villaggio di Babbo Natale & Mercatini di Natale',
         detail:
           'Cinque giornate consecutive nel pieno della magia natalizia: incontro dal vivo con Babbo Natale, laboratori creativi per bambini, mercatini, l’appuntamento della vigilia con i rapaci (24 dicembre) e la musica live di Santo Stefano (26 dicembre).',
-        category: 'famiglie',
-        extraCategories: ['mercatini', 'laboratori', 'musica'],
+        category: 'villaggio',
+        extraCategories: ['famiglie', 'mercatini', 'laboratori', 'musica'],
         slug: 'villaggio-di-babbo-natale',
       },
       {
@@ -226,22 +220,6 @@ export const EVENT_CALENDARS = [
         category: 'mercatini',
         extraCategories: ['famiglie'],
         slug: 'mercatini-di-natale-in-villa',
-      },
-    ],
-  },
-  {
-    id: 'febbraio-2027',
-    period: 'Febbraio 2027',
-    subtitle: 'Fumetto, illustrazione e cultura pop',
-    entries: [
-      {
-        dates: 'Febbraio 2027',
-        title: 'Lecce Comic — Fumetto, Illustrazione e Cultura Pop',
-        detail:
-          'La programmazione invernale prosegue a febbraio con la rassegna dedicata alla nona arte e alla creatività contemporanea: incontri con autori e illustratori, mostre di tavole, laboratori di disegno, collezionismo, cultura pop e gaming.',
-        category: 'cultura',
-        extraCategories: ['laboratori', 'famiglie'],
-        slug: 'lecce-comic',
       },
     ],
   },
