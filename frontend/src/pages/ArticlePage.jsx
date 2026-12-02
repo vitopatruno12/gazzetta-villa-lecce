@@ -76,7 +76,9 @@ export default function ArticlePage() {
         if (
           url.includes('yoga-cristiana-vergari/cover') ||
           url.includes('quarta-stefania/') ||
-          url.includes('/schede/')
+          url.includes('/schede/') ||
+          url.includes('locandina-natale') ||
+          url.includes('natale-in-villa/locandina')
         ) {
           setWideCover(true);
         }
@@ -282,6 +284,14 @@ export default function ArticlePage() {
                 alt={`${article.title} – Villa Comunale Giuseppe Garibaldi Lecce`}
                 className={wideCover ? 'article-cover article-cover-wide' : 'article-cover'}
                 onLoad={(e) => {
+                  const url = article.cover_url || '';
+                  if (
+                    url.includes('locandina-natale') ||
+                    url.includes('natale-in-villa/locandina')
+                  ) {
+                    setWideCover(true);
+                    return;
+                  }
                   const { naturalWidth, naturalHeight } = e.currentTarget;
                   if (naturalWidth && naturalHeight) {
                     setWideCover(naturalWidth / naturalHeight >= 1.15);

@@ -517,11 +517,6 @@ export default function HomePage() {
               <Link className="home-highlight-more" to={`/articolo/${spotlight.slug}`}>
                 Scopri il programma completo
               </Link>
-              {spotlight.video_url && (
-                <Link className="home-highlight-more" to={`/articolo/${spotlight.slug}#video`}>
-                  ▶ Guarda il video
-                </Link>
-              )}
               <Link className="home-highlight-more" to="/sezione/evento#calendario">
                 Vai ai calendari →
               </Link>

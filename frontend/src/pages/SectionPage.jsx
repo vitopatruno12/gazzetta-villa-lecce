@@ -109,7 +109,17 @@ function isInitiallyWide(url) {
   return (
     url.includes('yoga-cristiana-vergari/cover') ||
     url.includes('quarta-stefania/') ||
-    url.includes('/schede/')
+    url.includes('/schede/') ||
+    url.includes('locandina-natale') ||
+    url.includes('natale-in-villa/locandina')
+  );
+}
+
+function isForcedWidePoster(url) {
+  if (!url) return false;
+  return (
+    url.includes('locandina-natale') ||
+    url.includes('natale-in-villa/locandina')
   );
 }
 
@@ -135,6 +145,10 @@ function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
             src={a.cover_url}
             alt={`${a.title} – Villa Comunale Lecce`}
             onLoad={(e) => {
+              if (isForcedWidePoster(a.cover_url)) {
+                setWide(true);
+                return;
+              }
               const { naturalWidth, naturalHeight } = e.currentTarget;
               if (naturalWidth && naturalHeight) {
                 setWide(naturalWidth / naturalHeight >= 1.15);
