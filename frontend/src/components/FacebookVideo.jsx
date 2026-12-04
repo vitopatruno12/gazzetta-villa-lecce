@@ -7,6 +7,8 @@ const KNOWN_POSTERS = {
     '/eventi/villa-lab/video-villa-lab-poster.jpg',
   '/eventi/spettacolo-falchi/video-falchi.mp4':
     '/eventi/spettacolo-falchi/falco-pellegrino.jpg',
+  '/eventi/yoga-cristiana-vergari/video-yoga.mp4':
+    '/eventi/yoga-cristiana-vergari/video-yoga-poster.jpg',
   '/video/villa-27-novembre.mp4': '/video/villa-27-novembre-poster.jpg',
   '/video/sabati-in-villa.mp4': '/video/sabati-in-villa-poster.jpg',
   '/eventi/the-dytt/video-01.mp4': '/eventi/the-dytt/video-01-poster.jpg',

@@ -205,6 +205,9 @@ export default function HomePage() {
   const villaLabVideo = articles.find(
     (article) => article.slug === 'laboratorio-cartapesta-e-argilla' && article.video_url
   );
+  const yogaVideo = articles.find(
+    (article) => article.slug === 'cristiana-vergari-yoga-villa-comunale' && article.video_url
+  );
   const side = [
     spotlight,
     musicaSpotlight,
@@ -651,6 +654,18 @@ export default function HomePage() {
               <FacebookVideo
                 url={villaLabVideo.video_url}
                 title="Villa Lab · Piccole mani, grandi meraviglie"
+              />
+            </section>
+          )}
+          {yogaVideo?.video_url && (
+            <section className="sidebar-block mb-4">
+              <h2 className="section-head">Video · Yoga in Villa</h2>
+              <p className="aside-video-caption">
+                Cristiana Vergari · Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini · Tutti i venerdì
+              </p>
+              <FacebookVideo
+                url={yogaVideo.video_url}
+                title="Yoga in Villa · Cristiana Vergari"
               />
             </section>
           )}

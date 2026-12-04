@@ -491,6 +491,7 @@ Prenota la tua cuffia (Holistic Yoga Walking): 348 85 77 048
 Sito web: www.cristianavergari.com
 Instagram: https://www.instagram.com/cristianavergari_academy?exln=MXBqdjFpdzg5ODE1Yw%3D%3D&utm_source=qr`,
     cover: '/eventi/yoga-cristiana-vergari/locandina-holistic-yoga-walking.jpg',
+    video: '/eventi/yoga-cristiana-vergari/video-yoga.mp4',
     gallery: JSON.stringify(YOGA_GALLERY),
     start: null,
     end: null,

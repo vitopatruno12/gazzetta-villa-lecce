@@ -349,10 +349,13 @@ a:hover {
 .stemma-lecce {
   grid-column: 2;
   grid-row: 1;
-  width: clamp(92px, 13vw, 132px);
+  width: clamp(96px, 14vw, 140px);
   height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
   justify-self: center;
   display: block;
+  border-radius: 50%;
 }
 
 .site-tagline {
@@ -548,6 +551,14 @@ a:hover {
   width: min(300px, 88vw);
   left: 0;
   transform: none;
+}
+
+.nav-events-menu-stacked {
+  width: min(340px, 92vw);
+  left: 50%;
+  transform: translateX(-50%);
+  max-height: min(78vh, 640px);
+  overflow-y: auto;
 }
 
 /* Media Gallery Page (/foto) */
@@ -1123,7 +1134,8 @@ a:hover {
 }
 
 .nav-events-col-featured {
-  border-left: 1px solid var(--rule);
+  border-left: 0;
+  border-top: 1px solid var(--rule);
   background: #fcfbf9;
 }
 
@@ -1435,6 +1447,7 @@ a:hover {
 .side-menu-social-list a.social-spotify { background: #1db954; }
 .side-menu-social-list a.social-linkedin { background: #0a66c2; }
 .side-menu-social-list a.social-tiktok { background: #111; }
+.side-menu-social-list a.social-youtube { background: #ff0000; }
 .side-menu-social-list a.social-telegram { background: #2aabee; }
 .side-menu-social-list a.social-google {
   background: #fff;
@@ -3062,6 +3075,8 @@ a.calendar-entry-title:hover {
 .social-page-badge.social-linkedin { background: #0a66c2; }
 .footer-social a.social-tiktok,
 .social-page-badge.social-tiktok { background: #111; }
+.footer-social a.social-youtube,
+.social-page-badge.social-youtube { background: #ff0000; }
 .footer-social a.social-telegram,
 .social-page-badge.social-telegram { background: #2aabee; }
 .footer-social a.social-google,

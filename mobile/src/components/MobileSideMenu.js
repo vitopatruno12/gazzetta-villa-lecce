@@ -73,7 +73,7 @@ export default function MobileSideMenu({
               <View style={styles.menuSubHeader}>
                 <Pressable style={{ flex: 1, paddingVertical: 10 }} onPress={() => goMedia('tutti')}>
                   <Text style={[styles.menuItemText, activeTab === 'foto' && styles.menuItemActive]}>
-                    Foto e Video
+                    Eventi
                   </Text>
                 </Pressable>
                 <Pressable
@@ -118,7 +118,7 @@ export default function MobileSideMenu({
                   <Text
                     style={[styles.menuItemText, activeTab === 'eventi' && styles.menuItemActive]}
                   >
-                    Eventi e Calendari
+                    Appuntamenti
                   </Text>
                 </Pressable>
                 <Pressable

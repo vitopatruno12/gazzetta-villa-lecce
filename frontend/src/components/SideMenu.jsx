@@ -6,9 +6,9 @@ import { BROADCASTS, SOCIALS } from '../data/social';
 
 const SECTIONS = [
   { to: '/', label: 'Home', end: true },
-  { to: '/foto', label: 'Foto e Video' },
+  { to: '/foto', label: 'Eventi' },
   { to: '/sezione/notizia', label: 'Cronaca' },
-  { to: '/sezione/evento', label: 'Eventi' },
+  { to: '/sezione/evento', label: 'Appuntamenti' },
   { to: '/sezione/avviso', label: 'Avvisi' },
 ];
 
@@ -115,7 +115,7 @@ export default function SideMenu({ open, onClose }) {
                       type="button"
                       className={`side-menu-sub-toggle${photosSubOpen ? ' is-open' : ''}`}
                       aria-expanded={photosSubOpen}
-                      aria-label="Mostra categorie foto e video"
+                      aria-label="Mostra galleria eventi e video"
                       onClick={() => setPhotosSubOpen((prev) => !prev)}
                     >
                       ▾
@@ -153,7 +153,7 @@ export default function SideMenu({ open, onClose }) {
                       type="button"
                       className={`side-menu-sub-toggle${eventsSubOpen ? ' is-open' : ''}`}
                       aria-expanded={eventsSubOpen}
-                      aria-label="Mostra categorie eventi"
+                      aria-label="Mostra appuntamenti"
                       onClick={() => setEventsSubOpen((prev) => !prev)}
                     >
                       ▾

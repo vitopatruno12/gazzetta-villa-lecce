@@ -17,9 +17,9 @@ const FOOTER_COLUMNS = [
       { to: '/', label: 'Home' },
       { to: '/progetto', label: 'Il progetto · Giardini Garibaldi' },
       { to: '/progetto/foto', label: 'Foto del progetto' },
-      { to: '/foto', label: 'Foto e Video degli eventi' },
+      { to: '/foto', label: 'Eventi' },
       { to: '/sezione/notizia', label: 'Cronaca' },
-      { to: '/sezione/evento', label: 'Eventi' },
+      { to: '/sezione/evento', label: 'Appuntamenti' },
       { to: '/sezione/avviso', label: 'Avvisi' },
       { to: '/sponsor', label: 'Partner' },
     ],
@@ -225,10 +225,10 @@ export default function Layout() {
             <span className="masthead-text masthead-text-left">LA VILLA</span>
             <img
               className="stemma-lecce"
-              src="/assets/logo-villa-comunale.png?v=20261124"
+              src="/assets/logo-villa-comunale.png?v=20261203c"
               alt="La Villa Comunale di Lecce"
-              width="128"
-              height="128"
+              width="132"
+              height="132"
             />
             <span className="masthead-text masthead-text-right">
               <span className="masthead-villa">COMUNALE</span>
@@ -317,12 +317,12 @@ export default function Layout() {
             >
               <div className="nav-events-trigger">
                 <Nav.Link as={NavLink} to="/foto">
-                  Foto
+                  Eventi
                 </Nav.Link>
                 <button
                   type="button"
                   className="nav-events-caret"
-                  aria-label="Apri categorie foto e video degli eventi"
+                  aria-label="Apri galleria eventi e video"
                   aria-expanded={openDropdown === 'foto'}
                   onClick={(event) => {
                     event.preventDefault();
@@ -338,16 +338,16 @@ export default function Layout() {
               <div
                 className="nav-events-menu nav-events-menu-single"
                 role="menu"
-                aria-label="Foto e video degli eventi"
+                aria-label="Galleria eventi e video"
               >
                 <div className="nav-events-col">
-                  <div className="nav-events-heading">Archivio Foto & Video</div>
+                  <div className="nav-events-heading">Eventi · Foto & Video</div>
                   <Link
                     to="/foto"
                     className="nav-events-link nav-events-link-strong"
                     onClick={closeAllDropdowns}
                   >
-                    Tutte le foto e i video
+                    Tutti gli eventi
                   </Link>
                   <Link
                     to="/foto?categoria=video"
@@ -387,12 +387,12 @@ export default function Layout() {
             >
               <div className="nav-events-trigger">
                 <Nav.Link as={NavLink} to="/sezione/evento">
-                  Eventi
+                  Appuntamenti
                 </Nav.Link>
                 <button
                   type="button"
                   className="nav-events-caret"
-                  aria-label="Apri categorie e calendari eventi"
+                  aria-label="Apri appuntamenti e programma"
                   aria-expanded={openDropdown === 'eventi'}
                   onClick={(event) => {
                     event.preventDefault();
@@ -405,9 +405,13 @@ export default function Layout() {
                   </svg>
                 </button>
               </div>
-              <div className="nav-events-menu" role="menu" aria-label="Categorie e calendari eventi">
+              <div
+                className="nav-events-menu nav-events-menu-single nav-events-menu-stacked"
+                role="menu"
+                aria-label="Appuntamenti e programma"
+              >
                 <div className="nav-events-col">
-                  <div className="nav-events-heading">Calendari & Categorie</div>
+                  <div className="nav-events-heading">Calendario degli eventi</div>
                   <Link
                     to="/sezione/evento#calendario"
                     className="nav-events-link nav-events-link-strong"

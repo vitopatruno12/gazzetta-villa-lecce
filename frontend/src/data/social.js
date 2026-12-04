@@ -29,12 +29,6 @@ export const SOCIALS = [
     description: 'Foto, storie e la vita quotidiana della Villa di Lecce.',
   },
   {
-    id: 'email',
-    name: 'Email',
-    href: `mailto:${CONTACT_EMAIL}`,
-    description: 'Scrivi alla redazione di La Villa Comunale.',
-  },
-  {
     id: 'facebook',
     name: 'Facebook',
     href: 'https://www.facebook.com/',
@@ -47,33 +41,15 @@ export const SOCIALS = [
     description: 'Aggiornamenti brevi dalla redazione.',
   },
   {
-    id: 'spotify',
-    name: 'Spotify',
-    href: 'https://open.spotify.com/',
-    description: 'Ascolta i contenuti audio di Villa Comunale.',
-  },
-  {
-    id: 'linkedin',
-    name: 'LinkedIn',
-    href: 'https://www.linkedin.com/',
-    description: 'Villa Comunale tra le attività e le notizie del territorio.',
-  },
-  {
     id: 'tiktok',
     name: 'TikTok',
     href: 'https://www.tiktok.com/',
     description: 'Video brevi, dietro le quinte e gli aggiornamenti dalla Villa Comunale.',
   },
   {
-    id: 'telegram',
-    name: 'Telegram',
-    href: 'https://telegram.org/',
-    description: 'Le notizie di Villa Comunale in un canale.',
-  },
-  {
-    id: 'google',
-    name: 'Google',
-    href: 'https://news.google.com/',
-    description: 'Segui Villa Comunale su Google News.',
+    id: 'youtube',
+    name: 'YouTube',
+    href: 'https://www.youtube.com/',
+    description: 'Video e contenuti dalla Villa Comunale.',
   },
 ];

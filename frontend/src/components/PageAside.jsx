@@ -7,9 +7,9 @@ import AdSlot from './AdSlot';
 import FacebookVideo from './FacebookVideo';
 
 const MENU = [
-  { to: '/foto', label: 'Foto' },
+  { to: '/foto', label: 'Eventi' },
   { to: '/sezione/notizia', label: 'Cronaca' },
-  { to: '/sezione/evento', label: 'Eventi' },
+  { to: '/sezione/evento', label: 'Appuntamenti' },
   { to: '/sezione/avviso', label: 'Avvisi' },
   { to: '/progetto', label: 'Il progetto' },
 ];

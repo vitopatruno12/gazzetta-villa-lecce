@@ -48,6 +48,13 @@ export default function SocialIcon({ id }) {
       </svg>
     );
   }
+  if (id === 'youtube') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18.1 5 12 5 12 5s-6.1 0-7.7.3A2.7 2.7 0 0 0 2.4 7.2 28.4 28.4 0 0 0 2.1 12a28.4 28.4 0 0 0 .3 4.8 2.7 2.7 0 0 0 1.9 1.9C5.9 19 12 19 12 19s6.1 0 7.7-.3a2.7 2.7 0 0 0 1.9-1.9 28.4 28.4 0 0 0 .3-4.8 28.4 28.4 0 0 0-.3-4.8zM10 15.2V8.8l5.2 3.2L10 15.2z" />
+      </svg>
+    );
+  }
   if (id === 'telegram') {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
