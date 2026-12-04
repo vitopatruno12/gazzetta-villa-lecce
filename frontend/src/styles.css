@@ -3007,7 +3007,7 @@ a.calendar-entry-title:hover {
   font-weight: 700;
   font-size: clamp(1.7rem, 3vw, 2.5rem);
   line-height: 0.95;
-  letter-spacing: -0.03em;
+  letter-spacing: 0.01em;
   color: #f4ead8;
 }
 
@@ -3122,13 +3122,19 @@ a.calendar-entry-title:hover {
   padding: 0;
 }
 
-.footer-columns a {
+.footer-columns a,
+.footer-columns .footer-item-text {
   display: inline-block;
   color: #d7cbb6;
   padding: 0.22rem 0;
 }
 
-.footer-columns a:hover {
+.footer-columns .footer-item-text {
+  cursor: pointer;
+}
+
+.footer-columns a:hover,
+.footer-columns .footer-item-text:hover {
   color: #fff;
 }
 

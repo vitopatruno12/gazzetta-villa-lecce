@@ -12,38 +12,38 @@ import { BROADCASTS, SOCIALS } from '../data/social';
 
 const FOOTER_COLUMNS = [
   {
-    title: 'Villa Comunale',
+    title: 'Sezioni',
     links: [
       { to: '/', label: 'Home' },
+      { to: '/progetto', label: 'Il progetto · Giardini Garibaldi' },
+      { to: '/progetto/foto', label: 'Foto del progetto' },
       { to: '/foto', label: 'Foto e Video degli eventi' },
       { to: '/sezione/notizia', label: 'Cronaca' },
       { to: '/sezione/evento', label: 'Eventi' },
       { to: '/sezione/avviso', label: 'Avvisi' },
-      { to: '/fai-pubblicita', label: 'Fai pubblicità' },
-      { to: '/lavora-con-noi', label: 'Lavora con noi' },
-    ],
-  },
-  {
-    title: 'La Villa',
-    links: [
-      { to: '/progetto', label: 'Il progetto · Giardini Garibaldi' },
-      { to: '/progetto/foto', label: 'Foto del progetto' },
-      { to: '/articolo/un-natale-in-villa', label: 'Natale in Villa' },
-      { to: '/articolo/villaggio-di-babbo-natale', label: 'Il Villaggio di Babbo Natale' },
-      { to: '/sezione/evento?categoria=mercatini', label: 'Mercatini di Natale' },
-      { to: '/sezione/evento?categoria=musica', label: 'Eventi musicali Villa Comunale' },
-      { to: '/sezione/evento?categoria=laboratori', label: 'Laboratori Villa Comunale' },
-      { to: '/sezione/evento?categoria=yoga', label: 'Yoga e Benessere in Villa' },
       { to: '/sponsor', label: 'Partner' },
     ],
   },
   {
-    title: 'Seguici',
+    title: 'In Programma',
     links: [
-      { href: 'https://www.instagram.com/villacomunalelecce/', label: 'Instagram · @villacomunalelecce' },
+      { to: '/articolo/un-natale-in-villa', label: 'Natale in Villa' },
+      { to: '/articolo/villaggio-di-babbo-natale', label: 'Il Villaggio di Babbo Natale' },
+      { to: '/sezione/evento?categoria=mercatini', label: 'Mercatini di Natale' },
+      { to: '/sezione/evento?categoria=musica', label: 'Serate musicali e Jam Session' },
+      { to: '/sezione/evento?categoria=laboratori', label: 'Laboratori creativi' },
+      { to: '/sezione/evento?categoria=yoga', label: 'Yoga e Benessere' },
+    ],
+  },
+  {
+    title: 'Informazioni & Privacy',
+    links: [
+      { to: '/fai-pubblicita', label: 'Fai pubblicità' },
+      { to: '/lavora-con-noi', label: 'Lavora con noi' },
       { href: 'mailto:info@villacomunalelecce.it', label: 'info@villacomunalelecce.it' },
-      { href: 'https://radionorba.it/', label: 'Radio Norba' },
-      { href: 'https://telenorba.it/', label: 'Tele Norba' },
+      { itemOnly: true, label: 'Privacy Policy' },
+      { itemOnly: true, label: 'Cookie Policy' },
+      { itemOnly: true, label: 'Note legali' },
     ],
   },
 ];
@@ -486,7 +486,7 @@ export default function Layout() {
           </div>
 
           <div className="footer-brand-row">
-            <p className="footer-brand">Villa Comunale</p>
+            <p className="footer-brand">LA VILLA COMUNALE</p>
             <div className="footer-social">
               {SOCIALS.map((item) => {
                 const external = /^https?:\/\//i.test(item.href);
@@ -513,7 +513,9 @@ export default function Layout() {
                 <ul>
                   {column.links.map((link) => (
                     <li key={link.label}>
-                      {link.to ? (
+                      {link.itemOnly ? (
+                        <span className="footer-item-text">{link.label}</span>
+                      ) : link.to ? (
                         <Link to={link.to}>{link.label}</Link>
                       ) : (
                         <a
