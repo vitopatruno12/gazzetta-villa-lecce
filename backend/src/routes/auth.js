@@ -7,7 +7,7 @@ import { requireAuth } from '../middleware/auth.js';
 const router = Router();
 
 const PROFILE_FIELDS =
-  'id, email, name, role, first_name, last_name, company_name, vat_number, city, address, created_at';
+  'id, email, name, role, first_name, last_name, company_name, vat_number, city, address, communication, created_at';
 
 function publicUser(row) {
   return {
@@ -21,6 +21,7 @@ function publicUser(row) {
     vat_number: row.vat_number,
     city: row.city,
     address: row.address,
+    communication: row.communication,
     created_at: row.created_at,
   };
 }
@@ -43,9 +44,13 @@ router.post('/register', async (req, res) => {
   const vatNumber = String(body.vat_number || '').replace(/\s/g, '');
   const city = String(body.city || '').trim();
   const address = String(body.address || '').trim();
+  const communication = String(body.communication || '').trim();
 
   if (!email || !password || !firstName || !lastName || !companyName || !vatNumber || !city || !address) {
-    return res.status(400).json({ error: 'Compila tutti i campi' });
+    return res.status(400).json({ error: 'Compila tutti i campi obbligatori' });
+  }
+  if (!communication) {
+    return res.status(400).json({ error: 'Scrivi una comunicazione da inviare' });
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Email non valida' });
@@ -66,10 +71,21 @@ router.post('/register', async (req, res) => {
   const name = `${firstName} ${lastName}`;
   const { rows } = await query(
     `INSERT INTO users
-       (email, password_hash, name, role, first_name, last_name, company_name, vat_number, city, address)
-     VALUES ($1, $2, $3, 'cliente', $4, $5, $6, $7, $8, $9)
+       (email, password_hash, name, role, first_name, last_name, company_name, vat_number, city, address, communication)
+     VALUES ($1, $2, $3, 'cliente', $4, $5, $6, $7, $8, $9, $10)
      RETURNING ${PROFILE_FIELDS}`,
-    [email, passwordHash, name, firstName, lastName, companyName, vatNumber, city, address]
+    [
+      email,
+      passwordHash,
+      name,
+      firstName,
+      lastName,
+      companyName,
+      vatNumber,
+      city,
+      address,
+      communication,
+    ]
   );
   const user = publicUser(rows[0]);
   res.status(201).json({ token: signUser(user), user });

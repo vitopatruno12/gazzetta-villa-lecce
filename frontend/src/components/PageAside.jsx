@@ -3,14 +3,17 @@ import { Link } from 'react-router-dom';
 import { apiGet } from '../api/client';
 import { EVENT_CALENDARS, EVENT_CATEGORIES } from '../data/eventsCalendar';
 import { EXTRA_VIDEOS } from '../data/extraVideos';
+import { STAFF_CONTACTS } from '../data/social';
 import AdSlot from './AdSlot';
 import FacebookVideo from './FacebookVideo';
 
 const MENU = [
-  { to: '/foto', label: 'Eventi' },
-  { to: '/sezione/notizia', label: 'Cronaca' },
+  { to: '/chi-siamo', label: 'Chi siamo' },
+  { to: '/foto', label: 'Archivio' },
+  { to: '/sezione/notizia', label: 'Notizie' },
   { to: '/sezione/evento', label: 'Appuntamenti' },
   { to: '/sezione/avviso', label: 'Avvisi' },
+  { to: '/contatti', label: 'Contatti' },
   { to: '/progetto', label: 'Il progetto' },
 ];
 
@@ -62,7 +65,7 @@ const PROJECT_SLIDE_GROUPS = [
 ];
 
 const TYPE_LABEL = {
-  notizia: 'Cronaca',
+  notizia: 'comunicato',
   evento: 'Evento',
   avviso: 'Avviso',
   sponsorizzato: 'Sponsor',
@@ -747,6 +750,23 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
               Scrivici · info@villacomunalelecce.it
             </a>
           </li>
+        </ul>
+        <h3 className="aside-staff-head">
+          <Link to="/contatti" className="aside-staff-head-link">
+            Contatti di telefono
+          </Link>
+        </h3>
+        <ul className="list-unstyled mb-0 aside-staff">
+          {STAFF_CONTACTS.map((c) => (
+            <li key={c.id}>
+              <a href={`tel:+39${c.phone}`}>
+                <span className="aside-staff-label">
+                  {c.area} · {c.name}
+                </span>
+                <span className="aside-staff-phone">{c.display}</span>
+              </a>
+            </li>
+          ))}
         </ul>
       </section>
     </aside>

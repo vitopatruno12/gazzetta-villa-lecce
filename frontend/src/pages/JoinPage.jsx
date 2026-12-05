@@ -14,6 +14,7 @@ const EMPTY = {
   address: '',
   email: '',
   password: '',
+  communication: '',
 };
 
 export default function JoinPage() {
@@ -47,15 +48,16 @@ export default function JoinPage() {
   return (
     <Container className="py-4">
       <SeoHead
-        title="Modulo di Registrazione Partner e Attività"
-        description="Modulo di registrazione per aziende e attività partner de La Villa Comunale di Lecce."
+        title="Registrazione e Comunicazioni – Villa Comunale di Lecce"
+        description="Registrati e invia una comunicazione alla Villa Comunale di Lecce: richieste, proposte e messaggi per la redazione."
         canonicalPath="/adesione"
       />
       <div className="info-page">
       <div className="section-kicker">Registrazione</div>
-      <h1 className="page-title">Modulo di registrazione</h1>
+      <h1 className="page-title">Registrazione e comunicazioni</h1>
       <p className="social-lead">
-        Registrati con i dati dell’attività. Dopo l’invio trovi il profilo nella tua pagina cliente.
+        Inserisci i dati dell’attività e invia una comunicazione. Dopo l’invio trovi tutto nel
+        profilo cliente.
       </p>
       <form className="paper-form" onSubmit={onSubmit}>
         <div className="paper-form-grid">
@@ -133,9 +135,28 @@ export default function JoinPage() {
           onChange={(event) => setField('password', event.target.value)}
           required
         />
+
+        <div className="join-adesione">
+          <h2 className="join-adesione-title">Invia una comunicazione</h2>
+          <p className="join-adesione-lead">
+            Scrivi qui la tua comunicazione alla Villa Comunale: richieste, proposte o messaggi
+            per la redazione.
+          </p>
+          <label htmlFor="join-communication">Comunicazione</label>
+          <textarea
+            id="join-communication"
+            className="form-control"
+            rows={6}
+            value={form.communication}
+            onChange={(event) => setField('communication', event.target.value)}
+            placeholder="Scrivi la comunicazione da inviare…"
+            required
+          />
+        </div>
+
         {error && <p className="paper-form-error">{error}</p>}
         <button className="paper-button" type="submit" disabled={pending}>
-          {pending ? 'Invio…' : 'Registrati'}
+          {pending ? 'Invio…' : 'Invia comunicazione e registrati'}
         </button>
       </form>
       <p className="paper-form-note">

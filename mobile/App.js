@@ -36,7 +36,7 @@ const TOP_NAV_ITEMS = [
   { id: 'home', label: 'Home' },
   { id: 'progetto', label: 'Il progetto' },
   { id: 'foto', label: 'Foto' },
-  { id: 'cronaca', label: 'Cronaca' },
+  { id: 'cronaca', label: 'Notizie' },
   { id: 'eventi', label: 'Eventi' },
   { id: 'partner', label: 'Partner' },
 ];
@@ -467,7 +467,7 @@ function VillaAppContent() {
               <RefreshControl refreshing={refreshing} onRefresh={() => loadData(true)} />
             }
           >
-            <Text style={styles.sectionHead}>Cronaca e Notizie</Text>
+            <Text style={styles.sectionHead}>News e Notizie</Text>
             {cronacaList.map((item) => (
               <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
             ))}
@@ -570,8 +570,8 @@ function VillaAppContent() {
               <Text style={styles.allEventsBtnText}>Vedi tutti gli eventi e i calendari →</Text>
             </Pressable>
 
-            {/* Cronaca on Home */}
-            <Text style={styles.sectionHead}>Cronaca</Text>
+            {/* Notizie on Home */}
+            <Text style={styles.sectionHead}>News e Notizie</Text>
             {cronacaList.slice(0, 4).map((item) => (
               <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
             ))}

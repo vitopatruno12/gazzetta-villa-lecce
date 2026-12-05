@@ -13,6 +13,8 @@ import LoginPage from './pages/LoginPage';
 import JoinPage from './pages/JoinPage';
 import ProfilePage from './pages/ProfilePage';
 import SearchPage from './pages/SearchPage';
+import ContactsPage from './pages/ContactsPage';
+import AboutPage from './pages/AboutPage';
 export default function App() {
   return (
     <Routes>
@@ -24,6 +26,8 @@ export default function App() {
         <Route path="progetto" element={<ProjectPage />} />
         <Route path="progetto/foto" element={<ProjectPhotosPage />} />
         <Route path="foto" element={<MediaGalleryPage />} />
+        <Route path="chi-siamo" element={<AboutPage />} />
+        <Route path="contatti" element={<ContactsPage />} />
         <Route path="fai-pubblicita" element={<AdvertisePage />} />
         <Route path="lavora-con-noi" element={<JobsPage />} />
         <Route path="accedi" element={<LoginPage />} />

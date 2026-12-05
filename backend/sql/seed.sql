@@ -23,44 +23,6 @@ INSERT INTO companies (name, slug, website, city, email, logo_url) VALUES
 ('Le Mucche Volanti', 'le-mucche-volanti', NULL, 'Lecce', NULL, '/pubblicita/le-mucche-volanti.jpg'),
 ('Quarta Stefania · Casa Quarta', 'quarta-caffe', 'https://www.quartastore.it/', 'Lecce', NULL, '/pubblicita/quarta-stefania.png');
 
-INSERT INTO articles (slug, title, subtitle, body, type, status, location, event_start, is_sponsored, published_at) VALUES
-(
-  'lecce-sotterranea-villa-comunale',
-  'Lecce sotterranea: i segreti sotto la Villa Comunale',
-  'Esplorazioni nei cunicoli del rifugio antiaereo',
-  'Sotto il verde della Villa Comunale si cela un patrimonio storico silenzioso. Speleologi e ricercatori sono tornati a mappare i cunicoli del rifugio antiaereo, con l''obiettivo di valorizzare e, in futuro, riaprire al pubblico una pagina della memoria cittadina.',
-  'notizia',
-  'published',
-  'Villa Comunale, Lecce',
-  NULL,
-  FALSE,
-  NOW() - INTERVAL '2 days'
-),
-(
-  'fontana-villa-comunale',
-  'Fontana della Villa Comunale di nuovo in funzione',
-  'Manutenzione e decoro nel cuore del parco',
-  'La fontana monumentale torna a essere uno degli angoli più fotografati della città. L''intervento di manutenzione rientra nel piano di tutela del verde e dei beni monumentali.',
-  'notizia',
-  'published',
-  'Villa Comunale, Lecce',
-  NULL,
-  FALSE,
-  NOW() - INTERVAL '1 day'
-),
-(
-  'oversound-music-festival-lecce',
-  'Oversound Music Festival: tappa salentina da record',
-  'Folla e luci sul grande palco a Lecce',
-  'Una spianata gremita ha accolto la tappa leccese del festival. L''evento si conferma tra gli appuntamenti clou della stagione dei grandi concerti nel Salento.',
-  'evento',
-  'published',
-  'Lecce',
-  CURRENT_DATE + 12,
-  FALSE,
-  NOW() - INTERVAL '6 hours'
-);
-
 INSERT INTO articles (slug, title, subtitle, body, type, status, location, event_start, event_end, published_at) VALUES
 (
   'jem-section-giardini-garibaldi',

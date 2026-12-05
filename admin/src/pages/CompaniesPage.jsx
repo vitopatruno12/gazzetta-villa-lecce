@@ -30,6 +30,18 @@ export default function CompaniesPage() {
     }
   };
 
+  const onDelete = async (company) => {
+    const ok = window.confirm(`Eliminare «${company.name}»?`);
+    if (!ok) return;
+    setError('');
+    try {
+      await api.del(`/api/companies/${company.id}`);
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   if (loading) return <Spinner animation="border" />;
 
   return (
@@ -89,6 +101,7 @@ export default function CompaniesPage() {
             <th>Città</th>
             <th>Sito</th>
             <th>Attiva</th>
+            <th style={{ width: '7rem' }} />
           </tr>
         </thead>
         <tbody>
@@ -98,6 +111,16 @@ export default function CompaniesPage() {
               <td>{r.city}</td>
               <td>{r.website}</td>
               <td>{r.active ? 'Sì' : 'No'}</td>
+              <td className="text-end">
+                <Button
+                  variant="outline-danger"
+                  size="sm"
+                  type="button"
+                  onClick={() => onDelete(r)}
+                >
+                  Elimina
+                </Button>
+              </td>
             </tr>
           ))}
         </tbody>

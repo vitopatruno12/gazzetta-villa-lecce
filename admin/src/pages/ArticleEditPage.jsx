@@ -186,7 +186,7 @@ export default function ArticleEditPage() {
             <Form.Group className="mb-3">
               <Form.Label>Tipo</Form.Label>
               <Form.Select value={form.type} onChange={set('type')}>
-                <option value="notizia">Notizia</option>
+                <option value="notizia">Comunicato</option>
                 <option value="evento">Evento</option>
                 <option value="avviso">Avviso</option>
                 <option value="sponsorizzato">Sponsorizzato</option>

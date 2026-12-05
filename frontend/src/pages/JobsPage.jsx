@@ -18,14 +18,14 @@ export default function JobsPage() {
         <div className="section-kicker">Redazione</div>
         <h1 className="page-title">Lavora con noi</h1>
         <p className="social-lead">
-          La Villa Comunale di Lecce racconta cronaca, eventi e la vita del parco.
+          La Villa Comunale di Lecce racconta notizie, eventi e la vita del parco.
         </p>
         <p>
           Cerchiamo persone che conoscano la Villa Comunale e vogliano collaborare: notizie dal
           territorio, appuntamenti, foto e il racconto quotidiano dei Giardini Giuseppe Garibaldi.
         </p>
         <p>
-          Le proposte si valutano in redazione per le sezioni Cronaca, Eventi e Avvisi. Per
+          Le proposte si valutano in redazione per le sezioni Notizie, Eventi e Avvisi. Per
           collaborazioni scrivi a{' '}
           <a className="social-link" href="mailto:info@villacomunalelecce.it">
             info@villacomunalelecce.it

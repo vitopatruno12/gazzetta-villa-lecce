@@ -6,10 +6,12 @@ import { BROADCASTS, SOCIALS } from '../data/social';
 
 const SECTIONS = [
   { to: '/', label: 'Home', end: true },
-  { to: '/foto', label: 'Eventi' },
-  { to: '/sezione/notizia', label: 'Cronaca' },
+  { to: '/chi-siamo', label: 'Chi siamo' },
+  { to: '/foto', label: 'Archivio' },
+  { to: '/sezione/notizia', label: 'Notizie' },
   { to: '/sezione/evento', label: 'Appuntamenti' },
   { to: '/sezione/avviso', label: 'Avvisi' },
+  { to: '/contatti', label: 'Contatti' },
 ];
 
 const VILLA = [
@@ -115,7 +117,7 @@ export default function SideMenu({ open, onClose }) {
                       type="button"
                       className={`side-menu-sub-toggle${photosSubOpen ? ' is-open' : ''}`}
                       aria-expanded={photosSubOpen}
-                      aria-label="Mostra galleria eventi e video"
+                      aria-label="Mostra archivio foto e video"
                       onClick={() => setPhotosSubOpen((prev) => !prev)}
                     >
                       ▾

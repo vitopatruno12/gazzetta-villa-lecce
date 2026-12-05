@@ -8,6 +8,7 @@ import SponsorBanners from '../components/SponsorBanners';
 import FacebookVideo from '../components/FacebookVideo';
 import { EXTRA_VIDEOS } from '../data/extraVideos';
 import { PROJECT_ARTICLE_SLUG } from '../data/project';
+import { typeLabel } from '../data/typeLabels';
 
 const NATALE_SLUG = 'un-natale-in-villa';
 const CARD_GAP = 20;
@@ -145,7 +146,7 @@ function GridArticleCard({ article: a, forceUniformThumb = false, showExcerpt = 
       )}
       <div className="article-card-copy">
         <div className="meta mb-1">
-          <Badge className="badge-type me-2">{a.type}</Badge>
+          <Badge className="badge-type me-2">{typeLabel(a.type)}</Badge>
           {a.is_sponsored && <Badge className="badge-sponsored">Sponsor</Badge>}
         </div>
         <h3>
@@ -223,10 +224,10 @@ export default function HomePage() {
     .filter(Boolean)
     .slice(0, 6);
 
-  // Mettiamo Cronaca e Avvisi sopra, ed Eventi come sezione finale bilanciata al pixel con la sidebar
+  // Mettiamo Notizie e Avvisi sopra, ed Eventi come sezione finale bilanciata al pixel con la sidebar
   const groups = useMemo(() => {
     return [
-      { type: 'notizia', title: 'Cronaca', to: '/sezione/notizia', maxItems: 4 },
+      { type: 'notizia', title: 'News e Notizie', to: '/sezione/notizia', maxItems: 4 },
       { type: 'avviso', title: 'Avvisi', to: '/sezione/avviso', maxItems: 4 },
       { type: 'evento', title: 'Eventi', to: '/sezione/evento', maxItems: 24 },
     ]
@@ -674,7 +675,7 @@ export default function HomePage() {
             <ul className="list-unstyled mb-0">
               {side.map((a) => (
                 <li key={a.id}>
-                  <div className="section-kicker mb-1">{a.type}</div>
+                  <div className="section-kicker mb-1">{typeLabel(a.type)}</div>
                   <Link to={`/articolo/${a.slug}`} className="fw-semibold">
                     {a.title}
                   </Link>

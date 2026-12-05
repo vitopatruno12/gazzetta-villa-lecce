@@ -73,7 +73,7 @@ export default function MobileSideMenu({
               <View style={styles.menuSubHeader}>
                 <Pressable style={{ flex: 1, paddingVertical: 10 }} onPress={() => goMedia('tutti')}>
                   <Text style={[styles.menuItemText, activeTab === 'foto' && styles.menuItemActive]}>
-                    Eventi
+                    Archivio
                   </Text>
                 </Pressable>
                 <Pressable
@@ -107,7 +107,7 @@ export default function MobileSideMenu({
 
             <Pressable style={styles.menuItem} onPress={() => goTab('cronaca')}>
               <Text style={[styles.menuItemText, activeTab === 'cronaca' && styles.menuItemActive]}>
-                Cronaca
+                Notizie
               </Text>
             </Pressable>
 
@@ -228,10 +228,35 @@ export default function MobileSideMenu({
               <Text style={styles.menuItemText}>Instagram · @villacomunalelecce</Text>
             </Pressable>
             <Pressable
-              style={[styles.menuItem, { borderBottomWidth: 0 }]}
+              style={styles.menuItem}
               onPress={() => Linking.openURL('mailto:info@villacomunalelecce.it').catch(() => {})}
             >
               <Text style={styles.menuItemText}>info@villacomunalelecce.it</Text>
+            </Pressable>
+            <Text style={[styles.kicker, { marginTop: 12 }]}>Contatti di telefono</Text>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => Linking.openURL('tel:+393488577848').catch(() => {})}
+            >
+              <Text style={styles.menuItemText}>Fitness e Yoga · Cristiana — 348 8577848</Text>
+            </Pressable>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => Linking.openURL('tel:+393271759561').catch(() => {})}
+            >
+              <Text style={styles.menuItemText}>Per i Pony · Corrado — 327 1759561</Text>
+            </Pressable>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => Linking.openURL('tel:+393286178251').catch(() => {})}
+            >
+              <Text style={styles.menuItemText}>Lab. Creativi · Betty — 328 6178251</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.menuItem, { borderBottomWidth: 0 }]}
+              onPress={() => Linking.openURL('tel:+393334132582').catch(() => {})}
+            >
+              <Text style={styles.menuItemText}>Mercatini · Marianna — 333 4132582</Text>
             </Pressable>
           </ScrollView>
         </View>

@@ -14,9 +14,10 @@ import {
   matchesEventCategory,
 } from '../data/eventsCalendar';
 import { CATEGORY_SEO_MAP } from '../data/seoKeywords';
+import { typeLabel } from '../data/typeLabels';
 
 const SECTION_TITLES = {
-  notizia: 'Cronaca',
+  notizia: 'News e Notizie',
   evento: 'Eventi',
   avviso: 'Avvisi',
   sponsorizzato: 'Sponsorizzati',
@@ -160,7 +161,7 @@ function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
       <div className="news-item-header">
         {isNext && <span className="news-item-kicker">Prossimo evento</span>}
         <div className="mb-1 d-flex flex-wrap align-items-center gap-1">
-          <Badge className="badge-type">{a.type}</Badge>
+          <Badge className="badge-type">{typeLabel(a.type)}</Badge>
           {cats.slice(0, 3).map((cid) => (
             <button
               key={cid}
@@ -252,11 +253,11 @@ export default function SectionPage() {
     ? CATEGORY_SEO_MAP[selectedCategory] || CATEGORY_SEO_MAP.tutti
     : type === 'notizia'
       ? {
-          title: 'Cronaca e Notizie – Villa Comunale Giuseppe Garibaldi Lecce',
+          title: 'News e Notizie – Villa Comunale Giuseppe Garibaldi Lecce',
           description:
-            'Notizie, cronaca, riqualificazione ed eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) e della vita cittadina.',
+            'News, notizie, comunicati stampa, riqualificazione ed eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) e della vita cittadina.',
           keywords:
-            'notizie Villa Comunale Lecce, cronaca Villa Comunale Lecce, riqualificazione Villa Comunale Lecce, eventi della Villa Comunale Lecce, Giardini Giuseppe Garibaldi Lecce',
+            'news Villa Comunale Lecce, notizie Villa Comunale Lecce, comunicato stampa Villa Comunale Lecce, riqualificazione Villa Comunale Lecce, eventi della Villa Comunale Lecce, Giardini Giuseppe Garibaldi Lecce',
         }
       : {
           title: `${SECTION_TITLES[type] || type} – Villa Comunale Giuseppe Garibaldi Lecce`,

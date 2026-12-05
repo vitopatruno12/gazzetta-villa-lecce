@@ -13,6 +13,7 @@ const FIELDS = [
   ['city', 'Città'],
   ['address', 'Indirizzo'],
   ['email', 'Email'],
+  ['communication', 'Comunicazione inviata'],
 ];
 
 export default function ProfilePage() {

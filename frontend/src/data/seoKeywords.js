@@ -458,42 +458,6 @@ export const ARTICLE_SEO_BY_SLUG = {
       'cronaca Villa Comunale Lecce',
     ],
   },
-  'lecce-sotterranea-villa-comunale': {
-    seoTitle:
-      'Lecce Sotterranea: i Segreti e il Rifugio Antiaereo sotto la Villa Comunale di Lecce',
-    seoDescription:
-      'Esplorazioni speleologiche nei cunicoli storici del rifugio antiaereo sotto la Villa Comunale Giuseppe Garibaldi di Lecce: memoria e patrimonio sotterraneo cittadino.',
-    keywords: [
-      'Lecce sotterranea Villa Comunale',
-      'rifugio antiaereo Villa Comunale Lecce',
-      'storia Villa Comunale Lecce',
-      'Giardini Giuseppe Garibaldi storia',
-    ],
-  },
-  'fontana-villa-comunale': {
-    seoTitle:
-      'Fontana Monumentale della Villa Comunale di Lecce di Nuovo in Funzione',
-    seoDescription:
-      'Restauro, manutenzione e decoro per la storica fontana monumentale nel cuore della Villa Comunale Giuseppe Garibaldi di Lecce.',
-    keywords: [
-      'fontana Villa Comunale Lecce',
-      'monumenti Giardini Giuseppe Garibaldi Lecce',
-      'parco storico Lecce',
-      'notizie Villa Comunale Lecce',
-    ],
-  },
-  'oversound-music-festival-lecce': {
-    seoTitle:
-      'Oversound Music Festival a Lecce – Grandi Concerti ed Eventi Musicali nel Salento',
-    seoDescription:
-      'Grande partecipazione per la tappa leccese dell’Oversound Music Festival: musica dal vivo e grandi concerti estivi e autunnali a Lecce e nel Salento.',
-    keywords: [
-      'Oversound Music Festival Lecce',
-      'concerti Lecce Salento',
-      'grandi eventi musicali Lecce',
-      'serate musicali Lecce',
-    ],
-  },
 };
 
 /**

@@ -3,6 +3,7 @@ import { Badge, Container, Spinner } from 'react-bootstrap';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiGet } from '../api/client';
 import SeoHead from '../components/SeoHead';
+import { typeLabel } from '../data/typeLabels';
 
 export default function SearchPage() {
   const [params] = useSearchParams();
@@ -41,7 +42,7 @@ export default function SearchPage() {
         <ul className="list-unstyled">
           {articles.map((article) => (
             <li key={article.id} className="news-item">
-              <Badge className="badge-type me-2">{article.type}</Badge>
+              <Badge className="badge-type me-2">{typeLabel(article.type)}</Badge>
               <Link to={`/articolo/${article.slug}`} className="fw-semibold fs-5">
                 {article.title}
               </Link>

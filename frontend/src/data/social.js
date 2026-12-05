@@ -1,5 +1,37 @@
 export const CONTACT_EMAIL = 'info@villacomunalelecce.it';
 
+/** Numeri staff Natale in Villa / attività in Villa */
+export const STAFF_CONTACTS = [
+  {
+    id: 'cristiana',
+    area: 'Fitness e Yoga',
+    name: 'Cristiana',
+    phone: '3488577848',
+    display: '348 8577848',
+  },
+  {
+    id: 'corrado',
+    area: 'Per i Pony',
+    name: 'Corrado',
+    phone: '3271759561',
+    display: '327 1759561',
+  },
+  {
+    id: 'betty',
+    area: 'Lab. Creativi',
+    name: 'Betty',
+    phone: '3286178251',
+    display: '328 6178251',
+  },
+  {
+    id: 'marianna',
+    area: 'Mercatini',
+    name: 'Marianna',
+    phone: '3334132582',
+    display: '333 4132582',
+  },
+];
+
 export const BROADCASTS = [
   {
     id: 'radio-norba',
@@ -31,7 +63,7 @@ export const SOCIALS = [
   {
     id: 'facebook',
     name: 'Facebook',
-    href: 'https://www.facebook.com/',
+    href: 'https://www.facebook.com/profile.php?id=61597149980236',
     description: 'Notizie, eventi e il confronto con i lettori.',
   },
   {
@@ -43,13 +75,13 @@ export const SOCIALS = [
   {
     id: 'tiktok',
     name: 'TikTok',
-    href: 'https://www.tiktok.com/',
+    href: 'https://www.tiktok.com/@villacomunalelecce',
     description: 'Video brevi, dietro le quinte e gli aggiornamenti dalla Villa Comunale.',
   },
   {
     id: 'youtube',
     name: 'YouTube',
-    href: 'https://www.youtube.com/',
+    href: 'https://www.youtube.com/@villacomunalelecce',
     description: 'Video e contenuti dalla Villa Comunale.',
   },
 ];

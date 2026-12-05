@@ -8,10 +8,11 @@ import PageAside from '../components/PageAside';
 import SeoHead, { SITE_URL, toAbsoluteUrl } from '../components/SeoHead';
 import { PROJECT_ARTICLE_SLUG, PROJECT_PATH } from '../data/project';
 import { buildArticleSeo } from '../data/seoKeywords';
+import { typeLabel } from '../data/typeLabels';
 
 const BACK = {
   evento: { to: '/sezione/evento', label: 'Torna agli eventi e calendari' },
-  notizia: { to: '/sezione/notizia', label: 'Torna alla cronaca' },
+  notizia: { to: '/sezione/notizia', label: 'Torna a News e Notizie' },
   avviso: { to: '/sezione/avviso', label: 'Torna agli avvisi' },
   sponsorizzato: { to: '/sponsor', label: 'Torna ai partner' },
 };
@@ -203,7 +204,7 @@ export default function ArticlePage() {
   const articleBreadcrumbs = [
     { name: 'Home', path: '/' },
     {
-      name: article.type === 'evento' ? 'Eventi della Villa Comunale' : 'Cronaca e Notizie',
+      name: article.type === 'evento' ? 'Eventi della Villa Comunale' : 'News e Notizie',
       path: back.to,
     },
     { name: article.title, path: `/articolo/${article.slug}` },
@@ -231,7 +232,7 @@ export default function ArticlePage() {
               </Link>
             </p>
             <div className="meta mb-2">
-              <Badge className="badge-type me-2">{article.type}</Badge>
+              <Badge className="badge-type me-2">{typeLabel(article.type)}</Badge>
               {(article.is_sponsored || article.type === 'sponsorizzato') && (
                 <Badge className="badge-sponsored me-2">Contenuto sponsorizzato</Badge>
               )}

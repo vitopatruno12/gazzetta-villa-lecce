@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import { PRESS_VILLA_TORNA_A_SPLENDERE } from './data/pressVillaTornaASplendere.js';
 
 dotenv.config();
 
@@ -33,6 +34,24 @@ async function ensureArticleVideo() {
   );
 }
 
+async function ensurePressVillaTornaASplendere() {
+  const p = PRESS_VILLA_TORNA_A_SPLENDERE;
+  await queryImpl(
+    `INSERT INTO articles
+       (slug, title, subtitle, body, type, status, location, published_at)
+     VALUES ($1, $2, $3, $4, 'notizia', 'published', $5, NOW())
+     ON CONFLICT (slug) DO UPDATE
+       SET title = EXCLUDED.title,
+           subtitle = EXCLUDED.subtitle,
+           body = EXCLUDED.body,
+           type = 'notizia',
+           status = 'published',
+           location = EXCLUDED.location,
+           published_at = COALESCE(articles.published_at, EXCLUDED.published_at)`,
+    [p.slug, p.title, p.subtitle, p.body, p.location]
+  );
+}
+
 const SPONSOR_LOGOS = [
   ['le-mani-in-pasta', 'Le Mani in Pasta', '/pubblicita/le-mani-in-pasta.jpg', null],
   ['gazza-ladra', 'Gazza Ladra', '/pubblicita/gazza-ladra.jpg', null],
@@ -42,6 +61,7 @@ const SPONSOR_LOGOS = [
   ['bein-partner', 'Bein Partner', '/pubblicita/bein-partner.svg', null],
   ['tele-norba', 'Tele Norba', '/pubblicita/telenorba.png', 'https://telenorba.it/'],
   ['radio-norba', 'Radio Norba', '/pubblicita/radionorba.png', 'https://radionorba.it/'],
+  ['caffe-izzo', 'Caffè Izzo', '/pubblicita/caffe-izzo.png', 'https://www.caffeizzo.it/'],
 ];
 
 async function ensureCompanyLogos() {
@@ -101,6 +121,7 @@ export async function initDb() {
   }
 
   await ensureArticleVideo();
+  await ensurePressVillaTornaASplendere();
   await ensureCompanyLogos();
   await ensureJemSectionEvent();
   await ensureTrhThisEvent();
@@ -175,6 +196,12 @@ const DISPLAY_AD_CREATIVES = [
     campaign: 'Display · Radio Norba',
     priority: 20,
     slots: [['sidebar-home', 'Radio Norba', '/pubblicita/radionorba.png', 'https://radionorba.it/']],
+  },
+  {
+    company: 'caffe-izzo',
+    campaign: 'Display · Caffè Izzo',
+    priority: 18,
+    slots: [['sidebar-home', 'Caffè Izzo', '/pubblicita/caffe-izzo.png', 'https://www.caffeizzo.it/']],
   },
 ];
 
@@ -276,7 +303,15 @@ async function ensureDisplayAdSlots() {
 }
 
 async function ensureClientAccounts() {
-  const columns = ['first_name', 'last_name', 'company_name', 'vat_number', 'city', 'address'];
+  const columns = [
+    'first_name',
+    'last_name',
+    'company_name',
+    'vat_number',
+    'city',
+    'address',
+    'communication',
+  ];
   for (const column of columns) {
     await queryImpl(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ${column} TEXT`);
   }
@@ -681,6 +716,9 @@ Ristoro finale offerto da Andiamo S.r.l. In caso di maltempo intenso o allerta m
 
 async function ensureDecemberConcerts() {
   await queryImpl(`DELETE FROM articles WHERE slug = 'lecce-comic'`);
+  await queryImpl(`DELETE FROM articles WHERE slug = 'oversound-music-festival-lecce'`);
+  await queryImpl(`DELETE FROM articles WHERE slug = 'lecce-sotterranea-villa-comunale'`);
+  await queryImpl(`DELETE FROM articles WHERE slug = 'fontana-villa-comunale'`);
   await queryImpl(
     `UPDATE articles SET video_url = NULL WHERE slug = 'nitecity' AND video_url = '/video/sabati-in-villa.mp4'`
   );

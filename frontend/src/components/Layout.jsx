@@ -15,24 +15,15 @@ const FOOTER_COLUMNS = [
     title: 'Sezioni',
     links: [
       { to: '/', label: 'Home' },
+      { to: '/chi-siamo', label: 'Chi siamo' },
       { to: '/progetto', label: 'Il progetto · Giardini Garibaldi' },
       { to: '/progetto/foto', label: 'Foto del progetto' },
-      { to: '/foto', label: 'Eventi' },
-      { to: '/sezione/notizia', label: 'Cronaca' },
+      { to: '/foto', label: 'Archivio' },
+      { to: '/sezione/notizia', label: 'Notizie' },
       { to: '/sezione/evento', label: 'Appuntamenti' },
       { to: '/sezione/avviso', label: 'Avvisi' },
+      { to: '/contatti', label: 'Contatti' },
       { to: '/sponsor', label: 'Partner' },
-    ],
-  },
-  {
-    title: 'In Programma',
-    links: [
-      { to: '/articolo/un-natale-in-villa', label: 'Natale in Villa' },
-      { to: '/articolo/villaggio-di-babbo-natale', label: 'Il Villaggio di Babbo Natale' },
-      { to: '/sezione/evento?categoria=mercatini', label: 'Mercatini di Natale' },
-      { to: '/sezione/evento?categoria=musica', label: 'Serate musicali e Jam Session' },
-      { to: '/sezione/evento?categoria=laboratori', label: 'Laboratori creativi' },
-      { to: '/sezione/evento?categoria=yoga', label: 'Yoga e Benessere' },
     ],
   },
   {
@@ -247,6 +238,9 @@ export default function Layout() {
             <Nav.Link as={NavLink} to="/" end>
               Home
             </Nav.Link>
+            <Nav.Link as={NavLink} to="/chi-siamo">
+              Chi siamo
+            </Nav.Link>
 
             <div
               className={`nav-events-dropdown${openDropdown === 'progetto' ? ' is-open' : ''}`}
@@ -317,12 +311,12 @@ export default function Layout() {
             >
               <div className="nav-events-trigger">
                 <Nav.Link as={NavLink} to="/foto">
-                  Eventi
+                  Archivio
                 </Nav.Link>
                 <button
                   type="button"
                   className="nav-events-caret"
-                  aria-label="Apri galleria eventi e video"
+                  aria-label="Apri archivio foto e video"
                   aria-expanded={openDropdown === 'foto'}
                   onClick={(event) => {
                     event.preventDefault();
@@ -341,20 +335,20 @@ export default function Layout() {
                 aria-label="Galleria eventi e video"
               >
                 <div className="nav-events-col">
-                  <div className="nav-events-heading">Eventi · Foto & Video</div>
+                  <div className="nav-events-heading">Archivio · Foto & Video</div>
                   <Link
                     to="/foto"
                     className="nav-events-link nav-events-link-strong"
                     onClick={closeAllDropdowns}
                   >
-                    Tutti gli eventi
+                    Tutto l’archivio
                   </Link>
                   <Link
                     to="/foto?categoria=video"
                     className="nav-events-link"
                     onClick={closeAllDropdowns}
                   >
-                    ▶ Video degli eventi e della Villa
+                    ▶ Video dell’archivio e della Villa
                   </Link>
                   {EVENT_CATEGORIES.filter((cat) => cat.id !== 'tutti').map((cat) => (
                     <Link
@@ -371,7 +365,7 @@ export default function Layout() {
             </div>
 
             <Nav.Link as={NavLink} to="/sezione/notizia">
-              Cronaca
+              Notizie
             </Nav.Link>
 
             <div
@@ -448,6 +442,9 @@ export default function Layout() {
             </div>
             <Nav.Link as={NavLink} to="/sezione/avviso">
               Avvisi
+            </Nav.Link>
+            <Nav.Link as={NavLink} to="/contatti">
+              Contatti
             </Nav.Link>
             <Nav.Link as={NavLink} to="/sponsor">
               Partner

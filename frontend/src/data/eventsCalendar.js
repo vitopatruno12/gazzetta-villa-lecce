@@ -25,7 +25,6 @@ export const SLUG_CATEGORIES = {
   'metropolitan-trio-christmas': ['musica'],
   'le-circostanze': ['musica'],
   'jem-section-giardini-garibaldi': ['musica'],
-  'oversound-music-festival-lecce': ['musica'],
 };
 
 export const FEATURED_DROPDOWN_EVENTS = [

@@ -126,8 +126,7 @@ function isAlbumCardEvent(ev, cats) {
   return (
     cats.length === 1 &&
     cats[0] === 'musica' &&
-    ev.slug !== 'musica-live-e-jam-session' &&
-    ev.slug !== 'oversound-music-festival-lecce'
+    ev.slug !== 'musica-live-e-jam-session'
   );
 }
 
