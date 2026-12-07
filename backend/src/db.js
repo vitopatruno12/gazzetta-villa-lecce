@@ -80,6 +80,43 @@ async function ensureCompanyLogos() {
   );
 }
 
+async function ensureReviewsAndCollaborations() {
+  await queryImpl(`
+    CREATE TABLE IF NOT EXISTS event_reviews (
+      id SERIAL PRIMARY KEY,
+      article_slug TEXT NOT NULL,
+      author_name TEXT NOT NULL,
+      author_email TEXT,
+      rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+      title TEXT,
+      comment TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'approved',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await queryImpl(
+    `CREATE INDEX IF NOT EXISTS idx_event_reviews_slug
+       ON event_reviews (article_slug, status, created_at DESC)`
+  );
+  await queryImpl(`
+    CREATE TABLE IF NOT EXISTS collaboration_requests (
+      id SERIAL PRIMARY KEY,
+      full_name TEXT NOT NULL,
+      organization TEXT,
+      email TEXT NOT NULL,
+      phone TEXT,
+      category TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await queryImpl(
+    `CREATE INDEX IF NOT EXISTS idx_collab_requests_created
+       ON collaboration_requests (created_at DESC)`
+  );
+}
+
 export async function initDb() {
   if (usePglite) {
     const { PGlite } = await import('@electric-sql/pglite');
@@ -126,6 +163,7 @@ export async function initDb() {
   await ensureDecemberConcerts();
   await ensureClientAccounts();
   await ensureDisplayAdSlots();
+  await ensureReviewsAndCollaborations();
 }
 
 const DISPLAY_AD_SLOTS = [

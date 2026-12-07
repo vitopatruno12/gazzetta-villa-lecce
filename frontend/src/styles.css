@@ -4300,3 +4300,646 @@ a.calendar-entry-title:hover {
   }
 }
 
+/* =========================================================
+   Recensioni degli Eventi & Popup Collabora con Noi
+   ========================================================= */
+
+.top-collab-btn {
+  border: 1px solid var(--red);
+  background: var(--red);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.28rem 0.68rem;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.top-collab-btn:hover {
+  background: var(--red-dark);
+  border-color: var(--red-dark);
+}
+
+.side-menu-collab-btn {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--red);
+  background: var(--red);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.side-menu-collab-btn:hover {
+  background: var(--red-dark);
+}
+
+.article-review-jump,
+.news-item-review-link,
+.review-all-link {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #9a6500;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+.article-review-jump:hover,
+.news-item-review-link:hover,
+.review-all-link:hover {
+  color: var(--red);
+  text-decoration: underline;
+}
+
+.event-reviews-section {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--ink);
+}
+
+.event-reviews-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+
+.event-reviews-heading {
+  font-size: clamp(1.35rem, 2.3vw, 1.8rem);
+  font-weight: 700;
+  margin: 0;
+}
+
+.event-reviews-overview {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 1rem 1.2rem;
+  background: #faf7f1;
+  border: 1px solid var(--rule);
+  margin-bottom: 1.4rem;
+}
+
+.event-reviews-score-box {
+  text-align: center;
+  border-right: 1px solid var(--rule);
+  padding-right: 1rem;
+}
+
+.event-reviews-avg {
+  font-family: var(--font-display);
+  font-size: 2.55rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  margin-bottom: 0.25rem;
+}
+
+.event-reviews-count {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+.review-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.review-star-icon {
+  fill: #dfd8cc;
+}
+
+.review-star-icon.is-filled {
+  fill: #d99000;
+}
+
+.review-star-icon.is-half {
+  fill: #e7b54c;
+}
+
+.event-reviews-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.review-bar-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 28px;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+}
+
+.review-bar-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.review-bar-track {
+  height: 8px;
+  background: #e9e2d6;
+  overflow: hidden;
+}
+
+.review-bar-fill {
+  height: 100%;
+  background: #d99000;
+  transition: width 0.25s ease;
+}
+
+.review-bar-num {
+  text-align: right;
+  color: var(--muted);
+}
+
+.event-reviews-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 1fr) minmax(280px, 1.15fr);
+  gap: 1.35rem;
+  align-items: start;
+}
+
+.event-review-form {
+  padding: 1.15rem 1.2rem;
+  border: 1px solid var(--rule);
+  background: #ffffff;
+}
+
+.event-review-form-title {
+  font-size: 1.18rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.event-review-form-sub {
+  font-size: 0.92rem;
+  color: var(--muted);
+  margin-bottom: 0.95rem;
+}
+
+.review-label {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  margin-bottom: 0.25rem;
+}
+
+.review-input {
+  border-radius: 0;
+  border-color: var(--rule);
+  font-family: var(--font-body);
+  font-size: 0.96rem;
+}
+
+.review-input:focus {
+  border-color: var(--ink);
+  box-shadow: none;
+}
+
+.review-star-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.review-star-btn {
+  border: none;
+  background: transparent;
+  font-size: 1.65rem;
+  line-height: 1;
+  color: #d8d0c2;
+  padding: 0 0.12rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.review-star-btn.is-active {
+  color: #d99000;
+}
+
+.review-star-btn:hover {
+  transform: scale(1.12);
+}
+
+.review-rating-caption {
+  margin-left: 0.5rem;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.review-alert {
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.8rem;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.review-alert-error {
+  background: #fdecee;
+  border-left: 3px solid var(--red);
+  color: var(--red-dark);
+}
+
+.review-alert-ok {
+  background: #eef8f0;
+  border-left: 3px solid #1f7a39;
+  color: #185c2b;
+}
+
+.event-reviews-empty {
+  padding: 1.5rem 1.25rem;
+  border: 1px dashed var(--rule);
+  background: #fcfaf6;
+  text-align: center;
+}
+
+.event-reviews-empty h4 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  margin-bottom: 0.4rem;
+}
+
+.event-reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.event-review-card {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--rule);
+  background: #ffffff;
+}
+
+.event-review-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.event-review-author {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.event-review-avatar {
+  width: 34px;
+  height: 34px;
+  background: var(--ink);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.event-review-name {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+
+.event-review-date {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.event-review-event-pill-wrap {
+  margin-bottom: 0.45rem;
+}
+
+.event-review-event-pill {
+  display: inline-block;
+  padding: 0.16rem 0.52rem;
+  background: #faf5ec;
+  border: 1px solid var(--rule);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--red);
+  text-decoration: none;
+}
+
+.event-review-event-pill:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: #ffffff;
+}
+
+.event-review-title {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+
+.event-review-body {
+  font-size: 0.97rem;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.reviews-filter-box {
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--rule);
+  background: #faf7f1;
+}
+
+.reviews-event-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.review-event-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--rule);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.review-event-chip:hover {
+  border-color: var(--ink);
+}
+
+.review-event-chip.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.review-event-chip-badge {
+  font-weight: 700;
+  color: #b57400;
+}
+
+.review-event-chip.is-active .review-event-chip-badge {
+  color: #ffd166;
+}
+
+.reviews-active-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+}
+
+.review-clear-btn {
+  border: none;
+  background: transparent;
+  font-weight: 700;
+  color: var(--red);
+  cursor: pointer;
+}
+
+/* Inline banner & Floating Collabora Popup */
+.collab-inline-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--ink);
+  background: #faf6ef;
+}
+
+.collab-inline-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.collab-floating-btn {
+  position: fixed;
+  right: 1.15rem;
+  bottom: 1.15rem;
+  z-index: 1040;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.62rem 1.05rem;
+  border: 1px solid #ffffff;
+  background: var(--red);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: 0 8px 24px rgba(28, 25, 20, 0.28);
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.collab-floating-btn:hover {
+  background: var(--red-dark);
+  transform: translateY(-2px);
+}
+
+.collab-floating-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffd166;
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.28);
+}
+
+.collab-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1085;
+  background: rgba(20, 17, 13, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.collab-modal-card {
+  width: 100%;
+  max-width: 650px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42);
+}
+
+.collab-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--ink);
+  color: #ffffff;
+  border-bottom: 3px solid var(--red);
+}
+
+.collab-modal-kicker {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #f3d285;
+  margin-bottom: 0.15rem;
+}
+
+.collab-modal-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  font-weight: 700;
+  margin: 0;
+  color: #ffffff;
+}
+
+.collab-modal-body {
+  padding: 1.2rem 1.3rem 1.35rem;
+}
+
+.collab-modal-lead {
+  font-size: 0.98rem;
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+
+.collab-category-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.collab-cat-chip {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--rule);
+  background: #faf7f1;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.collab-cat-chip:hover {
+  border-color: var(--ink);
+}
+
+.collab-cat-chip.is-active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #ffffff;
+}
+
+.collab-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.35rem;
+}
+
+.collab-secondary-link {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--red);
+}
+
+.collab-secondary-link:hover {
+  text-decoration: underline;
+}
+
+.collab-success-box {
+  text-align: center;
+  padding: 1.1rem 0.5rem;
+}
+
+.collab-success-badge {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  background: #1f7a39;
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.65rem;
+}
+
+@media (max-width: 768px) {
+  .event-reviews-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .event-reviews-score-box {
+    border-right: none;
+    border-bottom: 1px solid var(--rule);
+    padding-right: 0;
+    padding-bottom: 0.85rem;
+  }
+
+  .event-reviews-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .collab-floating-btn {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.76rem;
+  }
+}
+
+

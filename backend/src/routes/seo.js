@@ -49,6 +49,7 @@ function parseGallery(raw) {
 const STATIC_PATHS = [
   { path: '/', changefreq: 'daily', priority: '1.0' },
   { path: '/sezione/evento', changefreq: 'daily', priority: '0.98' },
+  { path: '/recensioni', changefreq: 'daily', priority: '0.88' },
   { path: '/sezione/evento?categoria=mercatini', changefreq: 'weekly', priority: '0.92' },
   { path: '/sezione/evento?categoria=musica', changefreq: 'weekly', priority: '0.92' },
   { path: '/sezione/evento?categoria=famiglie', changefreq: 'weekly', priority: '0.92' },

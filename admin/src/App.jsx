@@ -7,6 +7,7 @@ import ArticlesPage from './pages/ArticlesPage';
 import ArticleEditPage from './pages/ArticleEditPage';
 import CompaniesPage from './pages/CompaniesPage';
 import AdsPage from './pages/AdsPage';
+import CommunityPage from './pages/CommunityPage';
 
 function PrivateRoute({ children }) {
   if (!getToken()) return <Navigate to="/login" replace />;
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="articoli/:id" element={<ArticleEditPage />} />
         <Route path="aziende" element={<CompaniesPage />} />
         <Route path="pubblicita" element={<AdsPage />} />
+        <Route path="community" element={<CommunityPage />} />
       </Route>
     </Routes>
   );

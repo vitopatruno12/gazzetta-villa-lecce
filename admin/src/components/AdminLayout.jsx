@@ -22,6 +22,7 @@ export default function AdminLayout() {
             <NavLink to="/articoli">Articoli</NavLink>
             <NavLink to="/aziende">Aziende</NavLink>
             <NavLink to="/pubblicita">Pubblicità</NavLink>
+            <NavLink to="/community">Recensioni & Collabora</NavLink>
           </nav>
           <button type="button" className="btn btn-sm btn-outline-light mt-4" onClick={logout}>
             Esci

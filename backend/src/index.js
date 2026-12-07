@@ -11,6 +11,8 @@ import articlesRoutes from './routes/articles.js';
 import companiesRoutes from './routes/companies.js';
 import adsRoutes from './routes/ads.js';
 import mediaRoutes from './routes/media.js';
+import reviewsRoutes from './routes/reviews.js';
+import collaborationsRoutes from './routes/collaborations.js';
 import seoRoutes, { renderSeoIndexHtml } from './routes/seo.js';
 import { initDb, pool } from './db.js';
 
@@ -64,6 +66,8 @@ app.use('/api/articles', articlesRoutes);
 app.use('/api/companies', companiesRoutes);
 app.use('/api/ads', adsRoutes);
 app.use('/api/media', mediaRoutes);
+app.use('/api/reviews', reviewsRoutes);
+app.use('/api/collaborations', collaborationsRoutes);
 
 const frontendDist = path.resolve(__dirname, '..', '..', 'frontend', 'dist');
 const frontendIndex = path.join(frontendDist, 'index.html');

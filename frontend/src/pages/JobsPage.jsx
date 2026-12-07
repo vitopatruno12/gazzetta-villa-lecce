@@ -1,4 +1,5 @@
 import { Container } from 'react-bootstrap';
+import { openCollaboratePopup } from '../components/CollaboratePopup';
 import SeoHead from '../components/SeoHead';
 
 export default function JobsPage() {
@@ -15,23 +16,34 @@ export default function JobsPage() {
         ]}
       />
       <div className="info-page">
-        <div className="section-kicker">Redazione</div>
-        <h1 className="page-title">Lavora con noi</h1>
+        <div className="section-kicker">Redazione & Eventi</div>
+        <h1 className="page-title">Lavora e collabora con noi</h1>
         <p className="social-lead">
           La Villa Comunale di Lecce racconta notizie, eventi e la vita del parco.
         </p>
         <p>
-          Cerchiamo persone che conoscano la Villa Comunale e vogliano collaborare: notizie dal
-          territorio, appuntamenti, foto e il racconto quotidiano dei Giardini Giuseppe Garibaldi.
+          Cerchiamo persone, artisti, artigiani, associazioni e realtà del territorio che conoscano
+          la Villa Comunale e vogliano collaborare: notizie dal territorio, musica dal vivo,
+          laboratori per bambini, mercatini, foto e il racconto quotidiano dei Giardini Giuseppe
+          Garibaldi.
         </p>
         <p>
-          Le proposte si valutano in redazione per le sezioni Notizie, Eventi e Avvisi. Per
-          collaborazioni scrivi a{' '}
+          Le proposte si valutano in redazione e con lo staff degli eventi. Puoi compilare subito il
+          modulo di collaborazione qui sotto oppure scrivere a{' '}
           <a className="social-link" href="mailto:info@villacomunalelecce.it">
             info@villacomunalelecce.it
           </a>
           .
         </p>
+        <div className="mt-3">
+          <button
+            type="button"
+            className="paper-button"
+            onClick={() => openCollaboratePopup()}
+          >
+            Apri il modulo Collabora con noi →
+          </button>
+        </div>
       </div>
     </Container>
   );

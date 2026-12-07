@@ -1,5 +1,6 @@
 import { Container } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { openCollaboratePopup } from '../components/CollaboratePopup';
 import { CONTACT_EMAIL, STAFF_CONTACTS } from '../data/social';
 import SeoHead from '../components/SeoHead';
 
@@ -113,6 +114,22 @@ export default function ContactsPage() {
                   </li>
                 ))}
               </ul>
+            </section>
+
+            <section className="contacts-block mt-4" aria-labelledby="contacts-collab">
+              <h2 id="contacts-collab" className="contacts-subhead">
+                Collaborazioni ed eventi
+              </h2>
+              <p className="small text-muted mb-2">
+                Vuoi proporre uno spettacolo, un laboratorio, partecipare ai mercatini o collaborare con la Villa?
+              </p>
+              <button
+                type="button"
+                className="paper-button"
+                onClick={() => openCollaboratePopup()}
+              >
+                Collabora con noi →
+              </button>
             </section>
           </div>
 

@@ -193,9 +193,16 @@ function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
         <span className="news-item-when">
           {whenWhere || (a.published_at ? formatDay(a.published_at) : 'Villa Comunale di Lecce')}
         </span>
-        <Link to={`/articolo/${a.slug}`} className="news-item-readmore">
-          Leggi l’approfondimento →
-        </Link>
+        <div className="d-flex flex-wrap align-items-center gap-3">
+          {isEvents && (
+            <Link to={`/articolo/${a.slug}#recensioni`} className="news-item-review-link">
+              ★ Recensisci
+            </Link>
+          )}
+          <Link to={`/articolo/${a.slug}`} className="news-item-readmore">
+            Leggi l’approfondimento →
+          </Link>
+        </div>
       </div>
     </li>
   );
@@ -346,6 +353,9 @@ export default function SectionPage() {
                 <a href="#elenco-eventi" className="events-jump-link">
                   Schede eventi ↓
                 </a>
+                <Link to="/recensioni" className="events-jump-link">
+                  ★ Recensioni eventi →
+                </Link>
               </div>
             </div>
           )}

@@ -1,8 +1,10 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Badge, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { apiGet } from '../api/client';
 import AdSlot from '../components/AdSlot';
+import { openCollaboratePopup } from '../components/CollaboratePopup';
+import EventReviewsSection from '../components/EventReviewsSection';
 import FacebookVideo from '../components/FacebookVideo';
 import PageAside from '../components/PageAside';
 import SeoHead, { SITE_URL, toAbsoluteUrl } from '../components/SeoHead';
@@ -62,13 +64,19 @@ export default function ArticlePage() {
   const [article, setArticle] = useState(null);
   const [wideCover, setWideCover] = useState(false);
   const [zoomIndex, setZoomIndex] = useState(-1);
+  const [reviewSummary, setReviewSummary] = useState({ total: 0, average: 0 });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const handleSummaryLoaded = useCallback((summary) => {
+    if (summary) setReviewSummary(summary);
+  }, []);
 
   useEffect(() => {
     setLoading(true);
     setWideCover(false);
     setZoomIndex(-1);
+    setReviewSummary({ total: 0, average: 0 });
     window.scrollTo(0, 0);
     apiGet(`/api/articles/slug/${slug}`)
       .then((data) => {
@@ -90,8 +98,9 @@ export default function ArticlePage() {
 
   useEffect(() => {
     if (loading) return;
-    if (window.location.hash === '#video') {
-      const el = document.getElementById('video');
+    if (window.location.hash === '#video' || window.location.hash === '#recensioni') {
+      const targetId = window.location.hash.slice(1);
+      const el = document.getElementById(targetId);
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
@@ -185,6 +194,17 @@ export default function ArticlePage() {
               longitude: 18.1743,
             },
           },
+          ...(reviewSummary.total > 0
+            ? {
+                aggregateRating: {
+                  '@type': 'AggregateRating',
+                  ratingValue: Number(reviewSummary.average).toFixed(1),
+                  reviewCount: reviewSummary.total,
+                  bestRating: '5',
+                  worstRating: '1',
+                },
+              }
+            : {}),
         }
       : {
           '@context': 'https://schema.org',
@@ -244,6 +264,14 @@ export default function ArticlePage() {
                     year: 'numeric',
                   })}
                 </span>
+              )}
+              {article.type === 'evento' && (
+                <a href="#recensioni" className="article-review-jump">
+                  ★{' '}
+                  {reviewSummary.total > 0
+                    ? `${Number(reviewSummary.average).toFixed(1)} (${reviewSummary.total} recension${reviewSummary.total === 1 ? 'e' : 'i'})`
+                    : 'Lascia una recensione'}
+                </a>
               )}
             </div>
             <h1 className="hero-article mb-2" style={{ fontSize: 'clamp(1.7rem, 3vw, 2.4rem)', fontWeight: 700 }}>
@@ -359,6 +387,36 @@ export default function ArticlePage() {
                 <Link to={PROJECT_PATH}>La presentazione del progetto</Link>
               </p>
             )}
+
+            {article.type === 'evento' && (
+              <>
+                <EventReviewsSection
+                  fixedSlug={article.slug}
+                  fixedTitle={article.title}
+                  onSummaryLoaded={handleSummaryLoaded}
+                />
+
+                <div className="collab-inline-banner mt-4 mb-4">
+                  <div>
+                    <div className="section-kicker mb-1">Partecipa anche tu</div>
+                    <h3 className="collab-inline-title mb-1">
+                      Vuoi proporre un evento, un laboratorio o collaborare con la Villa Comunale?
+                    </h3>
+                    <p className="mb-0 text-muted small">
+                      Invia la tua idea per musica dal vivo, mercatini, attività per bambini o partnership.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="paper-button"
+                    onClick={() => openCollaboratePopup()}
+                  >
+                    Collabora con noi
+                  </button>
+                </div>
+              </>
+            )}
+
             <AdSlot code="article-below" />
             <p className="mt-4 mb-0">
               <Link className="back-link" to={back.to}>

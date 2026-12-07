@@ -15,6 +15,7 @@ import ProfilePage from './pages/ProfilePage';
 import SearchPage from './pages/SearchPage';
 import ContactsPage from './pages/ContactsPage';
 import AboutPage from './pages/AboutPage';
+import ReviewsPage from './pages/ReviewsPage';
 export default function App() {
   return (
     <Routes>
@@ -22,6 +23,7 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="articolo/:slug" element={<ArticlePage />} />
         <Route path="sezione/:type" element={<SectionPage />} />
+        <Route path="recensioni" element={<ReviewsPage />} />
         <Route path="sponsor" element={<SponsorsPage />} />
         <Route path="progetto" element={<ProjectPage />} />
         <Route path="progetto/foto" element={<ProjectPhotosPage />} />

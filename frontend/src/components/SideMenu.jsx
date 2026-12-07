@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { openCollaboratePopup } from './CollaboratePopup';
 import SocialIcon from './SocialIcon';
 import { EVENT_CATEGORIES } from '../data/eventsCalendar';
 import { BROADCASTS, SOCIALS } from '../data/social';
@@ -10,6 +11,7 @@ const SECTIONS = [
   { to: '/foto', label: 'Archivio' },
   { to: '/sezione/notizia', label: 'Notizie' },
   { to: '/sezione/evento', label: 'Appuntamenti' },
+  { to: '/recensioni', label: 'Recensioni' },
   { to: '/sezione/avviso', label: 'Avvisi' },
   { to: '/contatti', label: 'Contatti' },
 ];
@@ -235,6 +237,18 @@ export default function SideMenu({ open, onClose }) {
                 </li>
               )
             )}
+            <li>
+              <button
+                type="button"
+                className="side-menu-collab-btn"
+                onClick={() => {
+                  onClose();
+                  openCollaboratePopup();
+                }}
+              >
+                Collabora con noi
+              </button>
+            </li>
           </ul>
         </nav>
 

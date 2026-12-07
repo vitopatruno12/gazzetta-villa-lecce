@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from
 import SideMenu from './SideMenu';
 import SocialIcon from './SocialIcon';
 import UpcomingEventsBanner from './UpcomingEventsBanner';
+import CollaboratePopup, { openCollaboratePopup } from './CollaboratePopup';
 import WeatherBadge from './WeatherBadge';
 import { useClientAuth } from '../auth/ClientAuth';
 import { EVENT_CATEGORIES, FEATURED_DROPDOWN_EVENTS } from '../data/eventsCalendar';
@@ -21,6 +22,7 @@ const FOOTER_COLUMNS = [
       { to: '/foto', label: 'Archivio' },
       { to: '/sezione/notizia', label: 'Notizie' },
       { to: '/sezione/evento', label: 'Appuntamenti' },
+      { to: '/recensioni', label: 'Recensioni eventi' },
       { to: '/sezione/avviso', label: 'Avvisi' },
       { to: '/contatti', label: 'Contatti' },
       { to: '/sponsor', label: 'Partner' },
@@ -196,6 +198,13 @@ export default function Layout() {
             </div>
             <div className="top-tools">
               <SearchLens />
+              <button
+                type="button"
+                className="top-collab-btn"
+                onClick={() => openCollaboratePopup()}
+              >
+                Collabora
+              </button>
               {client ? (
                 <Link className="top-login" to="/profilo">
                   {client.first_name || 'Profilo'}
@@ -443,6 +452,9 @@ export default function Layout() {
             <Nav.Link as={NavLink} to="/sezione/avviso">
               Avvisi
             </Nav.Link>
+            <Nav.Link as={NavLink} to="/recensioni">
+              Recensioni
+            </Nav.Link>
             <Nav.Link as={NavLink} to="/contatti">
               Contatti
             </Nav.Link>
@@ -460,6 +472,8 @@ export default function Layout() {
       <main className="page-shell">
         <Outlet />
       </main>
+
+      <CollaboratePopup />
 
       <footer className="site-footer">
         <Container>
