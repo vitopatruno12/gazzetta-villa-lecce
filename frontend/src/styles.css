@@ -2592,15 +2592,24 @@ h1.section-head {
   background: transparent;
 }
 
-.article-card-next > a:has(.article-cover) {
+.article-card-next > a:has(.article-cover),
+.article-card-next .calendar-poster-frame {
+  display: block;
+  width: 100%;
   margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
   line-height: 0;
 }
 
 .article-card-next .article-cover {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  height: auto;
   max-height: none;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .article-card-next .article-card-copy {
@@ -2631,6 +2640,19 @@ h1.section-head {
   display: grid;
   gap: 0.85rem;
   margin: 0 0 1.4rem;
+}
+
+.event-gallery-single {
+  clear: both;
+  width: 100%;
+}
+
+.event-gallery-single .article-gallery-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .event-gallery-single img {

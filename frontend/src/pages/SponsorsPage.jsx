@@ -24,8 +24,8 @@ export default function SponsorsPage() {
     <Container className="py-4">
       <SeoHead
         title="Partner, Sponsor e Attività Locali – Eventi della Villa Comunale di Lecce"
-        description="Partner istituzionali, media partner e attività del territorio che sostengono gli eventi della Villa Comunale Giuseppe Garibaldi di Lecce: Casa Quarta, Cristiana Vergari Academy, Tele Norba, Radio Norba e realtà salentine."
-        keywords="partner Villa Comunale Lecce, sponsor eventi Villa Comunale Lecce, attività locali Lecce, Casa Quarta Stefania Quarta, Cristiana Vergari Academy, Tele Norba, Radio Norba"
+        description="Partner istituzionali e attività del territorio che sostengono gli eventi della Villa Comunale Giuseppe Garibaldi di Lecce: Casa Quarta, Cristiana Vergari Academy, Caffè Izzo e realtà salentine."
+        keywords="partner Villa Comunale Lecce, sponsor eventi Villa Comunale Lecce, attività locali Lecce, Casa Quarta Stefania Quarta, Cristiana Vergari Academy, Caffè Izzo"
         canonicalPath="/sponsor"
         breadcrumbs={[
           { name: 'Home', path: '/' },

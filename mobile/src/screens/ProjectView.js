@@ -126,7 +126,7 @@ export default function ProjectView({ onOpenArticle, initialSubView = 'info' }) 
               style={styles.primaryBtn}
               onPress={() => onOpenArticle('nuovo-volto-villa-comunale-lecce')}
             >
-              <Text style={styles.primaryBtnText}>Articolo e Video Tele Norba</Text>
+              <Text style={styles.primaryBtnText}>Articolo e Video di presentazione</Text>
             </Pressable>
             <Pressable style={styles.outlineBtn} onPress={() => setSubView('foto')}>
               <Text style={styles.outlineBtnText}>Foto del progetto</Text>
@@ -141,20 +141,8 @@ export default function ProjectView({ onOpenArticle, initialSubView = 'info' }) 
             </View>
           ))}
 
-          <Text style={styles.sectionHead}>In diretta e contatti</Text>
+          <Text style={styles.sectionHead}>Contatti</Text>
           <View style={styles.linksBox}>
-            <Pressable
-              style={styles.linkRow}
-              onPress={() => Linking.openURL('https://radionorba.it/').catch(() => {})}
-            >
-              <Text style={styles.linkTitle}>Radio Norba — Segui la diretta radio</Text>
-            </Pressable>
-            <Pressable
-              style={styles.linkRow}
-              onPress={() => Linking.openURL('https://telenorba.it/').catch(() => {})}
-            >
-              <Text style={styles.linkTitle}>Tele Norba — Segui la diretta TV</Text>
-            </Pressable>
             <Pressable
               style={styles.linkRow}
               onPress={() =>

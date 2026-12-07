@@ -27,7 +27,7 @@ async function ensureArticleVideo() {
       'nuovo-volto-villa-comunale-lecce',
       'Nuovo volto per la Villa Comunale di Lecce',
       'Il progetto di riqualificazione presentato a Palazzo Carafa',
-      'A Palazzo Carafa è stato presentato il progetto per la riqualificazione e la gestione della Villa Comunale: uno spazio per tutti, più sicuro e con più servizi. Il video è pubblicato da Tele Norba.',
+      'A Palazzo Carafa è stato presentato il progetto per la riqualificazione e la gestione della Villa Comunale: uno spazio per tutti, più sicuro e con più servizi.',
       'Villa Comunale, Lecce',
       FACEBOOK_VIDEO_URL,
     ]
@@ -59,8 +59,6 @@ const SPONSOR_LOGOS = [
   ['quarta-caffe', 'Quarta Stefania · Casa Quarta', '/pubblicita/quarta-stefania.png', 'https://www.quartastore.it/'],
   ['cristiana-vergari-academy', 'Cristiana Vergari Academy', '/pubblicita/cristiana-vergari-academy.png', 'https://www.cristianavergari.com/'],
   ['bein-partner', 'Bein Partner', '/pubblicita/bein-partner.svg', null],
-  ['tele-norba', 'Tele Norba', '/pubblicita/telenorba.png', 'https://telenorba.it/'],
-  ['radio-norba', 'Radio Norba', '/pubblicita/radionorba.png', 'https://radionorba.it/'],
   ['caffe-izzo', 'Caffè Izzo', '/pubblicita/caffe-izzo.png', 'https://www.caffeizzo.it/'],
 ];
 
@@ -78,7 +76,7 @@ async function ensureCompanyLogos() {
   }
   await queryImpl(
     `UPDATE companies SET logo_url = NULL
-     WHERE slug IN ('bar-del-parco', 'farmacia-centro', 'ristorante-salento', 'andromeda-prog')`
+     WHERE slug IN ('bar-del-parco', 'farmacia-centro', 'ristorante-salento', 'andromeda-prog', 'tele-norba', 'radio-norba')`
   );
 }
 
@@ -186,18 +184,6 @@ const DISPLAY_AD_CREATIVES = [
     slots: [['sidebar-home', 'Bein Partner', '/pubblicita/bein-partner.svg', '/sponsor']],
   },
   {
-    company: 'tele-norba',
-    campaign: 'Display · Tele Norba',
-    priority: 20,
-    slots: [['sidebar-home', 'Tele Norba', '/pubblicita/telenorba.png', 'https://telenorba.it/']],
-  },
-  {
-    company: 'radio-norba',
-    campaign: 'Display · Radio Norba',
-    priority: 20,
-    slots: [['sidebar-home', 'Radio Norba', '/pubblicita/radionorba.png', 'https://radionorba.it/']],
-  },
-  {
     company: 'caffe-izzo',
     campaign: 'Display · Caffè Izzo',
     priority: 18,
@@ -242,12 +228,12 @@ async function ensureDisplayAdSlots() {
        AND cr.campaign_id = ca.id
        AND ca.company_id = co.id
        AND s.code = 'sidebar-home'
-       AND co.slug IN ('bar-del-parco', 'andromeda-prog')`
+       AND co.slug IN ('bar-del-parco', 'andromeda-prog', 'tele-norba', 'radio-norba')`
   );
   await queryImpl(
     `UPDATE ad_creatives
      SET active = FALSE
-     WHERE image_url = '/pubblicita/andromeda-prog.png'`
+     WHERE image_url IN ('/pubblicita/andromeda-prog.png', '/pubblicita/telenorba.png', '/pubblicita/radionorba.png')`
   );
 
   for (const item of DISPLAY_AD_CREATIVES) {
@@ -421,8 +407,8 @@ L’intreccio delle due voci soliste e una sezione strumentale affiatata restitu
   {
     slug: 'the-dytt',
     title: 'The Dytt',
-    subtitle: 'La Jam del Caffè del Teatro · 13 novembre, ore 22.00',
-    body: `Il 13 novembre, alle ore 22.00, The Dytt sale sul palco del Caffè del Teatro per l’appuntamento con La Jam del Caffè del Teatro. Protagonisti della serata Leo Gaballo, Alessio Vergari, Giorgio Campiti, Francesco Perrone e Filippo Trinchera, cinque musicisti affiatati uniti dal gusto per l’interplay dal vivo, l’improvvisazione e il suono caldo degli strumenti.
+    subtitle: 'Sabato 26 dicembre 2026 · Musica dal vivo in Villa Comunale · Rock ’n’ Roll, Blues, Funk & Soul',
+    body: `Sabato 26 dicembre 2026, per la giornata di Santo Stefano nell’ambito di Natale in Villa, i The Dytt portano la loro energia dal vivo nella Villa Comunale di Lecce (dopo l’anteprima autunnale a La Jam del Caffè del Teatro). Protagonisti sul palco Leo Gaballo, Alessio Vergari, Giorgio Campiti, Francesco Perrone e Filippo Trinchera, cinque musicisti affiatati uniti dal gusto per l’interplay dal vivo, l’improvvisazione e il suono caldo degli strumenti.
 
 The Dytt propone un viaggio sonoro avvincente nel rock ’n’ roll, nel blues, nel funk e nel soul, rileggendo con carattere grandi classici della musica internazionale e italiana. Lo spettacolo alterna atmosfere blues avvolgenti e sonorità ricercate a ritmi funky serrati, groove trascinanti e momenti di puro rock ’n’ roll.
 
@@ -430,8 +416,8 @@ La scaletta attraversa decenni di grande musica passando dai Beatles ai Police, 
     cover: '/eventi/the-dytt/locandina.jpg',
     gallery: JSON.stringify(THE_DYTT_PHOTOS),
     videos: JSON.stringify(THE_DYTT_VIDEOS),
-    start: '2026-11-13',
-    location: 'Caffè del Teatro',
+    start: '2026-12-26',
+    location: 'Villa Comunale di Lecce',
   },
 ];
 
@@ -447,6 +433,11 @@ const YOGA_GALLERY = [
   '/eventi/yoga-cristiana-vergari/logo-yoga-bambini.jpg',
   '/eventi/yoga-cristiana-vergari/logo-academy.jpg',
 ];
+
+const VILLA_LAB_GALLERY = Array.from(
+  { length: 20 },
+  (_, i) => `/eventi/villa-lab/foto-${String(i + 1).padStart(2, '0')}.jpg`
+);
 
 const VILLA_PROGRAM_EVENTS = [
   {
@@ -541,13 +532,13 @@ Instagram: https://www.instagram.com/cristianavergari_academy?exln=MXBqdjFpdzg5O
 Il percorso espositivo nasce per celebrare il vero “fatto a mano” locale e restituire centralità al lavoro paziente delle botteghe, lontano dalla grande produzione standardizzata: lungo gli stand maestri artigiani e creativi del territorio presentano pezzi unici realizzati interamente a mano — sculture e manufatti in pietra leccese, opere in cartapesta, ceramiche e terrecotte dipinte, lavorazioni in legno, vetro e rame, cucito creativo, tessuti, pelletteria e preziosi merletti dell’antica arte del tombolo — offrendo a famiglie, cittadini e visitatori idee regalo autentiche e atmosfere natalizie da vivere passeggiando nel parco.
 
 Date in calendario in Villa Comunale:
-• 5 – 6 dicembre 2026
-• 8 dicembre 2026 (Festa dell’Immacolata Concezione)
-• 12 – 13 dicembre 2026
-• 19 – 20 dicembre 2026
-• 23 – 24 – 25 – 26 – 27 dicembre 2026 (con Il Villaggio di Babbo Natale)
-• 1 – 2 – 3 gennaio 2027 (con laboratori di creta e jam session)
-• 6 gennaio 2027 (Epifania, con attività per le famiglie)
+• 5 – 6 dicembre 2026 (sabato 5: Musica dal vivo NiteCity)
+• 8 dicembre 2026 (Immacolata, con Holistic Yoga Walking, Yoga Bambini e Flamingo and the Rocket)
+• 12 – 13 dicembre 2026 (sabato 12: Visite guidate e Metropolitan Trio; domenica 13: Passeggiate con i pony)
+• 19 – 20 dicembre 2026 (sabato 19: Visite guidate, Yoga Bambini e Le Circostanze; domenica 20: Passeggiate con i pony)
+• 23 – 24 – 25 – 26 – 27 dicembre 2026 (con Il Villaggio di Babbo Natale, Spettacolo con i falchi il 24 e The Dytt il 26)
+• 1 – 2 – 3 gennaio 2027 (1 gen Spettacolo con i falchi; 2 gen Laboratorio “La Calza Incalza” e Groovejet; 3 gen Pony e Yoga Bambini)
+• 6 gennaio 2027 (Epifania, con Laboratorio Yoga Bambini ore 17:00–18:00)
 
 Riferimenti e canali ufficiali Diciottesimomeridiano
 Sito web: https://www.diciottesimomeridiano.it/
@@ -561,15 +552,16 @@ Facebook: https://www.facebook.com/Diciottesimomeridiano/`,
   {
     slug: 'festa-immacolata-villa-comunale',
     title: 'Festa dell’Immacolata Concezione',
-    subtitle: '8 dicembre 2026 · Tradizione, mercatini, musica e famiglie',
+    subtitle: '8 dicembre 2026 · Mercatini di Natale, Holistic Yoga Walking, Yoga Bambini e Musica Live (Flamingo and the Rocket)',
     body: `Martedì 8 dicembre 2026 la Villa Comunale di Lecce inaugura il cuore tradizionale delle festività con la giornata dedicata alla Festa dell’Immacolata Concezione: un appuntamento pensato per riunire generazioni diverse nel parco storico cittadino, tra il calore delle usanze salentine, la passeggiata tra gli alberi illuminati e la riscoperta dello stare insieme.
 
-Per l’intera giornata i viali dei Giardini pubblici Giuseppe Garibaldi si animano con gli stand dei Mercatini di Natale e dell’artigianato locale, accompagnati da momenti musicali, intrattenimento diffuso e iniziative dedicate ai bambini e alle famiglie, trasformando la Villa in una piazza verde accogliente e festosa.
+Per l’intera giornata i viali dei Giardini pubblici Giuseppe Garibaldi si animano con gli stand dei Mercatini di Natale, il benessere all’aria aperta, le attività per i più piccoli e la musica dal vivo.
 
-In programma:
-• Mercatini di Natale e dell’artigianato lungo i viali della Villa
-• Momenti di musica dal vivo e intrattenimento nel parco
-• Attività ricreative e spazi dedicati a famiglie e bambini`,
+In programma martedì 8 dicembre:
+• Mercatini di Natale lungo i viali della Villa
+• Holistic Yoga Walking (ore 9:30–10:30 e 19:00–20:00)
+• Yoga Bambini (ore 17:00–18:00)
+• Musica dal vivo: Flamingo and the Rocket`,
     cover: null,
     gallery: null,
     start: '2026-12-08',
@@ -582,14 +574,14 @@ In programma:
     subtitle: '23 – 27 dicembre 2026 · Cinque giornate dedicate alla magia delle feste',
     body: `Dal 23 al 27 dicembre 2026 il cuore della Villa Comunale di Lecce si trasforma ne Il Villaggio di Babbo Natale: cinque giornate consecutive interamente dedicate allo stupore dei più piccoli, ai racconti natalizi e alla serenità delle famiglie nei giorni più attesi dell’anno.
 
-Tra luminarie, allestimenti a tema e i profumi dei mercatini natalizi, i bambini possono vivere l’emozione dell’incontro dal vivo con Babbo Natale, partecipare a laboratori creativi e manuali pensati per stimolare fantasia e condivisione, e assistere agli appuntamenti speciali nel parco, con l’incontro ravvicinato con i rapaci nella vigilia del 24 dicembre e la musica dal vivo di Santo Stefano il 26 dicembre.
+Tra luminarie, allestimenti a tema e i profumi dei mercatini natalizi, i bambini possono vivere l’emozione dell’incontro dal vivo con Babbo Natale, partecipare a laboratori creativi e manuali pensati per stimolare fantasia e condivisione, e assistere agli appuntamenti speciali nel parco, con lo Spettacolo con i falchi nella vigilia del 24 dicembre (ore 17:00–20:00) e la musica dal vivo dei The Dytt a Santo Stefano il 26 dicembre.
 
-In programma:
-• Incontro con Babbo Natale e spazi fotografici per i bambini
-• Attività ludiche, letture animate e intrattenimento per famiglie
-• Laboratori creativi e manuali di Natale
-• 24 dicembre · Rapaci in Villa: incontro ravvicinato con i rapaci
-• 26 dicembre · Musica Live e Jam Session`,
+In programma (23 – 27 dicembre):
+• 23 dicembre: Mercatini di Natale e apertura Villaggio di Babbo Natale
+• 24 dicembre: Mercatini di Natale, Villaggio di Babbo Natale e Spettacolo con i falchi (17:00–20:00)
+• 25 dicembre: Mercatini di Natale e Villaggio di Babbo Natale
+• 26 dicembre: Mercatini di Natale, Villaggio di Babbo Natale e Musica dal vivo con The Dytt
+• 27 dicembre: Mercatini di Natale, Villaggio di Babbo Natale, Passeggiate con i pony e Laboratorio Yoga Bambini`,
     cover: '/eventi/villaggio-babbo-natale/locandina.jpg',
     gallery: null,
     start: '2026-12-23',
@@ -598,23 +590,25 @@ In programma:
   },
   {
     slug: 'laboratorio-cartapesta-e-argilla',
-    title: 'Villa Lab · Piccole mani, grandi meraviglie — Laboratori Creativi per Bambini',
-    subtitle: '7, 28 e 29 dicembre 2026 · 4 e 5 gennaio 2027 · Ore 10:00–12:00 e 15:00–17:00 (dai 6 anni)',
-    body: `Villa Lab – Piccole mani, grandi meraviglie porta nella Villa Comunale di Lecce il fascino senza tempo delle botteghe artigiane salentine tradotto a misura di bambino (dai 6 anni), a cura dell’Associazione Culturale Diciottesimomeridiano: uno spazio accogliente dove giocare, creare e immaginare mettendo letteralmente le mani nella materia, tra cartapesta leccese, terracotta, argilla, creta, legno, colori e tanta fantasia.
+    title: 'Villa Lab · Piccole mani, grandi meraviglie — Laboratori del Legno, Cartapesta, Creta e La Calza Incalza',
+    subtitle: '7, 28 e 29 dicembre 2026 · 2, 4 e 5 gennaio 2027 · Ore 10:00–12:00 e 15:00–17:00',
+    body: `Villa Lab – Piccole mani, grandi meraviglie porta nella Villa Comunale di Lecce il fascino senza tempo delle botteghe artigiane salentine tradotto a misura di bambino (dai 6 anni), a cura dell’Associazione Culturale Diciottesimomeridiano: uno spazio accogliente dove giocare, creare e immaginare mettendo letteralmente le mani nella materia, tra legno, cartapesta leccese, creta, colori e tanta fantasia.
 
-Accompagnati passo dopo passo nelle attività manuali, bambini e ragazzi scoprono come da materiali semplici e naturali — acqua, carta, colla, legno e terra — possano nascere forme, decorazioni natalizie e piccoli manufatti da portare a casa come ricordo vivo dell’esperienza. Un percorso educativo e divertente che unisce manualità, espressione artistica e amore per la tradizione storica di Lecce.
+Accompagnati passo dopo passo nelle attività manuali, bambini e ragazzi scoprono come da materiali semplici e naturali possano nascere forme, decorazioni natalizie e piccoli manufatti da portare a casa come ricordo vivo dell’esperienza.
 
 Appuntamenti e orari in calendario:
-• 7 – 28 – 29 dicembre 2026 (ore 10:00 – 12:00 e 15:00 – 17:00): Laboratori Creativi per Bambini (dai 6 anni) di cartapesta, terracotta, pittura e argilla
-• 23 – 27 dicembre 2026: attività laboratoriali nel Villaggio di Babbo Natale
-• 1 – 3 gennaio 2027: Creatività e musica per il nuovo anno — laboratori di modellazione e costruzione con la creta
-• 4 – 5 gennaio 2027 (ore 10:00 – 12:00 e 15:00 – 17:00): Laboratorio di Cartapesta e Argilla aspettando l’Epifania
+• Lunedì 7 dicembre 2026 (ore 10:00–12:00 e 15:00–17:00): Laboratorio del legno
+• Lunedì 28 dicembre 2026 (ore 10:00–12:00 e 15:00–17:00): Laboratorio della cartapesta + Lupiae Comix
+• Martedì 29 dicembre 2026 (ore 10:00–12:00 e 15:00–17:00): Laboratorio della creta + Collettivo Monogatari Comics
+• Sabato 2 gennaio 2027: Laboratorio “La Calza Incalza” – Realizzazione della calza della Befana
+• Lunedì 4 gennaio 2027: Laboratorio del legno
+• Martedì 5 gennaio 2027: Laboratorio della creta
 
 Info e prenotazioni Villa Lab
 Betty: 328 617 8251`,
     cover: '/eventi/villa-lab/locandina.jpg',
     video: '/eventi/villa-lab/video-villa-lab.mp4',
-    gallery: null,
+    gallery: JSON.stringify(VILLA_LAB_GALLERY),
     start: '2026-12-07',
     end: '2027-01-05',
     location: 'Villa Comunale di Lecce · Ore 10:00–12:00 e 15:00–17:00',
@@ -653,10 +647,10 @@ Cosa prevede l’incontro in Villa:
 • Approfondimenti divulgativi sulla tutela della biodiversità e sul rispetto della fauna selvatica
 • Possibilità per bambini, famiglie e visitatori di scattare foto ricordo insieme ai rapaci
 
-Date in calendario:
-• Venerdì 11 dicembre 2026
-• Giovedì 24 dicembre 2026
-• Venerdì 1 gennaio 2027
+Date in calendario (ore 17:00–20:00):
+• Venerdì 11 dicembre 2026 (17:00–20:00)
+• Giovedì 24 dicembre 2026 (17:00–20:00)
+• Venerdì 1 gennaio 2027 (17:00–20:00)
 
 Riferimenti e foto social
 Instagram (@yuna.lucky.owl): https://www.instagram.com/yuna.lucky.owl`,
@@ -673,14 +667,19 @@ Instagram (@yuna.lucky.owl): https://www.instagram.com/yuna.lucky.owl`,
   {
     slug: 'musica-live-e-jam-session',
     title: 'Musica Live e Jam Session in Villa',
-    subtitle: '5, 8, 12, 19 e 26 dicembre 2026 · 1, 2, 3 e 9 gennaio 2027 · Groovejet, Le Circostanze, Metropolitan Trio e NiteCity',
+    subtitle: '5, 8, 12, 19 e 26 dicembre 2026 · 2 e 9 gennaio 2027 · NiteCity, Flamingo and the Rocket, Metropolitan Trio, Le Circostanze, The Dytt e Groovejet',
     body: `Per tutto il calendario delle festività gli eventi della Villa Comunale di Lecce accendono un vero palcoscenico a cielo aperto con serate musicali dal vivo, concerti e jam session dedicate all’incontro tra musicisti salentini, band affermate e giovani talenti del territorio.
 
-Il cartellone unisce le serate musicali principali — con Groovejet, Le Circostanze (Live Show), Metropolitan Trio (Christmas Edition) e NiteCity — a momenti di jam session aperta davanti alla storica cassa armonica, in cui l’energia dell’improvvisazione e della condivisione musicale accompagna la passeggiata tra i mercatini e gli spazi dei Giardini pubblici Giuseppe Garibaldi.
+Il cartellone unisce le serate musicali principali — con NiteCity, Flamingo and the Rocket, Metropolitan Trio (Christmas Edition), Le Circostanze, The Dytt e Groovejet — a momenti di condivisione musicale davanti alla storica cassa armonica, accompagnando la passeggiata tra i mercatini e gli spazi dei Giardini pubblici Giuseppe Garibaldi.
 
-Date delle serate musicali e jam session:
-• 5 · 8 · 12 · 19 · 26 dicembre 2026
-• 1 · 2 · 3 · 9 gennaio 2027`,
+Date della musica dal vivo in calendario:
+• Sabato 5 dicembre 2026: NiteCity
+• Martedì 8 dicembre 2026: Flamingo and the Rocket
+• Sabato 12 dicembre 2026: Metropolitan Trio
+• Sabato 19 dicembre 2026: Le Circostanze
+• Sabato 26 dicembre 2026: The Dytt
+• Sabato 2 gennaio 2027: Groovejet
+• Sabato 9 gennaio 2027: Musica dal vivo`,
     cover: '/eventi/jam-session-in-villa/locandina.jpg',
     video: '/video/sabati-in-villa.mp4',
     gallery: null,
@@ -781,6 +780,8 @@ async function ensureDecemberConcerts() {
              cover_url = EXCLUDED.cover_url,
              video_url = COALESCE(EXCLUDED.video_url, articles.video_url),
              gallery_urls = CASE
+               WHEN EXCLUDED.slug = 'laboratorio-cartapesta-e-argilla'
+               THEN EXCLUDED.gallery_urls
                WHEN articles.gallery_urls IS NOT NULL
                     AND articles.gallery_urls <> ''
                     AND articles.gallery_urls <> '[]'
@@ -824,17 +825,15 @@ async function ensureDecemberConcerts() {
     [
       'un-natale-in-villa',
       'Natale in Villa',
-      'Dicembre 2026 – Gennaio 2027 · Eventi della Villa Comunale Lecce: mercatini, Villaggio di Babbo Natale, laboratori, serate musicali, jam session, pony e rapaci',
-      `Gli eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) animano la città da dicembre 2026 a gennaio 2027 con il ricco programma di Natale in Villa, aperto a famiglie, bambini, giovani e visitatori.
+      'Dicembre 2026 – Gennaio 2027 · Programma ufficiale Villa Comunale di Lecce: Mercatini di Natale, Villaggio di Babbo Natale, Musica dal vivo, Laboratori, Holistic Yoga Walking, Visite guidate, Pony e Falchi',
+      `Gli eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) animano la città dal 5 dicembre 2026 al 9 gennaio 2027 con il ricco programma ufficiale di Natale in Villa: durante tutte le giornate di apertura sarà possibile vivere la Villa, fermarsi al bar, mangiare e trascorrere del tempo insieme.
 
-Dicembre 2026 si apre nei fine settimana del 5–6, 12–13 e 19–20 con i Mercatini dell’Artigianato Salentino e, ogni sabato, serate musicali dal vivo e jam session. Martedì 8 dicembre la Festa dell’Immacolata Concezione porta in Villa mercatini, musica e attività per famiglie, mentre venerdì 11 dicembre arriva l’incontro di educazione ambientale e volo con i rapaci (Yuna Lucky Owl). Dal 23 al 27 dicembre prende vita Il Villaggio di Babbo Natale con mercatini e laboratori per bambini (giovedì 24 volo e spettacolo con i rapaci, sabato 26 serata musicale live e jam session), seguito il 28 e 29 dicembre dal Laboratorio di Cartapesta e Argilla.
+Dicembre 2026: apertura sabato 5 e domenica 6 con i Mercatini di Natale e la musica dal vivo dei NiteCity (5 dic); lunedì 7 Laboratorio del legno (10:00–12:00 e 15:00–17:00); martedì 8 Mercatini, Holistic Yoga Walking, Yoga Bambini e musica dal vivo con Flamingo and the Rocket; venerdì 11 Spettacolo con i falchi (17:00–20:00); sabato 12 e sabato 19 Mercatini, Visite guidate (10:00–12:30 e 15:00–17:30) e concerti di Metropolitan Trio (12 dic) e Le Circostanze (19 dic); domeniche 13, 20 e 27 Mercatini e Passeggiate con i pony. Dal 23 al 27 dicembre prende vita Il Villaggio di Babbo Natale insieme ai Mercatini (giovedì 24 Spettacolo con i falchi 17:00–20:00, sabato 26 musica dal vivo The Dytt, domenica 27 Pony e Yoga Bambini). Seguono lunedì 28 il Laboratorio della cartapesta con Lupiae Comix, martedì 29 il Laboratorio della creta con Collettivo Monogatari Comics, mercoledì 30 la Caccia al tesoro (10:00–12:00) e gli appuntamenti di Holistic Yoga Walking del 10, 15, 17, 28, 29, 30 e 31 dicembre.
 
-Gennaio 2027 prosegue dall’1 al 3 gennaio con mercatini, laboratori di creta, incontro e volo con i rapaci (1 gennaio) e serate musicali con jam session (2 gennaio); lunedì 4 e martedì 5 con il Laboratorio di Cartapesta e Argilla; mercoledì 6 gennaio per l’Epifania con mercatini e attività per le famiglie, fino alla serata musicale conclusiva del 9 gennaio.
-
-Ogni settimana tra gli eventi della Villa Comunale di Lecce: tutti i venerdì Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini con Cristiana Vergari; tutte le domeniche le passeggiate con i pony nel parco.`,
+Gennaio 2027: venerdì 1 Mercatini di Natale e Spettacolo con i falchi (17:00–20:00); sabato 2 Mercatini, Laboratorio “La Calza Incalza” (realizzazione della calza della Befana) e musica dal vivo con i Groovejet; domenica 3 Mercatini, Passeggiate con i pony e Laboratorio Yoga Bambini (17:00–18:00); lunedì 4 Laboratorio del legno; martedì 5 Laboratorio della creta; mercoledì 6 gennaio Mercatini di Natale e Laboratorio Yoga Bambini (17:00–18:00), fino alla serata conclusiva di musica dal vivo di sabato 9 gennaio.`,
       '/eventi/natale-in-villa/locandina-natale-ufficiale.jpg',
       '/eventi/natale-in-villa/video-natale-in-villa.mp4',
-      JSON.stringify(['/eventi/natale-in-villa/calendario-natale-ufficiale.png']),
+      JSON.stringify(['/eventi/natale-in-villa/calendario-natale-ufficiale.jpg']),
       'Villa Comunale di Lecce',
       '2026-12-05',
       '2027-01-09',

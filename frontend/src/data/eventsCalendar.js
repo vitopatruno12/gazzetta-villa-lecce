@@ -74,151 +74,263 @@ export const FEATURED_DROPDOWN_EVENTS = [
 
 export const EVENT_CALENDARS = [
   {
-    id: 'settimanali',
-    period: 'Appuntamenti settimanali fissi',
-    subtitle: 'Iniziative ricorrenti nella Villa Comunale di Lecce',
-    entries: [
-      {
-        dates: 'Tutti i venerdì',
-        title: 'Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini — Cristiana Vergari',
-        detail:
-          'Percorsi settimanali all’aria aperta dedicati al benessere psicofisico, alla postura e al respiro consapevole: sessioni di Yoga e Pilates per adulti, camminata olistica dinamica con musica in cuffia e laboratori Yoga Bambini Educational riconosciuti dal MIM.',
-        category: 'yoga',
-        slug: 'cristiana-vergari-yoga-villa-comunale',
-      },
-      {
-        dates: 'Tutte le domeniche',
-        title: 'Passeggiate con i Pony',
-        detail:
-          'Un’esperienza dolce ed educativa immersa nel verde dei Giardini pubblici Giuseppe Garibaldi: passeggiate con pony domenicali a misura di bambino in totale sicurezza, accompagnate passo dopo passo da personale esperto e qualificato.',
-        category: 'famiglie',
-        slug: 'passeggiata-con-i-pony',
-      },
-    ],
-  },
-  {
     id: 'dicembre-2026',
     period: 'Dicembre 2026',
-    subtitle: 'Mercatini, concerti, tradizione e Villaggio di Babbo Natale',
+    subtitle: 'Mercatini di Natale, musica dal vivo, laboratori, Holistic Yoga Walking e Villaggio di Babbo Natale',
     entries: [
       {
-        dates: '5 – 6 dicembre',
-        title: 'Mercatini dell’Artigianato Salentino (Diciottesimomeridiano) & Musica Live',
+        dates: '5 sabato',
+        title: 'Mercatini di Natale & Musica dal vivo · NITECITY',
         detail:
-          'Inaugurazione dei mercatini natalizi curati da Diciottesimomeridiano APS tra pietra leccese, cartapesta, ceramiche e manufatti fatti a mano lungo i viali della Villa; sabato spazio alla musica dal vivo e alle jam session.',
-        category: 'mercatini',
-        extraCategories: ['musica'],
-        slug: 'mercatini-di-natale-in-villa',
-      },
-      {
-        dates: '5 dicembre · ore 19:00',
-        title: 'NiteCity Live Music + Jam Session',
-        detail:
-          'Partenza sabato 5 dicembre ore 19:00 in Villa Comunale con i NiteCity: un viaggio dal vivo tra Funk, Disco anni ’70 e ’80 e Pop tutto da cantare e ballare.',
+          'Apertura dei Mercatini di Natale lungo i viali della Villa Comunale e partenza serale con la musica dal vivo dei NiteCity (ore 19:00).',
         category: 'musica',
+        extraCategories: ['mercatini'],
         slug: 'nitecity',
       },
       {
-        dates: '7 dicembre',
-        title: 'Villa Lab · Piccole mani, grandi meraviglie — Laboratori Creativi per Bambini',
+        dates: '6 domenica',
+        title: 'Mercatini di Natale',
         detail:
-          'Prima giornata dei laboratori creativi per bambini (dai 6 anni) a cura di Diciottesimomeridiano nella Villa Comunale: turni 10:00–12:00 e 15:00–17:00 (info e prenotazioni: Betty 328 617 8251).',
+          'Domenica tra le casette e gli stand dei Mercatini dell’Artigianato Salentino nei Giardini pubblici Giuseppe Garibaldi.',
+        category: 'mercatini',
+        extraCategories: ['famiglie'],
+        slug: 'mercatini-di-natale-in-villa',
+      },
+      {
+        dates: '7 lunedì',
+        title: 'Laboratorio del legno (10:00–12:00 e 15:00–17:00)',
+        detail:
+          'Villa Lab – Piccole mani, grandi meraviglie: laboratorio creativo e manuale del legno per bambini nei due turni 10:00–12:00 e 15:00–17:00 (info: Betty 328 617 8251).',
         category: 'laboratori',
         extraCategories: ['famiglie'],
         slug: 'laboratorio-cartapesta-e-argilla',
       },
       {
-        dates: '8 dicembre',
-        title: 'Festa dell’Immacolata Concezione',
+        dates: '8 martedì',
+        title: 'Mercatini di Natale · Holistic Yoga Walking · Yoga Bambini · Musica dal vivo FLAMINGO AND THE ROCKET',
         detail:
-          'Giornata speciale dedicata alla tradizione salentina e alle famiglie nel cuore del parco: stand dei Mercatini di Natale, momenti musicali diffusi, animazione e attività ricreative pensate per grandi e piccoli.',
+          'Festa dell’Immacolata in Villa: Mercatini di Natale per tutta la giornata, Holistic Yoga Walking (9:30–10:30 e 19:00–20:00), Yoga Bambini (17:00–18:00) e musica dal vivo con Flamingo and the Rocket.',
         category: 'famiglie',
-        extraCategories: ['mercatini', 'musica'],
+        extraCategories: ['mercatini', 'yoga', 'musica'],
         slug: 'festa-immacolata-villa-comunale',
       },
       {
-        dates: '11 dicembre',
-        title: 'Educazione Ambientale, Volo e Spettacolo con i Rapaci · Yuna Lucky Owl',
+        dates: '10 giovedì',
+        title: 'Holistic Yoga Walking (9:30–10:30)',
         detail:
-          'Incontro ravvicinato di educazione ambientale, falconeria UNESCO e conoscenza del volo con rapaci insieme a Federico Quarta e al progetto Yuna Lucky Owl: osservazioni guidate, didattica sull’ecosistema e foto con Aquila delle steppe, Gufo bengalese e Falco pellegrino.',
+          'Camminata olistica all’aria aperta con musica in cuffia guidata da Cristiana Vergari (prenotazione cuffia: 348 8577848).',
+        category: 'yoga',
+        slug: 'cristiana-vergari-yoga-villa-comunale',
+      },
+      {
+        dates: '11 venerdì',
+        title: 'Spettacolo con i falchi (17:00–20:00)',
+        detail:
+          'Educazione ambientale, falconeria UNESCO e incontro ravvicinato con i rapaci insieme a Federico Quarta e Yuna Lucky Owl dalle ore 17:00 alle 20:00.',
         category: 'famiglie',
         slug: 'spettacolo-con-i-falchi',
       },
       {
-        dates: '12 – 13 dicembre',
-        title: 'Mercatini di Natale & Musica Live (sabato 12: Metropolitan Trio)',
+        dates: '12 sabato',
+        title: 'Mercatini di Natale · Visite guidate (10:00–12:30 e 15:00–17:30) · Musica dal vivo METROPOLITAN TRIO',
         detail:
-          'Secondo fine settimana tra le botteghe dell’artigianato salentino e idee regalo fatte a mano; sabato sera concerto Christmas Edition del Metropolitan Trio (Giusy Colì, Paco Carrieri e Alessio Borgia) tra jazz, soul e classici natalizi.',
-        category: 'mercatini',
-        extraCategories: ['musica'],
+          'Mercatini di Natale, visite guidate alla scoperta della Villa Comunale (10:00–12:30 e 15:00–17:30) e concerto serale Christmas Edition del Metropolitan Trio.',
+        category: 'musica',
+        extraCategories: ['mercatini', 'famiglie'],
         slug: 'metropolitan-trio-christmas',
       },
       {
-        dates: '19 – 20 dicembre',
-        title: 'Mercatini di Natale & Musica Live (sabato 19: Le Circostanze)',
+        dates: '13 domenica',
+        title: 'Mercatini di Natale & Passeggiate con i pony',
         detail:
-          'Ultimo weekend prima di Natale tra gli stand artigianali illuminati nel parco e, nella serata di sabato, il concerto dal vivo de Le Circostanze dedicato alla grande canzone d’autore e al pop-rock italiano dagli anni ’70 a oggi.',
-        category: 'mercatini',
-        extraCategories: ['musica'],
+          'Domenica per le famiglie tra gli stand dei Mercatini di Natale e le passeggiate con i pony nel verde del parco.',
+        category: 'famiglie',
+        extraCategories: ['mercatini'],
+        slug: 'passeggiata-con-i-pony',
+      },
+      {
+        dates: '15 martedì',
+        title: 'Holistic Yoga Walking (9:30–10:30 e 19:00–20:00) & Yoga Bambini (17:00–18:00)',
+        detail:
+          'Doppio turno di Holistic Yoga Walking (mattina 9:30–10:30, sera 19:00–20:00) e lezione pomeridiana di Yoga Bambini (17:00–18:00) con Cristiana Vergari.',
+        category: 'yoga',
+        extraCategories: ['famiglie'],
+        slug: 'cristiana-vergari-yoga-villa-comunale',
+      },
+      {
+        dates: '17 giovedì',
+        title: 'Holistic Yoga Walking (9:30–10:30)',
+        detail:
+          'Appuntamento mattutino con la camminata olistica, il movimento e la respirazione consapevole nella Villa Comunale.',
+        category: 'yoga',
+        slug: 'cristiana-vergari-yoga-villa-comunale',
+      },
+      {
+        dates: '19 sabato',
+        title: 'Mercatini di Natale · Visite guidate · Laboratorio Yoga Bambini · Musica dal vivo LE CIRCOSTANZE',
+        detail:
+          'Mercatini di Natale, visite guidate (10:00–12:30 e 15:00–17:30), Laboratorio Yoga Bambini e concerto dal vivo de Le Circostanze.',
+        category: 'musica',
+        extraCategories: ['mercatini', 'yoga', 'famiglie'],
         slug: 'le-circostanze',
       },
       {
-        dates: '20 dicembre',
-        title: 'RUNCORE Give More · Christmas Run',
+        dates: '20 domenica',
+        title: 'Mercatini di Natale & Passeggiate con i pony (mattina: RUNCORE Christmas Run)',
         detail:
-          'Corsa natalizia di 5 km nella Villa Comunale: non competitiva, gratuita, iscrizione obbligatoria (max 100 posti). Ritrovo ore 8:00, partenza ore 9:00. Raccolta solidale di indumenti per le famiglie del territorio.',
+          'Ore 8:00 ritrovo per la corsa natalizia solidale RUNCORE Christmas Run (5 km gratuita); per tutta la giornata Mercatini di Natale e passeggiate con i pony.',
         category: 'famiglie',
+        extraCategories: ['mercatini'],
         slug: 'runcore-christmas-run',
       },
       {
-        dates: '23 – 27 dicembre',
-        title: 'Il Villaggio di Babbo Natale & Mercatini di Natale',
+        dates: '23 mercoledì',
+        title: 'Mercatini di Natale & Villaggio di Babbo Natale',
         detail:
-          'Cinque giornate consecutive nel pieno della magia natalizia: incontro dal vivo con Babbo Natale, laboratori creativi per bambini, mercatini, l’appuntamento della vigilia con i rapaci (24 dicembre) e la musica live di Santo Stefano (26 dicembre).',
+          'Apertura de Il Villaggio di Babbo Natale (23–27 dicembre) insieme ai Mercatini di Natale: incontro con Babbo Natale, spazi fotografici, letture animate e laboratori per bambini.',
         category: 'villaggio',
-        extraCategories: ['famiglie', 'mercatini', 'laboratori', 'musica'],
+        extraCategories: ['mercatini', 'famiglie', 'laboratori'],
         slug: 'villaggio-di-babbo-natale',
       },
       {
-        dates: '28 – 29 dicembre',
-        title: 'Villa Lab · Laboratorio Cartapesta, Terracotta e Argilla',
+        dates: '24 giovedì',
+        title: 'Mercatini di Natale · Villaggio di Babbo Natale · Spettacolo con i falchi (17:00–20:00)',
         detail:
-          'Piccole mani, grandi meraviglie: due giornate di laboratori pratici dedicati ai bambini per scoprire e modellare cartapesta leccese, terracotta e argilla tra gioco, manualità e fantasia.',
+          'Vigilia di Natale in Villa con i Mercatini, Il Villaggio di Babbo Natale e lo Spettacolo con i falchi dalle ore 17:00 alle 20:00.',
+        category: 'villaggio',
+        extraCategories: ['famiglie', 'mercatini'],
+        slug: 'villaggio-di-babbo-natale',
+      },
+      {
+        dates: '25 venerdì',
+        title: 'Mercatini di Natale & Villaggio di Babbo Natale',
+        detail:
+          'Giorno di Natale nei Giardini Giuseppe Garibaldi tra luminarie, Mercatini di Natale e la magia del Villaggio di Babbo Natale.',
+        category: 'villaggio',
+        extraCategories: ['mercatini', 'famiglie'],
+        slug: 'villaggio-di-babbo-natale',
+      },
+      {
+        dates: '26 sabato',
+        title: 'Mercatini di Natale · Villaggio di Babbo Natale · Musica dal vivo THE DYTT',
+        detail:
+          'Santo Stefano in Villa con i Mercatini di Natale, Il Villaggio di Babbo Natale e il concerto di musica dal vivo dei The Dytt.',
+        category: 'musica',
+        extraCategories: ['villaggio', 'mercatini', 'famiglie'],
+        slug: 'the-dytt',
+      },
+      {
+        dates: '27 domenica',
+        title: 'Mercatini di Natale · Villaggio di Babbo Natale · Passeggiate con i pony · Laboratorio Yoga Bambini',
+        detail:
+          'Giornata conclusiva del Villaggio di Babbo Natale con Mercatini di Natale, passeggiate domenicali con i pony e Laboratorio Yoga Bambini.',
+        category: 'villaggio',
+        extraCategories: ['famiglie', 'mercatini', 'yoga', 'laboratori'],
+        slug: 'villaggio-di-babbo-natale',
+      },
+      {
+        dates: '28 lunedì',
+        title: 'Holistic Yoga Walking (9:30–10:30) · Laboratorio della cartapesta (10:00–12:00 e 15:00–17:00) · LUPIAE COMIX',
+        detail:
+          'Mattinata con Holistic Yoga Walking (9:30–10:30), doppio turno del Laboratorio della cartapesta (10:00–12:00 e 15:00–17:00) e presenza speciale di Lupiae Comix.',
         category: 'laboratori',
+        extraCategories: ['yoga', 'famiglie'],
         slug: 'laboratorio-cartapesta-e-argilla',
+      },
+      {
+        dates: '29 martedì',
+        title: 'Laboratorio della creta (10:00–12:00 e 15:00–17:00) · Holistic Yoga Walking (10:00–11:00 e 19:00–20:00) · COLLETTIVO MONOGATARI COMICS',
+        detail:
+          'Doppio turno del Laboratorio della creta (10:00–12:00 e 15:00–17:00), Holistic Yoga Walking (10:00–11:00 e 19:00–20:00) e incontro con il Collettivo Monogatari Comics.',
+        category: 'laboratori',
+        extraCategories: ['yoga', 'famiglie'],
+        slug: 'laboratorio-cartapesta-e-argilla',
+      },
+      {
+        dates: '30 mercoledì',
+        title: 'Holistic Yoga Walking (9:30–10:30) & Caccia al tesoro (10:00–12:00)',
+        detail:
+          'Mattinata all’aria aperta con Holistic Yoga Walking (9:30–10:30) seguita dalla Caccia al tesoro per bambini e famiglie (10:00–12:00).',
+        category: 'famiglie',
+        extraCategories: ['yoga', 'laboratori'],
+        slug: 'un-natale-in-villa',
+      },
+      {
+        dates: '31 giovedì',
+        title: 'Holistic Yoga Walking (9:30–18:30)',
+        detail:
+          'Giornata speciale di San Silvestro con Holistic Yoga Walking nella Villa Comunale di Lecce (9:30–18:30).',
+        category: 'yoga',
+        slug: 'cristiana-vergari-yoga-villa-comunale',
       },
     ],
   },
   {
     id: 'gennaio-2027',
     period: 'Gennaio 2027',
-    subtitle: 'Creatività, laboratori di creta, musica ed Epifania',
+    subtitle: 'Capodanno, laboratori creativi, Epifania e musica dal vivo',
     entries: [
       {
-        dates: '1 – 3 gennaio',
-        title: 'Creatività e musica per il nuovo anno',
+        dates: '1 venerdì',
+        title: 'Mercatini di Natale & Spettacolo con i falchi (17:00–20:00)',
         detail:
-          'Il 2027 si apre in Villa con tre giornate di Mercatini di Natale, laboratori di modellazione e costruzione con la creta, l’incontro didattico con i rapaci di Capodanno (1 gennaio) e la musica dal vivo con jam session (2 gennaio).',
+          'Primo giorno dell’anno in Villa con i Mercatini di Natale e lo Spettacolo con i falchi dalle ore 17:00 alle 20:00.',
+        category: 'famiglie',
+        extraCategories: ['mercatini'],
+        slug: 'spettacolo-con-i-falchi',
+      },
+      {
+        dates: '2 sabato',
+        title: 'Mercatini di Natale · Laboratorio “La Calza Incalza” · Musica dal vivo GROOVEJET',
+        detail:
+          'Mercatini di Natale, Laboratorio creativo “La Calza Incalza” (realizzazione della calza della Befana) e concerto di musica dal vivo dei Groovejet.',
         category: 'laboratori',
         extraCategories: ['mercatini', 'musica', 'famiglie'],
-        slug: 'laboratorio-cartapesta-e-argilla',
+        slug: 'musica-live-e-jam-session',
       },
       {
-        dates: '4 – 5 gennaio',
-        title: 'Villa Lab · Laboratorio Cartapesta e Argilla',
+        dates: '3 domenica',
+        title: 'Mercatini di Natale · Passeggiate con i pony · Laboratorio Yoga Bambini (17:00–18:00)',
         detail:
-          'Nuovo appuntamento con i laboratori artigianali di Villa Lab aspettando l’Epifania: attività manuali guidate di cartapesta e argilla per stimolare creatività ed espressione artistica in bambini e ragazzi.',
+          'Domenica in Villa con i Mercatini di Natale, le passeggiate con i pony e il Laboratorio Yoga Bambini dalle ore 17:00 alle 18:00.',
+        category: 'famiglie',
+        extraCategories: ['mercatini', 'yoga', 'laboratori'],
+        slug: 'passeggiata-con-i-pony',
+      },
+      {
+        dates: '4 lunedì',
+        title: 'Laboratorio del legno',
+        detail:
+          'Villa Lab: attività manuali e creative del legno dedicate a bambini e ragazzi nella Villa Comunale di Lecce.',
         category: 'laboratori',
+        extraCategories: ['famiglie'],
         slug: 'laboratorio-cartapesta-e-argilla',
       },
       {
-        dates: '6 gennaio',
-        title: 'Epifania in Villa',
+        dates: '5 martedì',
+        title: 'Laboratorio della creta',
         detail:
-          'Gran finale delle festività natalizie nei Giardini pubblici Giuseppe Garibaldi con l’apertura dei Mercatini dell’Artigianato Salentino, animazione e iniziative dedicate a tutte le famiglie.',
-        category: 'mercatini',
+          'Villa Lab: laboratorio manuale di modellazione della creta aspettando la Festa dell’Epifania.',
+        category: 'laboratori',
         extraCategories: ['famiglie'],
+        slug: 'laboratorio-cartapesta-e-argilla',
+      },
+      {
+        dates: '6 mercoledì',
+        title: 'Mercatini di Natale & Laboratorio Yoga Bambini (17:00–18:00)',
+        detail:
+          'Festa dell’Epifania in Villa Comunale con i Mercatini di Natale e il Laboratorio Yoga Bambini dalle ore 17:00 alle 18:00.',
+        category: 'mercatini',
+        extraCategories: ['yoga', 'famiglie', 'laboratori'],
         slug: 'mercatini-di-natale-in-villa',
+      },
+      {
+        dates: '9 sabato',
+        title: 'Musica dal vivo',
+        detail:
+          'Serata conclusiva di musica dal vivo del programma invernale di Natale in Villa nei Giardini pubblici Giuseppe Garibaldi.',
+        category: 'musica',
+        slug: 'musica-live-e-jam-session',
       },
     ],
   },

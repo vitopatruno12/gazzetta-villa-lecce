@@ -206,19 +206,7 @@ export default function MobileSideMenu({
               </Pressable>
             )}
 
-            <Text style={[styles.kicker, { marginTop: 16 }]}>In Diretta & Contatti</Text>
-            <Pressable
-              style={styles.menuItem}
-              onPress={() => Linking.openURL('https://radionorba.it/').catch(() => {})}
-            >
-              <Text style={styles.menuItemText}>Radio Norba</Text>
-            </Pressable>
-            <Pressable
-              style={styles.menuItem}
-              onPress={() => Linking.openURL('https://telenorba.it/').catch(() => {})}
-            >
-              <Text style={styles.menuItemText}>Tele Norba</Text>
-            </Pressable>
+            <Text style={[styles.kicker, { marginTop: 16 }]}>Contatti</Text>
             <Pressable
               style={styles.menuItem}
               onPress={() =>

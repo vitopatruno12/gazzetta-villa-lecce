@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Badge, Col, Container, Row, Spinner } from 'react-bootstrap';
+import { Badge, Col, Container, Modal, Row, Spinner } from 'react-bootstrap';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { apiGet } from '../api/client';
 import FacebookVideo from '../components/FacebookVideo';
@@ -208,6 +208,7 @@ export default function SectionPage() {
   const [loading, setLoading] = useState(true);
 
   const isEvents = type === 'evento';
+  const [showCalendarPoster, setShowCalendarPoster] = useState(false);
   const rawCategory = searchParams.get('categoria') || 'tutti';
   const selectedCategory = EVENT_CATEGORIES.some((c) => c.id === rawCategory)
     ? rawCategory
@@ -339,11 +340,9 @@ export default function SectionPage() {
                     Mostra tutte
                   </button>
                 )}
-                {selectedCategory !== 'yoga' && (
-                  <a href="#calendario" className="events-jump-link">
-                    Vai ai calendari ↓
-                  </a>
-                )}
+                <a href="#calendario" className="events-jump-link">
+                  Vai ai calendari ↓
+                </a>
                 <a href="#elenco-eventi" className="events-jump-link">
                   Schede eventi ↓
                 </a>
@@ -351,14 +350,23 @@ export default function SectionPage() {
             </div>
           )}
 
-          {isEvents && visibleCalendars.length > 0 && selectedCategory !== 'yoga' && (
+          {isEvents && visibleCalendars.length > 0 && (
             <section id="calendario" className="events-calendar-section" aria-label="Calendari degli eventi">
-              <div className="events-calendar-intro">
-                <div className="section-kicker mb-1">Il calendario ufficiale · Villa Comunale di Lecce</div>
-                <h2 className="events-calendar-heading">
-                  Gli appuntamenti in programma
-                  {selectedCategory !== 'tutti' ? ` · ${categoryLabelOf(selectedCategory)}` : ' (Dicembre 2026 – Gennaio 2027)'}
-                </h2>
+              <div className="events-calendar-intro d-flex flex-wrap align-items-end justify-content-between gap-2">
+                <div>
+                  <div className="section-kicker mb-1">Il calendario ufficiale · Natale in Villa</div>
+                  <h2 className="events-calendar-heading mb-0">
+                    Gli appuntamenti in programma
+                    {selectedCategory !== 'tutti' ? ` · ${categoryLabelOf(selectedCategory)}` : ' (Dicembre 2026 – Gennaio 2027)'}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  className="events-jump-link"
+                  onClick={() => setShowCalendarPoster(true)}
+                >
+                  Locandina calendario ufficiale ↗
+                </button>
               </div>
 
               <div className="events-calendar-blocks">
@@ -397,6 +405,10 @@ export default function SectionPage() {
                   </div>
                 ))}
               </div>
+              <p className="small text-muted fst-italic mt-2 mb-0">
+                Durante le giornate di apertura sarà possibile vivere la Villa, fermarsi al bar, mangiare e trascorrere
+                del tempo insieme. Il programma potrà subire variazioni.
+              </p>
             </section>
           )}
 
@@ -430,6 +442,26 @@ export default function SectionPage() {
           <PageAside activeTo={`/sezione/${type}`} skipType={type} />
         </Col>
       </Row>
+      <Modal
+        show={showCalendarPoster}
+        onHide={() => setShowCalendarPoster(false)}
+        centered
+        size="lg"
+      >
+        <Modal.Header closeButton>
+          <Modal.Title className="fs-6 fw-bold">
+            Natale in Villa · Calendario Ufficiale (Dicembre 2026 – Gennaio 2027)
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="p-2 text-center bg-dark">
+          <img
+            src="/eventi/natale-in-villa/calendario-natale-ufficiale.jpg"
+            alt="Calendario ufficiale Natale in Villa – Villa Comunale di Lecce (Dicembre 2026 – Gennaio 2027)"
+            className="img-fluid rounded"
+            style={{ maxHeight: '84vh', width: 'auto' }}
+          />
+        </Modal.Body>
+      </Modal>
     </Container>
   );
 }

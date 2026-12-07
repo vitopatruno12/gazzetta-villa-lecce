@@ -87,6 +87,21 @@ const CUSTOM_ALBUM_EVENTS = {
     emptyVideoTitle: 'Video del Villaggio in arrivo',
     emptyVideoText: 'I video de Il Villaggio di Babbo Natale verranno caricati qui.',
   },
+  'laboratorio-cartapesta-e-argilla': {
+    thumbSrc: '/eventi/villa-lab/locandina.jpg',
+    isLogoFit: false,
+    kickerKind: 'Laboratori Creativi · Villa Lab',
+    posterKicker: 'Locandina ufficiale',
+    fotoTabLabel: 'Foto laboratori',
+    videoTabLabel: 'Video',
+    hintText:
+      'Seleziona qui sotto Foto laboratori oppure Video per sfogliare tutti gli scatti dei laboratori creativi per bambini (legno, cartapesta, creta e La Calza Incalza) in Villa Comunale.',
+    linkLabel: 'Vai alla scheda dei Laboratori Creativi (Villa Lab) →',
+    emptyFotoTitle: 'Foto dei laboratori in arrivo',
+    emptyFotoText: 'Le foto dei laboratori creativi di Villa Lab verranno caricate qui.',
+    emptyVideoTitle: 'Video dei laboratori in arrivo',
+    emptyVideoText: 'I video di Villa Lab verranno caricati qui.',
+  },
 };
 
 const EVENT_PRIORITY = [
@@ -220,7 +235,7 @@ export default function MediaGalleryPage() {
             ? 'Video Promo · Natale in Villa'
             : art.type === 'evento'
               ? 'Video Evento · La Villa'
-              : 'Servizio Video · Tele Norba',
+              : 'Servizio Video · La Villa',
           categories: cats,
         });
       });

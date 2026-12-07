@@ -24,7 +24,7 @@ export default function AdvertisePage() {
         <p>
           I banner con il logo compaiono in homepage. Nella pagina Partner restano le schede delle
           società sponsor: Gazza Ladra, Le Mani in Pasta, Le Mucche Volanti, Quarta Stefania – Casa
-          Quarta, Cristiana Vergari Academy, Bein Partner, Tele Norba e Radio Norba.
+          Quarta, Cristiana Vergari Academy, Bein Partner e Caffè Izzo.
         </p>
         <p>
           Per info e richieste scrivi a{' '}

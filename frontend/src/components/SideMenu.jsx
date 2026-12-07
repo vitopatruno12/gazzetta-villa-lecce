@@ -238,22 +238,24 @@ export default function SideMenu({ open, onClose }) {
           </ul>
         </nav>
 
-        <div className="side-menu-broadcasts">
-          <p className="side-menu-kicker">In diretta</p>
-          <div className="side-menu-broadcast-list">
-            {BROADCASTS.map((item) => (
-              <a
-                key={item.id}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={onClose}
-              >
-                {item.name}
-              </a>
-            ))}
+        {BROADCASTS.length > 0 && (
+          <div className="side-menu-broadcasts">
+            <p className="side-menu-kicker">In diretta</p>
+            <div className="side-menu-broadcast-list">
+              {BROADCASTS.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={onClose}
+                >
+                  {item.name}
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="side-menu-social">
           <p className="side-menu-kicker">Social</p>

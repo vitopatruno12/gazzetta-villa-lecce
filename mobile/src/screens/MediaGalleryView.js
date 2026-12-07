@@ -55,7 +55,7 @@ export default function MediaGalleryView({
         subtitle: art.subtitle || 'Servizio video dalla Villa Comunale di Lecce',
         videoUrl: resolveMediaUrl(art.video_url),
         slug: art.slug,
-        kicker: art.type === 'evento' ? 'Video Evento' : 'Servizio Video · Tele Norba',
+        kicker: art.type === 'evento' ? 'Video Evento' : 'Servizio Video · La Villa',
         categories: cats,
       });
     }

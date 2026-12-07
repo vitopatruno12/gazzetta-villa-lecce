@@ -32,26 +32,7 @@ export const STAFF_CONTACTS = [
   },
 ];
 
-export const BROADCASTS = [
-  {
-    id: 'radio-norba',
-    name: 'Radio Norba',
-    kicker: 'Radio',
-    mark: 'Norba',
-    caption: 'Segui la diretta radio',
-    href: 'https://radionorba.it/',
-    logo: '/partner/radionorba.png',
-  },
-  {
-    id: 'tele-norba',
-    name: 'Tele Norba',
-    kicker: 'Tele',
-    mark: 'Norba',
-    caption: 'Segui la diretta TV',
-    href: 'https://telenorba.it/',
-    logo: '/partner/telenorba.png',
-  },
-];
+export const BROADCASTS = [];
 
 export const SOCIALS = [
   {

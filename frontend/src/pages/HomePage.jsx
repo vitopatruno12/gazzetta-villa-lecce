@@ -557,10 +557,10 @@ export default function HomePage() {
                 </h2>
                 {isEventSection && (
                   <article className="article-card article-card-next">
-                    <Link to={`/articolo/${NATALE_SLUG}`}>
+                    <Link to={`/articolo/${NATALE_SLUG}`} className="calendar-poster-frame">
                       <img
                         className="article-cover"
-                        src="/eventi/natale-in-villa/calendario-natale-ufficiale.png"
+                        src="/eventi/natale-in-villa/calendario-natale-ufficiale.jpg"
                         alt="Calendario ufficiale Natale in Villa Dicembre 2026 – Gennaio 2027 – Eventi della Villa Comunale di Lecce"
                       />
                     </Link>

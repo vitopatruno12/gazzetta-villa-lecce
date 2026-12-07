@@ -463,28 +463,32 @@ export default function Layout() {
 
       <footer className="site-footer">
         <Container>
-          <p className="footer-kicker">In diretta</p>
-          <div className="footer-media">
-            {BROADCASTS.map((item) => (
-              <a
-                key={item.id}
-                className={`footer-media-item footer-media-${item.id}`}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {item.logo ? (
-                  <img className="media-logo" src={item.logo} alt={item.name} />
-                ) : (
-                  <span className="media-mark">
-                    <span className="media-mark-kicker">{item.kicker}</span>
-                    <span className="media-mark-name">{item.mark}</span>
-                  </span>
-                )}
-                <span className="footer-media-caption">{item.caption}</span>
-              </a>
-            ))}
-          </div>
+          {BROADCASTS.length > 0 && (
+            <>
+              <p className="footer-kicker">In diretta</p>
+              <div className="footer-media">
+                {BROADCASTS.map((item) => (
+                  <a
+                    key={item.id}
+                    className={`footer-media-item footer-media-${item.id}`}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {item.logo ? (
+                      <img className="media-logo" src={item.logo} alt={item.name} />
+                    ) : (
+                      <span className="media-mark">
+                        <span className="media-mark-kicker">{item.kicker}</span>
+                        <span className="media-mark-name">{item.mark}</span>
+                      </span>
+                    )}
+                    <span className="footer-media-caption">{item.caption}</span>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
 
           <div className="footer-brand-row">
             <p className="footer-brand">LA VILLA COMUNALE</p>

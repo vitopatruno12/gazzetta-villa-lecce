@@ -19,13 +19,12 @@ const MENU = [
 
 const QUICK_CALENDAR = [
   { when: '23 – 27 dicembre', label: 'Il Villaggio di Babbo Natale', to: '/articolo/villaggio-di-babbo-natale' },
-  { when: 'Tutti i venerdì', label: 'Yoga, Pilates & Yoga Bambini', to: '/articolo/cristiana-vergari-yoga-villa-comunale' },
-  { when: 'Tutte le domeniche', label: 'Passeggiata con i Pony', to: '/articolo/passeggiata-con-i-pony' },
-  { when: 'Dal 5 dicembre', label: 'Mercatini dell’Artigianato Salentino', to: '/articolo/mercatini-di-natale-in-villa' },
-  { when: '5, 8, 12, 19, 26 dic · gen', label: 'Musica Live e Jam Session in Villa', to: '/articolo/musica-live-e-jam-session' },
-  { when: '11 e 24 dic · 1 gen', label: 'Rapaci in Villa · Yuna Lucky Owl', to: '/articolo/spettacolo-con-i-falchi' },
-  { when: '20 dicembre', label: 'RUNCORE Give More · Christmas Run', to: '/articolo/runcore-christmas-run' },
-  { when: 'Dicembre – Gennaio', label: 'Villa Lab · Cartapesta e Terracotta', to: '/articolo/laboratorio-cartapesta-e-argilla' },
+  { when: '8, 10, 15, 17, 28–31 dic', label: 'Holistic Yoga Walking & Yoga Bambini', to: '/articolo/cristiana-vergari-yoga-villa-comunale' },
+  { when: '13, 20, 27 dic · 3 gen', label: 'Passeggiate con i Pony', to: '/articolo/passeggiata-con-i-pony' },
+  { when: 'Dal 5 dic al 6 gen', label: 'Mercatini di Natale in Villa', to: '/articolo/mercatini-di-natale-in-villa' },
+  { when: '5, 8, 12, 19, 26 dic · 2, 9 gen', label: 'Musica dal vivo in Villa', to: '/articolo/musica-live-e-jam-session' },
+  { when: '11 e 24 dic · 1 gen (17–20)', label: 'Spettacolo con i falchi', to: '/articolo/spettacolo-con-i-falchi' },
+  { when: '7, 28, 29 dic · 2, 4, 5 gen', label: 'Laboratori legno, cartapesta e creta', to: '/articolo/laboratorio-cartapesta-e-argilla' },
 ];
 
 const PROJECT_SLIDE_GROUPS = [
@@ -724,18 +723,8 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
       ))}
 
       <section className="sidebar-block aside-contacts-final mb-0">
-        <h2 className="section-head">In diretta & Contatti</h2>
+        <h2 className="section-head">Contatti</h2>
         <ul className="list-unstyled mb-0 aside-live">
-          <li>
-            <a href="https://radionorba.it/" target="_blank" rel="noopener noreferrer">
-              Radio Norba · Diretta radio
-            </a>
-          </li>
-          <li>
-            <a href="https://telenorba.it/" target="_blank" rel="noopener noreferrer">
-              Tele Norba · Diretta TV
-            </a>
-          </li>
           <li>
             <a
               href="https://www.instagram.com/villacomunalelecce/"

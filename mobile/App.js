@@ -544,7 +544,7 @@ function VillaAppContent() {
                     style={styles.videoStripBtn}
                     onPress={() => Linking.openURL(newsHero.video_url).catch(() => {})}
                   >
-                    <Text style={styles.videoStripText}>▶ Guarda il servizio video Tele Norba</Text>
+                    <Text style={styles.videoStripText}>▶ Guarda il servizio video</Text>
                   </Pressable>
                 ) : null}
               </Pressable>
