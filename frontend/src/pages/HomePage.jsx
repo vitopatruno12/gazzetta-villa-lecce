@@ -79,7 +79,7 @@ function shortBodyExcerpt(body, maxChars = 150) {
   return `${clean.slice(0, maxChars).replace(/\s+\S*$/, '')}…`;
 }
 
-function packBalancedColumns(pool, targetHeight, colWidth, heightCache, ratioCache) {
+function packBalancedColumns(pool, _targetHeight, colWidth, heightCache, ratioCache) {
   const estimate = (art) => {
     const cached = heightCache.get(art.id);
     if (cached) return cached;
@@ -97,30 +97,19 @@ function packBalancedColumns(pool, targetHeight, colWidth, heightCache, ratioCac
 
   for (const art of pool) {
     const h = estimate(art);
-    const tryFirstLeft = hLeft <= hRight;
-    const order = tryFirstLeft ? ['L', 'R'] : ['R', 'L'];
-
-    let placed = false;
-    for (const side of order) {
-      const curH = side === 'L' ? hLeft : hRight;
-      const list = side === 'L' ? left : right;
-      const nextH = curH + (list.length > 0 ? CARD_GAP : 0) + h;
-
-      if (list.length === 0 || nextH <= targetHeight + 65) {
-        list.push(art);
-        if (side === 'L') hLeft = nextH;
-        else hRight = nextH;
-        placed = true;
-        break;
-      }
-    }
-    if (!placed && hLeft >= targetHeight - 90 && hRight >= targetHeight - 90) {
-      break;
+    if (hLeft <= hRight) {
+      left.push(art);
+      hLeft += (left.length > 1 ? CARD_GAP : 0) + h;
+    } else {
+      right.push(art);
+      hRight += (right.length > 1 ? CARD_GAP : 0) + h;
     }
   }
 
   return { left, right, hLeft, hRight };
 }
+
+const HOME_SIDEBAR_VIDEOS = EXTRA_VIDEOS.slice(0, 2);
 
 function GridArticleCard({ article: a, forceUniformThumb = false, showExcerpt = false, onRatio }) {
   return (
@@ -202,12 +191,6 @@ export default function HomePage() {
   );
   const musicaSpotlight = articles.find(
     (article) => article.slug === 'musica-live-e-jam-session'
-  );
-  const villaLabVideo = articles.find(
-    (article) => article.slug === 'laboratorio-cartapesta-e-argilla' && article.video_url
-  );
-  const yogaVideo = articles.find(
-    (article) => article.slug === 'cristiana-vergari-yoga-villa-comunale' && article.video_url
   );
   const side = [
     spotlight,
@@ -619,70 +602,34 @@ export default function HomePage() {
         </Col>
 
         <Col lg={4} className="home-side" ref={sideRef}>
-          <AdSlot code="sidebar-home" variant="panel" className="mb-4" />
-          {EXTRA_VIDEOS.map((vid, idx) => (
-            <section key={vid.id} className="sidebar-block mb-4">
-              <h2 className="section-head">{vid.homeHeading || vid.title}</h2>
-              <p className="aside-video-caption">{vid.subtitle}</p>
-              <FacebookVideo url={vid.videoUrl} poster={vid.posterUrl} title={vid.title} />
-              {idx === 0 && (
-                <p className="mt-2 mb-0">
-                  <Link to="/foto?categoria=video" className="home-highlight-more">
-                    ▶ Tutti i video
-                  </Link>
-                </p>
-              )}
+          <div className="home-side-sticky">
+            <AdSlot code="sidebar-home" variant="panel" className="mb-3" />
+            {HOME_SIDEBAR_VIDEOS.map((vid) => (
+              <section key={vid.id} className="sidebar-block mb-3">
+                <h2 className="section-head">{vid.homeHeading || vid.title}</h2>
+                <p className="aside-video-caption">{vid.subtitle}</p>
+                <FacebookVideo url={vid.videoUrl} poster={vid.posterUrl} title={vid.title} />
+              </section>
+            ))}
+            <p className="mb-3">
+              <Link to="/foto?categoria=video" className="home-highlight-more">
+                ▶ Tutti i video in Archivio
+              </Link>
+            </p>
+            <section className="sidebar-block mb-0">
+              <h2 className="section-head">In evidenza</h2>
+              <ul className="list-unstyled mb-0">
+                {side.slice(0, 8).map((a) => (
+                  <li key={a.id} className="mb-2">
+                    <div className="section-kicker mb-1">{typeLabel(a.type)}</div>
+                    <Link to={`/articolo/${a.slug}`} className="fw-semibold">
+                      {a.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
-          ))}
-          {spotlight?.video_url && (
-            <section className="sidebar-block mb-4">
-              <h2 className="section-head">Video · Natale in Villa</h2>
-              <p className="aside-video-caption">
-                Un mese pieno di spettacoli · Dal 5 dicembre al 6 gennaio in Villa Comunale
-              </p>
-              <FacebookVideo
-                url={spotlight.video_url}
-                title="Natale in Villa · Un mese pieno di spettacoli"
-              />
-            </section>
-          )}
-          {villaLabVideo?.video_url && (
-            <section className="sidebar-block mb-4">
-              <h2 className="section-head">Video · Villa Lab</h2>
-              <p className="aside-video-caption">
-                Piccole mani, grandi meraviglie · Laboratori creativi per bambini (7, 28, 29 dic · 4, 5 gen)
-              </p>
-              <FacebookVideo
-                url={villaLabVideo.video_url}
-                title="Villa Lab · Piccole mani, grandi meraviglie"
-              />
-            </section>
-          )}
-          {yogaVideo?.video_url && (
-            <section className="sidebar-block mb-4">
-              <h2 className="section-head">Video · Yoga in Villa</h2>
-              <p className="aside-video-caption">
-                Cristiana Vergari · Yoga, Pilates, Holistic Yoga Walking & Yoga Bambini · Tutti i venerdì
-              </p>
-              <FacebookVideo
-                url={yogaVideo.video_url}
-                title="Yoga in Villa · Cristiana Vergari"
-              />
-            </section>
-          )}
-          <section className="sidebar-block mb-0">
-            <h2 className="section-head">In evidenza</h2>
-            <ul className="list-unstyled mb-0">
-              {side.map((a) => (
-                <li key={a.id}>
-                  <div className="section-kicker mb-1">{typeLabel(a.type)}</div>
-                  <Link to={`/articolo/${a.slug}`} className="fw-semibold">
-                    {a.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+          </div>
         </Col>
       </Row>
     </Container>

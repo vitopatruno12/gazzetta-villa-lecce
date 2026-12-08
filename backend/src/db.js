@@ -397,6 +397,15 @@ const THE_DYTT_VIDEOS = [
   '/eventi/the-dytt/video-03.mp4',
 ];
 
+const NITECITY_PHOTOS = [
+  '/eventi/nitecity/nitecity-live-01.png',
+  '/eventi/nitecity/nitecity-live-02.png',
+  '/eventi/nitecity/nitecity-live-03.png',
+  '/eventi/nitecity/nitecity-live-04.png',
+];
+
+const NITECITY_VIDEOS = ['/eventi/nitecity/intervista-spettacolo-cantanti.mp4'];
+
 async function ensureTrhThisEvent() {
   await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS gallery_urls TEXT');
   await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS video_urls TEXT');
@@ -426,7 +435,9 @@ La scaletta attraversa cinquant’anni di grande musica da ballare e da cantare 
 
 Conosciuta e seguita in tutto il Salento per il coinvolgimento diretto del pubblico, la band trasforma ogni appuntamento in una vera festa collettiva a cielo aperto, ideale per aprire il primo fine settimana natalizio tra musica, luci e condivisione.`,
     cover: '/eventi/nitecity/locandina-nitecity.jpg',
-    video: null,
+    video: '/eventi/nitecity/intervista-spettacolo-cantanti.mp4',
+    videos: JSON.stringify(NITECITY_VIDEOS),
+    gallery: JSON.stringify(NITECITY_PHOTOS),
     start: '2026-12-05',
     location: 'Villa Comunale Lecce · Ore 19:00',
   },
@@ -472,10 +483,19 @@ const YOGA_GALLERY = [
   '/eventi/yoga-cristiana-vergari/logo-academy.jpg',
 ];
 
-const VILLA_LAB_GALLERY = Array.from(
-  { length: 20 },
-  (_, i) => `/eventi/villa-lab/foto-${String(i + 1).padStart(2, '0')}.jpg`
-);
+const VILLA_LAB_GALLERY = [
+  ...Array.from(
+    { length: 20 },
+    (_, i) => `/eventi/villa-lab/foto-${String(i + 1).padStart(2, '0')}.jpg`
+  ),
+  '/eventi/villa-lab/villa-lab-foto-wa-01.png',
+  '/eventi/villa-lab/villa-lab-foto-wa-02.png',
+];
+
+const VILLA_LAB_VIDEOS = [
+  '/eventi/villa-lab/video-villa-lab.mp4',
+  '/eventi/villa-lab/video-laboratori-creativi.mp4',
+];
 
 const VILLA_PROGRAM_EVENTS = [
   {
@@ -582,7 +602,19 @@ Riferimenti e canali ufficiali Diciottesimomeridiano
 Sito web: https://www.diciottesimomeridiano.it/
 Facebook: https://www.facebook.com/Diciottesimomeridiano/`,
     cover: '/eventi/mercatini-artigianato/logo-mercatini.jpg',
-    gallery: null,
+    video: '/eventi/mercatini-artigianato/video-interviste-mercatini.mp4',
+    videos: JSON.stringify([
+      '/eventi/mercatini-artigianato/video-interviste-mercatini.mp4',
+      '/eventi/mercatini-artigianato/video-inizia-il-natale-mercatini.mp4',
+    ]),
+    gallery: JSON.stringify([
+      '/eventi/mercatini-artigianato/foto-01.jpg',
+      '/eventi/mercatini-artigianato/foto-02.jpg',
+      '/eventi/mercatini-artigianato/foto-03.jpg',
+      '/eventi/mercatini-artigianato/foto-04.jpg',
+      '/eventi/mercatini-artigianato/foto-05.jpg',
+      '/eventi/mercatini-artigianato/foto-06.jpg',
+    ]),
     start: '2026-12-05',
     end: '2027-01-06',
     location: 'Villa Comunale di Lecce',
@@ -646,6 +678,7 @@ Info e prenotazioni Villa Lab
 Betty: 328 617 8251`,
     cover: '/eventi/villa-lab/locandina.jpg',
     video: '/eventi/villa-lab/video-villa-lab.mp4',
+    videos: JSON.stringify(VILLA_LAB_VIDEOS),
     gallery: JSON.stringify(VILLA_LAB_GALLERY),
     start: '2026-12-07',
     end: '2027-01-05',
@@ -759,6 +792,18 @@ async function ensureDecemberConcerts() {
   await queryImpl(
     `UPDATE articles SET video_url = NULL WHERE slug = 'nitecity' AND video_url = '/video/sabati-in-villa.mp4'`
   );
+  await queryImpl(
+    `UPDATE articles
+     SET video_url = $1,
+         video_urls = $2,
+         gallery_urls = $3
+     WHERE slug = 'nitecity'`,
+    [
+      '/eventi/nitecity/intervista-spettacolo-cantanti.mp4',
+      JSON.stringify(NITECITY_VIDEOS),
+      JSON.stringify(NITECITY_PHOTOS),
+    ]
+  );
   for (const concert of DECEMBER_CONCERTS) {
     await queryImpl(
       `INSERT INTO articles
@@ -807,8 +852,8 @@ async function ensureDecemberConcerts() {
   for (const item of VILLA_PROGRAM_EVENTS) {
     await queryImpl(
       `INSERT INTO articles
-         (slug, title, subtitle, body, type, status, cover_url, video_url, gallery_urls, event_start, event_end, location, published_at)
-       VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, $8, $9, $10, NOW() - INTERVAL '2 days')
+         (slug, title, subtitle, body, type, status, cover_url, video_url, video_urls, gallery_urls, event_start, event_end, location, published_at)
+       VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, $8, $9, $10, $11, NOW() - INTERVAL '2 days')
        ON CONFLICT (slug) DO UPDATE
          SET title = EXCLUDED.title,
              subtitle = EXCLUDED.subtitle,
@@ -817,8 +862,23 @@ async function ensureDecemberConcerts() {
              status = 'published',
              cover_url = EXCLUDED.cover_url,
              video_url = COALESCE(EXCLUDED.video_url, articles.video_url),
+             video_urls = CASE
+               WHEN EXCLUDED.slug IN (
+                 'laboratorio-cartapesta-e-argilla',
+                 'mercatini-di-natale-in-villa'
+               )
+               THEN EXCLUDED.video_urls
+               WHEN articles.video_urls IS NOT NULL
+                    AND articles.video_urls <> ''
+                    AND articles.video_urls <> '[]'
+               THEN articles.video_urls
+               ELSE EXCLUDED.video_urls
+             END,
              gallery_urls = CASE
-               WHEN EXCLUDED.slug = 'laboratorio-cartapesta-e-argilla'
+               WHEN EXCLUDED.slug IN (
+                 'laboratorio-cartapesta-e-argilla',
+                 'mercatini-di-natale-in-villa'
+               )
                THEN EXCLUDED.gallery_urls
                WHEN articles.gallery_urls IS NOT NULL
                     AND articles.gallery_urls <> ''
@@ -836,6 +896,7 @@ async function ensureDecemberConcerts() {
         item.body,
         item.cover,
         item.video || null,
+        item.videos || null,
         item.gallery,
         item.start,
         item.end,
@@ -843,6 +904,42 @@ async function ensureDecemberConcerts() {
       ]
     );
   }
+
+  await queryImpl(
+    `UPDATE articles
+     SET video_url = $1,
+         video_urls = $2,
+         gallery_urls = $3
+     WHERE slug = 'laboratorio-cartapesta-e-argilla'`,
+    [
+      '/eventi/villa-lab/video-villa-lab.mp4',
+      JSON.stringify(VILLA_LAB_VIDEOS),
+      JSON.stringify(VILLA_LAB_GALLERY),
+    ]
+  );
+
+  await queryImpl(
+    `UPDATE articles
+     SET video_url = $1,
+         video_urls = $2,
+         gallery_urls = $3
+     WHERE slug = 'mercatini-di-natale-in-villa'`,
+    [
+      '/eventi/mercatini-artigianato/video-interviste-mercatini.mp4',
+      JSON.stringify([
+        '/eventi/mercatini-artigianato/video-interviste-mercatini.mp4',
+        '/eventi/mercatini-artigianato/video-inizia-il-natale-mercatini.mp4',
+      ]),
+      JSON.stringify([
+        '/eventi/mercatini-artigianato/foto-01.jpg',
+        '/eventi/mercatini-artigianato/foto-02.jpg',
+        '/eventi/mercatini-artigianato/foto-03.jpg',
+        '/eventi/mercatini-artigianato/foto-04.jpg',
+        '/eventi/mercatini-artigianato/foto-05.jpg',
+        '/eventi/mercatini-artigianato/foto-06.jpg',
+      ]),
+    ]
+  );
 
   await queryImpl(
     `INSERT INTO articles

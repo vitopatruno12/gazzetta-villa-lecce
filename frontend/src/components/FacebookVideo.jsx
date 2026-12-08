@@ -5,16 +5,32 @@ const KNOWN_POSTERS = {
     '/eventi/natale-in-villa/video-natale-in-villa-poster.jpg',
   '/eventi/villa-lab/video-villa-lab.mp4':
     '/eventi/villa-lab/video-villa-lab-poster.jpg',
+  '/eventi/villa-lab/video-laboratori-creativi.mp4':
+    '/eventi/villa-lab/video-laboratori-creativi-poster.jpg',
+  '/eventi/mercatini-artigianato/video-interviste-mercatini.mp4':
+    '/eventi/mercatini-artigianato/video-interviste-mercatini-poster.jpg',
+  '/eventi/mercatini-artigianato/video-inizia-il-natale-mercatini.mp4':
+    '/eventi/mercatini-artigianato/video-inizia-il-natale-mercatini-poster.jpg',
   '/eventi/spettacolo-falchi/video-falchi.mp4':
     '/eventi/spettacolo-falchi/falco-pellegrino.jpg',
   '/eventi/yoga-cristiana-vergari/video-yoga.mp4':
     '/eventi/yoga-cristiana-vergari/video-yoga-poster.jpg',
   '/video/villa-27-novembre.mp4': '/video/villa-27-novembre-poster.jpg',
   '/video/sabati-in-villa.mp4': '/video/sabati-in-villa-poster.jpg',
+  '/video/video-pony.mp4': '/video/video-pony-poster.jpg',
+  '/video/video-ponte.mp4': '/video/video-ponte-poster.jpg',
+  '/video/video-inizia-il-natale.mp4': '/video/video-inizia-il-natale-poster.jpg',
   '/eventi/the-dytt/video-01.mp4': '/eventi/the-dytt/video-01-poster.jpg',
   '/eventi/the-dytt/video-02.mp4': '/eventi/the-dytt/video-02-poster.jpg',
   '/eventi/the-dytt/video-03.mp4': '/eventi/the-dytt/video-03-poster.jpg',
 };
+
+export function videoPosterOf(url) {
+  if (!url) return undefined;
+  if (KNOWN_POSTERS[url]) return KNOWN_POSTERS[url];
+  if (/\.mp4$/i.test(url)) return url.replace(/\.mp4$/i, '-poster.jpg');
+  return undefined;
+}
 
 function isDirectVideoFile(url) {
   if (!url) return false;

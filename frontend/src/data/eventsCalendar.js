@@ -14,7 +14,7 @@ export const SLUG_CATEGORIES = {
   'cristiana-vergari-yoga-villa-comunale': ['yoga', 'famiglie'],
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
-  'villaggio-di-babbo-natale': ['villaggio', 'famiglie', 'mercatini', 'laboratori', 'musica'],
+  'villaggio-di-babbo-natale': ['villaggio', 'famiglie', 'mercatini'],
   'laboratorio-cartapesta-e-argilla': ['laboratori', 'famiglie'],
   'passeggiata-con-i-pony': ['famiglie'],
   'spettacolo-con-i-falchi': ['famiglie'],
@@ -187,9 +187,9 @@ export const EVENT_CALENDARS = [
         dates: '23 mercoledì',
         title: 'Mercatini di Natale & Villaggio di Babbo Natale',
         detail:
-          'Apertura de Il Villaggio di Babbo Natale (23–27 dicembre) insieme ai Mercatini di Natale: incontro con Babbo Natale, spazi fotografici, letture animate e laboratori per bambini.',
+          'Apertura de Il Villaggio di Babbo Natale (23–27 dicembre) insieme ai Mercatini di Natale: incontro con Babbo Natale, spazi fotografici e letture animate per bambini.',
         category: 'villaggio',
-        extraCategories: ['mercatini', 'famiglie', 'laboratori'],
+        extraCategories: ['mercatini', 'famiglie'],
         slug: 'villaggio-di-babbo-natale',
       },
       {
@@ -225,7 +225,7 @@ export const EVENT_CALENDARS = [
         detail:
           'Giornata conclusiva del Villaggio di Babbo Natale con Mercatini di Natale, passeggiate domenicali con i pony e Laboratorio Yoga Bambini.',
         category: 'villaggio',
-        extraCategories: ['famiglie', 'mercatini', 'yoga', 'laboratori'],
+        extraCategories: ['famiglie', 'mercatini', 'yoga'],
         slug: 'villaggio-di-babbo-natale',
       },
       {
