@@ -27,6 +27,60 @@ async function request(path, options = {}) {
   return data;
 }
 
+const MAX_UPLOAD_BYTES = 150 * 1024 * 1024;
+const UPLOAD_TIMEOUT_MS = 10 * 60 * 1000;
+
+/**
+ * Upload file con progresso e timeout (XHR: più affidabile di fetch per MP4 grandi).
+ */
+export function uploadFile(file, { onProgress } = {}) {
+  if (!file) return Promise.reject(new Error('File mancante'));
+  if (file.size > MAX_UPLOAD_BYTES) {
+    const mb = Math.round(file.size / (1024 * 1024));
+    return Promise.reject(
+      new Error(`File troppo grande (${mb} MB). Massimo consentito: 150 MB.`)
+    );
+  }
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const fd = new FormData();
+    fd.append('file', file);
+
+    xhr.open('POST', '/api/media/upload');
+    const token = getToken();
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
+
+    xhr.upload.onprogress = (ev) => {
+      if (!ev.lengthComputable || typeof onProgress !== 'function') return;
+      onProgress(Math.min(100, Math.round((ev.loaded / ev.total) * 100)));
+    };
+
+    xhr.onload = () => {
+      let data = {};
+      try {
+        data = JSON.parse(xhr.responseText || '{}');
+      } catch {
+        data = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+        return;
+      }
+      reject(new Error(data.error || `Errore upload ${xhr.status}`));
+    };
+
+    xhr.onerror = () =>
+      reject(new Error('Connessione interrotta durante l’upload. Riprova.'));
+    xhr.ontimeout = () =>
+      reject(new Error('Upload troppo lento (timeout). Riprova con un file più piccolo.'));
+    xhr.onabort = () => reject(new Error('Upload annullato'));
+
+    xhr.send(fd);
+  });
+}
+
 export const api = {
   get: (path) => request(path),
   post: (path, body) =>
@@ -39,4 +93,5 @@ export const api = {
   patch: (path, body) =>
     request(path, { method: 'PATCH', body: JSON.stringify(body) }),
   del: (path) => request(path, { method: 'DELETE' }),
+  uploadFile,
 };

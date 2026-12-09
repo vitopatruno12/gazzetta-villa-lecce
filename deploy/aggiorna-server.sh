@@ -86,7 +86,28 @@ elif command -v sudo >/dev/null 2>&1; then
   sudo rsync -a --delete "$ADMIN/dist/" "$WWW_ROOT/admin/"
 fi
 
+echo "[extra] Cartella upload backend..."
+mkdir -p "$BACKEND/uploads"
+chmod 755 "$BACKEND/uploads" 2>/dev/null || true
+
+NGINX_SRC="$REPO/deploy/nginx-villacomunalelecce.conf"
+NGINX_DST="/etc/nginx/sites-available/villacomunalelecce"
+if [[ -f "$NGINX_SRC" ]] && command -v nginx >/dev/null 2>&1; then
+  echo "[extra] Aggiornamento nginx (upload video grandi / timeout)..."
+  if [[ -w "$(dirname "$NGINX_DST")" ]]; then
+    cp "$NGINX_SRC" "$NGINX_DST"
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo cp "$NGINX_SRC" "$NGINX_DST"
+  fi
+  if command -v sudo >/dev/null 2>&1; then
+    sudo nginx -t && sudo systemctl reload nginx || echo "ATTENZIONE: reload nginx fallito, controlla la config."
+  else
+    nginx -t && systemctl reload nginx || echo "ATTENZIONE: reload nginx fallito, controlla la config."
+  fi
+fi
+
 echo ""
 echo "=== Deploy completato con successo! ==="
 echo "- Backend + Sito diretto: http://127.0.0.1:$PORT (health: /api/health)"
 echo "- Cartella web Nginx:     $WWW_ROOT"
+echo "- Admin upload video:     max 150MB, timeout nginx 600s"

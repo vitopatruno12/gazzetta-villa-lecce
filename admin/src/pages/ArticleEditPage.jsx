@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Col, Form, Row, Spinner } from 'react-bootstrap';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, uploadFile } from '../api/client';
 
 function parseArrayField(raw) {
   if (!raw) return [];
@@ -50,6 +50,7 @@ export default function ArticleEditPage() {
   const [companies, setCompanies] = useState([]);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [newVideoLink, setNewVideoLink] = useState('');
   const [loading, setLoading] = useState(!isNew);
 
@@ -79,10 +80,16 @@ export default function ArticleEditPage() {
     setForm((f) => ({ ...f, [key]: value }));
   };
 
-  async function uploadSingleFile(file) {
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await api.post('/api/media/upload', fd);
+  async function uploadSingleFile(file, fileIndex = 0, fileTotal = 1) {
+    const res = await uploadFile(file, {
+      onProgress: (pct) => {
+        // Media progresso tra più file
+        const base = (fileIndex / fileTotal) * 100;
+        const span = 100 / fileTotal;
+        setUploadProgress(Math.round(base + (pct * span) / 100));
+      },
+    });
+    if (!res?.url) throw new Error('Upload completato ma senza URL');
     return res.url;
   }
 
@@ -90,6 +97,7 @@ export default function ArticleEditPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    setUploadProgress(0);
     setError('');
     try {
       const url = await uploadSingleFile(file);
@@ -98,6 +106,7 @@ export default function ArticleEditPage() {
       setError(err.message);
     } finally {
       setUploading(false);
+      setUploadProgress(0);
       e.target.value = '';
     }
   }
@@ -106,11 +115,12 @@ export default function ArticleEditPage() {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     setUploading(true);
+    setUploadProgress(0);
     setError('');
     try {
       const uploaded = [];
-      for (const file of files) {
-        const url = await uploadSingleFile(file);
+      for (let i = 0; i < files.length; i += 1) {
+        const url = await uploadSingleFile(files[i], i, files.length);
         uploaded.push(url);
       }
       setForm((f) => ({ ...f, gallery_list: [...f.gallery_list, ...uploaded] }));
@@ -118,6 +128,7 @@ export default function ArticleEditPage() {
       setError(err.message);
     } finally {
       setUploading(false);
+      setUploadProgress(0);
       e.target.value = '';
     }
   }
@@ -126,11 +137,12 @@ export default function ArticleEditPage() {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     setUploading(true);
+    setUploadProgress(0);
     setError('');
     try {
       const uploaded = [];
-      for (const file of files) {
-        const url = await uploadSingleFile(file);
+      for (let i = 0; i < files.length; i += 1) {
+        const url = await uploadSingleFile(files[i], i, files.length);
         uploaded.push(url);
       }
       setForm((f) => ({
@@ -139,9 +151,10 @@ export default function ArticleEditPage() {
         videos_list: [...f.videos_list, ...uploaded],
       }));
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Upload video fallito');
     } finally {
       setUploading(false);
+      setUploadProgress(0);
       e.target.value = '';
     }
   }
@@ -369,10 +382,17 @@ export default function ArticleEditPage() {
         <Form.Group className="mb-3 p-3 border rounded bg-light">
           <div className="d-flex justify-content-between align-items-center mb-2">
             <Form.Label className="fw-semibold mb-0">
-              Video principale e video della serata ({form.videos_list.length + (form.video_url ? 1 : 0)})
+              Video principale e video della serata (
+              {
+                [...new Set([form.video_url, ...form.videos_list].filter(Boolean))].length
+              }
+              )
             </Form.Label>
-            <Form.Label className="btn btn-sm btn-dark mb-0">
-              + Carica file video
+            <Form.Label
+              className={`btn btn-sm btn-dark mb-0${uploading ? ' disabled' : ''}`}
+              style={uploading ? { pointerEvents: 'none', opacity: 0.65 } : undefined}
+            >
+              {uploading ? `Caricamento… ${uploadProgress}%` : '+ Carica file video'}
               <input
                 type="file"
                 accept="video/mp4,video/webm,video/quicktime"
@@ -383,6 +403,18 @@ export default function ArticleEditPage() {
               />
             </Form.Label>
           </div>
+          {uploading && (
+            <div className="progress mb-2" style={{ height: 8 }}>
+              <div
+                className="progress-bar"
+                role="progressbar"
+                style={{ width: `${Math.max(uploadProgress, 2)}%` }}
+                aria-valuenow={uploadProgress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              />
+            </div>
+          )}
           <Form.Control
             className="mb-2"
             value={form.video_url || ''}
@@ -423,7 +455,7 @@ export default function ArticleEditPage() {
         </Form.Group>
 
         <Button type="submit" disabled={uploading}>
-          {uploading ? 'Caricamento file…' : 'Salva'}
+          {uploading ? `Caricamento file… ${uploadProgress}%` : 'Salva'}
         </Button>
       </Form>
     </>

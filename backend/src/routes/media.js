@@ -17,6 +17,8 @@ if (!fs.existsSync(uploadRoot)) {
   fs.mkdirSync(uploadRoot, { recursive: true });
 }
 
+const MAX_BYTES = 150 * 1024 * 1024;
+
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadRoot),
   filename: (_req, file, cb) => {
@@ -28,7 +30,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 150 * 1024 * 1024 },
+  limits: { fileSize: MAX_BYTES },
   fileFilter: (_req, file, cb) => {
     if (!file.mimetype.startsWith('image/') && !file.mimetype.startsWith('video/')) {
       return cb(new Error('Sono consentiti solo file immagine o video'));
@@ -39,12 +41,24 @@ const upload = multer({
 
 const router = Router();
 
-router.post('/upload', requireStaff, upload.single('file'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'File mancante' });
-  res.status(201).json({
-    url: `/uploads/${req.file.filename}`,
-    filename: req.file.filename,
-    mimetype: req.file.mimetype,
+router.post('/upload', requireStaff, (req, res) => {
+  upload.single('file')(req, res, (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(413).json({ error: 'File troppo grande (max 150 MB)' });
+        }
+        return res.status(400).json({ error: err.message || 'Errore upload' });
+      }
+      return res.status(400).json({ error: err.message || 'Errore upload' });
+    }
+    if (!req.file) return res.status(400).json({ error: 'File mancante' });
+    return res.status(201).json({
+      url: `/uploads/${req.file.filename}`,
+      filename: req.file.filename,
+      mimetype: req.file.mimetype,
+      size: req.file.size,
+    });
   });
 });
 
