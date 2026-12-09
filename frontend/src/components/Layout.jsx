@@ -49,7 +49,6 @@ const FOOTER_COLUMNS = [
         label: 'Cookie Policy',
       },
       { href: '#', className: 'iubenda-cs-preferences-link', label: 'Preferenze Cookie' },
-      { itemOnly: true, label: 'Note legali' },
     ],
   },
 ];
