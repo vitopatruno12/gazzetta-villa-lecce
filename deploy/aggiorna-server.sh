@@ -92,17 +92,24 @@ chmod 755 "$BACKEND/uploads" 2>/dev/null || true
 
 NGINX_SRC="$REPO/deploy/nginx-villacomunalelecce.conf"
 NGINX_DST="/etc/nginx/sites-available/villacomunalelecce"
+SSL_CERT="/etc/letsencrypt/live/villacomunalelecce.it/fullchain.pem"
 if [[ -f "$NGINX_SRC" ]] && command -v nginx >/dev/null 2>&1; then
-  echo "[extra] Aggiornamento nginx (upload video grandi / timeout)..."
-  if [[ -w "$(dirname "$NGINX_DST")" ]]; then
-    cp "$NGINX_SRC" "$NGINX_DST"
-  elif command -v sudo >/dev/null 2>&1; then
-    sudo cp "$NGINX_SRC" "$NGINX_DST"
-  fi
-  if command -v sudo >/dev/null 2>&1; then
-    sudo nginx -t && sudo systemctl reload nginx || echo "ATTENZIONE: reload nginx fallito, controlla la config."
+  if [[ -f "$SSL_CERT" ]]; then
+    echo "[extra] Aggiornamento nginx HTTPS Villa (anti-ATLAS + upload timeout)..."
+    if command -v sudo >/dev/null 2>&1; then
+      sudo cp "$NGINX_SRC" "$NGINX_DST"
+      sudo ln -sfn "$NGINX_DST" /etc/nginx/sites-enabled/villacomunalelecce
+      # include SSL opzionali se mancano
+      if [[ ! -f /etc/letsencrypt/options-ssl-nginx.conf ]]; then
+        sudo sed -i 's|include /etc/letsencrypt/options-ssl-nginx.conf;|# include /etc/letsencrypt/options-ssl-nginx.conf;|' "$NGINX_DST"
+      fi
+      if [[ ! -f /etc/letsencrypt/ssl-dhparams.pem ]]; then
+        sudo sed -i 's|ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;|# ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;|' "$NGINX_DST"
+      fi
+      sudo nginx -t && sudo systemctl reload nginx || echo "ATTENZIONE: reload nginx fallito, controlla la config."
+    fi
   else
-    nginx -t && systemctl reload nginx || echo "ATTENZIONE: reload nginx fallito, controlla la config."
+    echo "[extra] Certificato SSL assente: esegui bash deploy/fix-https-villa.sh per sistemare HTTPS (ora ATLAS potrebbe rispondere su 443)."
   fi
 fi
 
