@@ -164,6 +164,29 @@ export async function initDb() {
   await ensureClientAccounts();
   await ensureDisplayAdSlots();
   await ensureReviewsAndCollaborations();
+  await ensureAdminFromEnv();
+}
+
+async function ensureAdminFromEnv() {
+  const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD || '';
+  if (!adminEmail || !adminPassword) return;
+  const bcrypt = (await import('bcryptjs')).default;
+  const hash = await bcrypt.hash(adminPassword, 10);
+  const existing = await queryImpl('SELECT id FROM users WHERE email = $1', [adminEmail]);
+  if (existing.rows[0]) {
+    await queryImpl('UPDATE users SET password_hash = $1, role = $2 WHERE email = $3', [
+      hash,
+      'admin',
+      adminEmail,
+    ]);
+  } else {
+    await queryImpl(
+      `INSERT INTO users (email, password_hash, name, role)
+       VALUES ($1, $2, 'Amministratore', 'admin')`,
+      [adminEmail, hash]
+    );
+  }
 }
 
 const DISPLAY_AD_SLOTS = [

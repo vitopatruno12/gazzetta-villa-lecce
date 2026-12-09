@@ -4,12 +4,13 @@
  */
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
-import { query, pool } from '../db.js';
+import { initDb, query, pool } from '../db.js';
 
 dotenv.config();
+await initDb();
 
-const email = 'admin@testata.local';
-const password = 'admin123';
+const email = (process.env.ADMIN_EMAIL || process.argv[2] || 'admin@testata.local').trim().toLowerCase();
+const password = process.env.ADMIN_PASSWORD || process.argv[3] || 'admin123';
 
 const hash = await bcrypt.hash(password, 10);
 const existing = await query('SELECT id FROM users WHERE email = $1', [email]);

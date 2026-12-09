@@ -5,8 +5,8 @@ import { api, setToken } from '../api/client';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@testata.local');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -56,9 +56,6 @@ export default function LoginPage() {
                   {loading ? 'Accesso…' : 'Entra'}
                 </Button>
               </Form>
-              <p className="small text-muted mt-3 mb-0">
-                Default seed: admin@testata.local / admin123
-              </p>
             </Card.Body>
           </Card>
         </Col>
