@@ -25,6 +25,7 @@ const SECTION_TITLES = {
 
 const FEATURED_EVENTS = [
   'un-natale-in-villa',
+  'laboratorio-palline-di-natale',
   'stefania-quarta-casa-quarta',
   'cristiana-vergari-yoga-villa-comunale',
   'laboratorio-cartapesta-e-argilla',
@@ -57,11 +58,31 @@ function eventWhen(article) {
   return `${start} – ${end}`;
 }
 
+function localIsoToday() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function toLocalIso(value) {
+  if (!value) return '';
+  const str = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const parsed = new Date(str);
+  if (Number.isNaN(parsed.getTime())) return str.slice(0, 10);
+  const y = parsed.getFullYear();
+  const m = String(parsed.getMonth() + 1).padStart(2, '0');
+  const d = String(parsed.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function nextUpcomingEvent(items) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localIsoToday();
   const upcoming = items
-    .filter((item) => item.event_start && String(item.event_start).slice(0, 10) >= today)
-    .sort((a, b) => String(a.event_start).localeCompare(String(b.event_start)));
+    .filter((item) => item.event_start && toLocalIso(item.event_start) >= today)
+    .sort((a, b) => toLocalIso(a.event_start).localeCompare(toLocalIso(b.event_start)));
   return upcoming[0] || null;
 }
 
@@ -216,6 +237,8 @@ export default function SectionPage() {
 
   const isEvents = type === 'evento';
   const [showCalendarPoster, setShowCalendarPoster] = useState(false);
+  const [zoomEntryPoster, setZoomEntryPoster] = useState(null);
+  const todayIso = localIsoToday();
   const rawCategory = searchParams.get('categoria') || 'tutti';
   const selectedCategory = EVENT_CATEGORIES.some((c) => c.id === rawCategory)
     ? rawCategory
@@ -387,30 +410,94 @@ export default function SectionPage() {
                       {block.subtitle && <span>{block.subtitle}</span>}
                     </div>
                     <ul className="calendar-entry-list list-unstyled mb-0">
-                      {block.entries.map((entry, idx) => (
-                        <li key={`${block.id}-${idx}`} className="calendar-entry">
-                          <div className="calendar-entry-date">{entry.dates}</div>
-                          <div className="calendar-entry-body">
-                            <div className="calendar-entry-top">
-                              <button
-                                type="button"
-                                className="calendar-cat-pill"
-                                onClick={() => onSelectCategory(entry.category)}
-                              >
-                                {categoryLabelOf(entry.category)}
-                              </button>
-                              {entry.slug ? (
-                                <Link to={`/articolo/${entry.slug}`} className="calendar-entry-title">
-                                  {entry.title}
-                                </Link>
-                              ) : (
-                                <span className="calendar-entry-title">{entry.title}</span>
-                              )}
+                      {block.entries.map((entry, idx) => {
+                        const isToday = Boolean(entry.isoDate && entry.isoDate === todayIso);
+                        return (
+                          <li
+                            key={`${block.id}-${idx}`}
+                            className={`calendar-entry${isToday ? ' calendar-entry-today' : ''}${entry.poster ? ' calendar-entry-with-poster' : ''}`}
+                          >
+                            <div className="calendar-entry-date">
+                              <div>{entry.dates}</div>
+                              {isToday ? (
+                                <span className="calendar-today-badge">
+                                  Oggi{entry.timeBadge ? ` · ${entry.timeBadge}` : ''}
+                                </span>
+                              ) : entry.timeBadge ? (
+                                <span className="calendar-time-sub">{entry.timeBadge}</span>
+                              ) : null}
                             </div>
-                            {entry.detail && <p className="calendar-entry-detail mb-0">{entry.detail}</p>}
-                          </div>
-                        </li>
-                      ))}
+
+                            <div className="calendar-entry-body">
+                              <div className={entry.poster ? 'calendar-entry-media-row' : ''}>
+                                {entry.poster && (
+                                  <button
+                                    type="button"
+                                    className="calendar-entry-poster-btn"
+                                    onClick={() =>
+                                      setZoomEntryPoster({
+                                        src: entry.poster,
+                                        title: entry.title,
+                                        slug: entry.slug,
+                                      })
+                                    }
+                                    aria-label={`Ingrandisci locandina: ${entry.title}`}
+                                  >
+                                    <img src={entry.poster} alt={entry.title} loading="lazy" />
+                                  </button>
+                                )}
+
+                                <div className="calendar-entry-copy">
+                                  <div className="calendar-entry-top">
+                                    {isToday && (
+                                      <span className="calendar-live-pill">
+                                        Oggi in Villa{entry.timeBadge ? ` · ${entry.timeBadge}` : ''}
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      className="calendar-cat-pill"
+                                      onClick={() => onSelectCategory(entry.category)}
+                                    >
+                                      {categoryLabelOf(entry.category)}
+                                    </button>
+                                    {entry.slug ? (
+                                      <Link to={`/articolo/${entry.slug}`} className="calendar-entry-title">
+                                        {entry.title}
+                                      </Link>
+                                    ) : (
+                                      <span className="calendar-entry-title">{entry.title}</span>
+                                    )}
+                                  </div>
+                                  {entry.detail && <p className="calendar-entry-detail mb-0">{entry.detail}</p>}
+                                  {entry.poster && (
+                                    <div className="calendar-entry-actions">
+                                      <button
+                                        type="button"
+                                        className="calendar-poster-link-btn"
+                                        onClick={() =>
+                                          setZoomEntryPoster({
+                                            src: entry.poster,
+                                            title: entry.title,
+                                            slug: entry.slug,
+                                          })
+                                        }
+                                      >
+                                        Vedi locandina ↗
+                                      </button>
+                                      {entry.slug && (
+                                        <Link to={`/articolo/${entry.slug}`} className="calendar-poster-link-btn">
+                                          Vai alla scheda evento →
+                                        </Link>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 ))}
@@ -471,6 +558,40 @@ export default function SectionPage() {
             style={{ maxHeight: '84vh', width: 'auto' }}
           />
         </Modal.Body>
+      </Modal>
+      <Modal
+        show={Boolean(zoomEntryPoster)}
+        onHide={() => setZoomEntryPoster(null)}
+        centered
+        size="lg"
+      >
+        <Modal.Header closeButton>
+          <Modal.Title className="fs-6 fw-bold">
+            {zoomEntryPoster?.title || 'Locandina evento'}
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="p-3 text-center bg-dark">
+          {zoomEntryPoster && (
+            <img
+              src={zoomEntryPoster.src}
+              alt={zoomEntryPoster.title}
+              className="img-fluid rounded"
+              style={{ maxHeight: '82vh', width: 'auto' }}
+            />
+          )}
+        </Modal.Body>
+        {zoomEntryPoster?.slug && (
+          <Modal.Footer className="justify-content-between">
+            <span className="small text-muted">Villa Comunale di Lecce · Natale in Villa</span>
+            <Link
+              to={`/articolo/${zoomEntryPoster.slug}`}
+              className="paper-button text-decoration-none"
+              onClick={() => setZoomEntryPoster(null)}
+            >
+              Apri scheda evento →
+            </Link>
+          </Modal.Footer>
+        )}
       </Modal>
     </Container>
   );

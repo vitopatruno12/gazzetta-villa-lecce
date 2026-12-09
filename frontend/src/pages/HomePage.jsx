@@ -14,6 +14,7 @@ const NATALE_SLUG = 'un-natale-in-villa';
 const CARD_GAP = 20;
 
 const HOME_EVENT_ORDER = [
+  'laboratorio-palline-di-natale',
   'musica-live-e-jam-session',
   'villaggio-di-babbo-natale',
   'passeggiata-con-i-pony',
@@ -60,6 +61,7 @@ function guessCoverRatio(url) {
   if (url.includes('falco') || url.includes('spettacolo-falchi')) return 1.18;
   if (url.includes('jam-session-in-villa')) return 1.25;
   if (url.includes('villaggio-babbo-natale')) return 1.25;
+  if (url.includes('laboratorio-palline-natale')) return 1.24;
   if (url.includes('passeggiata-pony')) return 1.25;
   if (url.includes('yoga-cristiana-vergari')) return 1.25;
   if (url.includes('locandina')) return 1.22;

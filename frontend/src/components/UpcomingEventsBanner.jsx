@@ -25,12 +25,13 @@ export default function UpcomingEventsBanner() {
   const nextEvent = upcomingList[0] || null;
   const followingEvents = upcomingList.slice(1, 5);
 
-  // Apertura automatica all'ingresso sul sito (una volta per sessione di navigazione)
+  // Apertura automatica all'ingresso sul sito (una volta per sessione per ogni evento in corso)
   useEffect(() => {
     if (!nextEvent) return undefined;
+    const seenKey = `${SESSION_SEEN_KEY}_${nextEvent.id}`;
     let alreadySeen = false;
     try {
-      alreadySeen = sessionStorage.getItem(SESSION_SEEN_KEY) === '1';
+      alreadySeen = sessionStorage.getItem(seenKey) === '1';
     } catch {
       alreadySeen = false;
     }
@@ -39,7 +40,7 @@ export default function UpcomingEventsBanner() {
     const timer = setTimeout(() => {
       setOpen(true);
       try {
-        sessionStorage.setItem(SESSION_SEEN_KEY, '1');
+        sessionStorage.setItem(seenKey, '1');
       } catch {
         // ignore storage restrictions
       }

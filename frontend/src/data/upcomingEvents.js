@@ -43,6 +43,15 @@ export const SCHEDULED_VILLA_DATES = [
     slug: 'festa-immacolata-villa-comunale',
   },
   {
+    date: '2026-12-09',
+    title: 'Laboratorio di Palline di Natale per Bambini (ore 16:00)',
+    summary:
+      'Questo pomeriggio alle ore 16:00 in Villa Comunale, vicino alle casette di legno: creiamo insieme le palline di Natale per decorare L’Albero di Natale dei Bambini! Prenotazioni: 348 8577048.',
+    tag: 'Oggi ore 16:00 · Laboratorio Bambini',
+    image: '/eventi/laboratorio-palline-natale/locandina.jpg',
+    slug: 'laboratorio-palline-di-natale',
+  },
+  {
     date: '2026-12-10',
     title: 'Holistic Yoga Walking (9:30–10:30) · Cristiana Vergari',
     summary:

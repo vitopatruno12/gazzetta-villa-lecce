@@ -15,6 +15,7 @@ export const SLUG_CATEGORIES = {
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
   'villaggio-di-babbo-natale': ['villaggio', 'famiglie', 'mercatini'],
+  'laboratorio-palline-di-natale': ['laboratori', 'famiglie'],
   'laboratorio-cartapesta-e-argilla': ['laboratori', 'famiglie'],
   'passeggiata-con-i-pony': ['famiglie'],
   'spettacolo-con-i-falchi': ['famiglie'],
@@ -63,6 +64,14 @@ export const EVENT_CALENDARS = [
         category: 'famiglie',
         extraCategories: ['mercatini', 'yoga', 'musica'],
         slug: 'festa-immacolata-villa-comunale',
+      },
+      {
+        dates: '9 mercoledì',
+        title: 'Laboratorio di palline di Natale per bambini (ore 16:00)',
+        detail: 'Vicino alle casette di legno per decorare L’Albero di Natale dei Bambini (prenotazioni: 348 8577048).',
+        category: 'laboratori',
+        extraCategories: ['famiglie'],
+        slug: 'laboratorio-palline-di-natale',
       },
       {
         dates: '10 giovedì',

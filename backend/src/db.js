@@ -759,6 +759,27 @@ Date della musica dal vivo in calendario:
     location: 'Villa Comunale di Lecce',
   },
   {
+    slug: 'laboratorio-palline-di-natale',
+    title: 'Laboratorio di Palline di Natale per Bambini · L’Albero di Natale dei Bambini',
+    subtitle: 'Mercoledì 9 dicembre 2026 · Ore 16:00 · Vicino alle casette di legno · Prenotazioni: 348 8577048',
+    body: `Ciao bambini! Mercoledì 9 dicembre 2026 alle ore 16:00 vi aspettiamo nella Villa Comunale di Lecce, vicino alle casette di legno, per creare insieme le vostre palline di Natale!
+
+Appenderemo tutte le vostre creazioni a un albero speciale nel cuore dei Giardini pubblici Giuseppe Garibaldi: L’ALBERO DI NATALE DEI BAMBINI, decorato proprio da voi!
+
+Sarà il vostro albero, nella Villa della nostra città.
+
+Dettagli e prenotazioni:
+• Data e orario: Mercoledì 9 dicembre 2026, alle ore 16:00
+• Luogo: Villa Comunale di Lecce, vicino alle casette di legno
+• Attività: Laboratorio creativo di palline di Natale per bambini e decorazione de L’Albero di Natale dei Bambini
+• Per prenotazioni: 348 8577048`,
+    cover: '/eventi/laboratorio-palline-natale/locandina.jpg',
+    gallery: null,
+    start: '2026-12-09',
+    end: null,
+    location: 'Villa Comunale di Lecce · Vicino alle casette di legno · Ore 16:00',
+  },
+  {
     slug: 'runcore-christmas-run',
     title: 'RUNCORE Give More · Christmas Run',
     subtitle: '20 dicembre 2026 · Villa Comunale di Lecce · 5 km non competitiva e gratuita',

@@ -15,6 +15,7 @@ export const SLUG_CATEGORIES = {
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
   'villaggio-di-babbo-natale': ['villaggio', 'famiglie', 'mercatini'],
+  'laboratorio-palline-di-natale': ['laboratori', 'famiglie'],
   'laboratorio-cartapesta-e-argilla': ['laboratori', 'famiglie'],
   'passeggiata-con-i-pony': ['famiglie'],
   'spettacolo-con-i-falchi': ['famiglie'],
@@ -28,6 +29,11 @@ export const SLUG_CATEGORIES = {
 };
 
 export const FEATURED_DROPDOWN_EVENTS = [
+  {
+    slug: 'laboratorio-palline-di-natale',
+    label: 'Laboratorio di Palline di Natale per Bambini',
+    when: '9 dicembre · ore 16:00',
+  },
   {
     slug: 'villaggio-di-babbo-natale',
     label: 'Il Villaggio di Babbo Natale',
@@ -79,6 +85,7 @@ export const EVENT_CALENDARS = [
     subtitle: 'Mercatini di Natale, musica dal vivo, laboratori, Holistic Yoga Walking e Villaggio di Babbo Natale',
     entries: [
       {
+        isoDate: '2026-12-05',
         dates: '5 sabato',
         title: 'Mercatini di Natale & Musica dal vivo · NITECITY',
         detail:
@@ -88,6 +95,7 @@ export const EVENT_CALENDARS = [
         slug: 'nitecity',
       },
       {
+        isoDate: '2026-12-06',
         dates: '6 domenica',
         title: 'Mercatini di Natale',
         detail:
@@ -97,6 +105,7 @@ export const EVENT_CALENDARS = [
         slug: 'mercatini-di-natale-in-villa',
       },
       {
+        isoDate: '2026-12-07',
         dates: '7 lunedì',
         title: 'Laboratorio del legno (10:00–12:00 e 15:00–17:00)',
         detail:
@@ -106,6 +115,7 @@ export const EVENT_CALENDARS = [
         slug: 'laboratorio-cartapesta-e-argilla',
       },
       {
+        isoDate: '2026-12-08',
         dates: '8 martedì',
         title: 'Mercatini di Natale · Holistic Yoga Walking · Yoga Bambini · Musica dal vivo FLAMINGO AND THE ROCKET',
         detail:
@@ -115,6 +125,19 @@ export const EVENT_CALENDARS = [
         slug: 'festa-immacolata-villa-comunale',
       },
       {
+        isoDate: '2026-12-09',
+        dates: '9 mercoledì',
+        timeBadge: 'Ore 16:00',
+        poster: '/eventi/laboratorio-palline-natale/locandina.jpg',
+        title: 'Laboratorio di palline di Natale per bambini (ore 16:00) · L’Albero di Natale dei Bambini',
+        detail:
+          'Questo pomeriggio alle ore 16:00 in Villa Comunale, vicino alle casette di legno, vi aspetta il Laboratorio di palline di Natale per bambini: appenderemo tutte le creazioni a L’Albero di Natale dei Bambini, decorato proprio da voi! Per prenotazioni: 348 8577048.',
+        category: 'laboratori',
+        extraCategories: ['famiglie'],
+        slug: 'laboratorio-palline-di-natale',
+      },
+      {
+        isoDate: '2026-12-10',
         dates: '10 giovedì',
         title: 'Holistic Yoga Walking (9:30–10:30)',
         detail:
@@ -123,6 +146,7 @@ export const EVENT_CALENDARS = [
         slug: 'cristiana-vergari-yoga-villa-comunale',
       },
       {
+        isoDate: '2026-12-11',
         dates: '11 venerdì',
         title: 'Spettacolo con i falchi (17:00–20:00)',
         detail:
@@ -131,6 +155,7 @@ export const EVENT_CALENDARS = [
         slug: 'spettacolo-con-i-falchi',
       },
       {
+        isoDate: '2026-12-12',
         dates: '12 sabato',
         title: 'Mercatini di Natale · Visite guidate (10:00–12:30 e 15:00–17:30) · Musica dal vivo METROPOLITAN TRIO',
         detail:
@@ -140,6 +165,7 @@ export const EVENT_CALENDARS = [
         slug: 'metropolitan-trio-christmas',
       },
       {
+        isoDate: '2026-12-13',
         dates: '13 domenica',
         title: 'Mercatini di Natale & Passeggiate con i pony',
         detail:
@@ -149,6 +175,7 @@ export const EVENT_CALENDARS = [
         slug: 'passeggiata-con-i-pony',
       },
       {
+        isoDate: '2026-12-15',
         dates: '15 martedì',
         title: 'Holistic Yoga Walking (9:30–10:30 e 19:00–20:00) & Yoga Bambini (17:00–18:00)',
         detail:
@@ -158,6 +185,7 @@ export const EVENT_CALENDARS = [
         slug: 'cristiana-vergari-yoga-villa-comunale',
       },
       {
+        isoDate: '2026-12-17',
         dates: '17 giovedì',
         title: 'Holistic Yoga Walking (9:30–10:30)',
         detail:
@@ -166,6 +194,7 @@ export const EVENT_CALENDARS = [
         slug: 'cristiana-vergari-yoga-villa-comunale',
       },
       {
+        isoDate: '2026-12-19',
         dates: '19 sabato',
         title: 'Mercatini di Natale · Visite guidate · Laboratorio Yoga Bambini · Musica dal vivo LE CIRCOSTANZE',
         detail:
@@ -175,6 +204,7 @@ export const EVENT_CALENDARS = [
         slug: 'le-circostanze',
       },
       {
+        isoDate: '2026-12-20',
         dates: '20 domenica',
         title: 'Mercatini di Natale & Passeggiate con i pony (mattina: RUNCORE Christmas Run)',
         detail:
@@ -184,6 +214,7 @@ export const EVENT_CALENDARS = [
         slug: 'runcore-christmas-run',
       },
       {
+        isoDate: '2026-12-23',
         dates: '23 mercoledì',
         title: 'Mercatini di Natale & Villaggio di Babbo Natale',
         detail:
@@ -193,6 +224,7 @@ export const EVENT_CALENDARS = [
         slug: 'villaggio-di-babbo-natale',
       },
       {
+        isoDate: '2026-12-24',
         dates: '24 giovedì',
         title: 'Mercatini di Natale · Villaggio di Babbo Natale · Spettacolo con i falchi (17:00–20:00)',
         detail:
@@ -202,6 +234,7 @@ export const EVENT_CALENDARS = [
         slug: 'villaggio-di-babbo-natale',
       },
       {
+        isoDate: '2026-12-25',
         dates: '25 venerdì',
         title: 'Mercatini di Natale & Villaggio di Babbo Natale',
         detail:
@@ -211,6 +244,7 @@ export const EVENT_CALENDARS = [
         slug: 'villaggio-di-babbo-natale',
       },
       {
+        isoDate: '2026-12-26',
         dates: '26 sabato',
         title: 'Mercatini di Natale · Villaggio di Babbo Natale · Musica dal vivo THE DYTT',
         detail:
@@ -220,6 +254,7 @@ export const EVENT_CALENDARS = [
         slug: 'the-dytt',
       },
       {
+        isoDate: '2026-12-27',
         dates: '27 domenica',
         title: 'Mercatini di Natale · Villaggio di Babbo Natale · Passeggiate con i pony · Laboratorio Yoga Bambini',
         detail:
@@ -229,6 +264,7 @@ export const EVENT_CALENDARS = [
         slug: 'villaggio-di-babbo-natale',
       },
       {
+        isoDate: '2026-12-28',
         dates: '28 lunedì',
         title: 'Holistic Yoga Walking (9:30–10:30) · Laboratorio della cartapesta (10:00–12:00 e 15:00–17:00) · LUPIAE COMIX',
         detail:
@@ -238,6 +274,7 @@ export const EVENT_CALENDARS = [
         slug: 'laboratorio-cartapesta-e-argilla',
       },
       {
+        isoDate: '2026-12-29',
         dates: '29 martedì',
         title: 'Laboratorio della creta (10:00–12:00 e 15:00–17:00) · Holistic Yoga Walking (10:00–11:00 e 19:00–20:00) · COLLETTIVO MONOGATARI COMICS',
         detail:
@@ -247,6 +284,7 @@ export const EVENT_CALENDARS = [
         slug: 'laboratorio-cartapesta-e-argilla',
       },
       {
+        isoDate: '2026-12-30',
         dates: '30 mercoledì',
         title: 'Holistic Yoga Walking (9:30–10:30) & Caccia al tesoro (10:00–12:00)',
         detail:
@@ -256,6 +294,7 @@ export const EVENT_CALENDARS = [
         slug: 'un-natale-in-villa',
       },
       {
+        isoDate: '2026-12-31',
         dates: '31 giovedì',
         title: 'Holistic Yoga Walking (9:30–18:30)',
         detail:
@@ -271,6 +310,7 @@ export const EVENT_CALENDARS = [
     subtitle: 'Capodanno, laboratori creativi, Epifania e musica dal vivo',
     entries: [
       {
+        isoDate: '2027-01-01',
         dates: '1 venerdì',
         title: 'Mercatini di Natale & Spettacolo con i falchi (17:00–20:00)',
         detail:
@@ -280,6 +320,7 @@ export const EVENT_CALENDARS = [
         slug: 'spettacolo-con-i-falchi',
       },
       {
+        isoDate: '2027-01-02',
         dates: '2 sabato',
         title: 'Mercatini di Natale · Laboratorio “La Calza Incalza” · Musica dal vivo GROOVEJET',
         detail:
@@ -289,6 +330,7 @@ export const EVENT_CALENDARS = [
         slug: 'musica-live-e-jam-session',
       },
       {
+        isoDate: '2027-01-03',
         dates: '3 domenica',
         title: 'Mercatini di Natale · Passeggiate con i pony · Laboratorio Yoga Bambini (17:00–18:00)',
         detail:
@@ -298,6 +340,7 @@ export const EVENT_CALENDARS = [
         slug: 'passeggiata-con-i-pony',
       },
       {
+        isoDate: '2027-01-04',
         dates: '4 lunedì',
         title: 'Laboratorio del legno',
         detail:
@@ -307,6 +350,7 @@ export const EVENT_CALENDARS = [
         slug: 'laboratorio-cartapesta-e-argilla',
       },
       {
+        isoDate: '2027-01-05',
         dates: '5 martedì',
         title: 'Laboratorio della creta',
         detail:
@@ -316,6 +360,7 @@ export const EVENT_CALENDARS = [
         slug: 'laboratorio-cartapesta-e-argilla',
       },
       {
+        isoDate: '2027-01-06',
         dates: '6 mercoledì',
         title: 'Mercatini di Natale & Laboratorio Yoga Bambini (17:00–18:00)',
         detail:
@@ -325,6 +370,7 @@ export const EVENT_CALENDARS = [
         slug: 'mercatini-di-natale-in-villa',
       },
       {
+        isoDate: '2027-01-09',
         dates: '9 sabato',
         title: 'Musica dal vivo',
         detail:

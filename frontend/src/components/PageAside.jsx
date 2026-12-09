@@ -18,6 +18,7 @@ const MENU = [
 ];
 
 const QUICK_CALENDAR = [
+  { when: '9 dicembre · ore 16:00', label: 'Laboratorio Palline di Natale Bambini', to: '/articolo/laboratorio-palline-di-natale' },
   { when: '23 – 27 dicembre', label: 'Il Villaggio di Babbo Natale', to: '/articolo/villaggio-di-babbo-natale' },
   { when: '8, 10, 15, 17, 28–31 dic', label: 'Holistic Yoga Walking & Yoga Bambini', to: '/articolo/cristiana-vergari-yoga-villa-comunale' },
   { when: '13, 20, 27 dic · 3 gen', label: 'Passeggiate con i Pony', to: '/articolo/passeggiata-con-i-pony' },

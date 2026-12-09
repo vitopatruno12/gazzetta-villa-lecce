@@ -102,10 +102,28 @@ const CUSTOM_ALBUM_EVENTS = {
     emptyVideoTitle: 'Video dei laboratori in arrivo',
     emptyVideoText: 'I video di Villa Lab verranno caricati qui.',
   },
+  'laboratorio-palline-di-natale': {
+    thumbSrc: '/eventi/laboratorio-palline-natale/locandina.jpg',
+    isLogoFit: false,
+    kickerKind: 'Laboratorio per Bambini · Natale in Villa',
+    posterKicker: 'Locandina ufficiale',
+    fotoTabLabel: 'Foto laboratorio',
+    videoTabLabel: 'Video',
+    hintText:
+      'Seleziona qui sotto Foto laboratorio oppure Video per consultare la locandina, gli scatti delle creazioni dei bambini e L’Albero di Natale dei Bambini in Villa Comunale.',
+    linkLabel: 'Vai alla scheda del Laboratorio di Palline di Natale →',
+    emptyFotoTitle: 'Foto del laboratorio in arrivo',
+    emptyFotoText:
+      'Le foto del Laboratorio di Palline di Natale e de L’Albero di Natale dei Bambini verranno caricate qui.',
+    emptyVideoTitle: 'Video del laboratorio in arrivo',
+    emptyVideoText:
+      'I video del Laboratorio di Palline di Natale per bambini verranno caricati qui.',
+  },
 };
 
 const EVENT_PRIORITY = [
   'un-natale-in-villa',
+  'laboratorio-palline-di-natale',
   'musica-live-e-jam-session',
   'villaggio-di-babbo-natale',
   'the-dytt',
