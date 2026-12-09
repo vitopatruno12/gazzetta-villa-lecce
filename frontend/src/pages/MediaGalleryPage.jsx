@@ -10,7 +10,6 @@ import {
   SLUG_CATEGORIES,
   categoryLabelOf,
 } from '../data/eventsCalendar';
-import { EXTRA_VIDEOS } from '../data/extraVideos';
 import { PROJECT_PATH, PROJECT_PHOTOS_PATH, PROJECT_VIDEO } from '../data/project';
 
 export const MEDIA_FILTERS = [
@@ -201,7 +200,9 @@ export default function MediaGalleryPage() {
   }, []);
 
   const orderedEvents = useMemo(() => {
-    const events = articles.filter((a) => a.type === 'evento' && a.slug !== 'trh-this');
+    const events = articles.filter(
+      (a) => a.type === 'evento' && a.slug !== 'trh-this' && a.slug !== 'video-sidebar-home'
+    );
     return [...events].sort((a, b) => {
       const ia = EVENT_PRIORITY.indexOf(a.slug);
       const ib = EVENT_PRIORITY.indexOf(b.slug);
@@ -224,12 +225,6 @@ export default function MediaGalleryPage() {
       if (ib !== -1) return 1;
       return 0;
     });
-
-    for (const extra of EXTRA_VIDEOS) {
-      if (!extra.videoUrl || seenUrls.has(extra.videoUrl)) continue;
-      seenUrls.add(extra.videoUrl);
-      list.push({ ...extra });
-    }
 
     for (const art of sortedForVideo) {
       const artVideoUrls = [art.video_url, ...parseJsonArray(art.video_urls)].filter(Boolean);

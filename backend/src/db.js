@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { PRESS_VILLA_TORNA_A_SPLENDERE } from './data/pressVillaTornaASplendere.js';
+import { CALENDAR_SEED } from './data/calendarSeed.js';
 
 dotenv.config();
 
@@ -69,8 +70,8 @@ async function ensureCompanyLogos() {
        VALUES ($1, $2, $3, $4, 'Lecce')
        ON CONFLICT (slug) DO UPDATE
          SET name = EXCLUDED.name,
-             logo_url = EXCLUDED.logo_url,
-             website = COALESCE(EXCLUDED.website, companies.website)`,
+             logo_url = COALESCE(companies.logo_url, EXCLUDED.logo_url),
+             website = COALESCE(companies.website, EXCLUDED.website)`,
       [name, slug, logo, website]
     );
   }
@@ -161,10 +162,98 @@ export async function initDb() {
   await ensureJemSectionEvent();
   await ensureTrhThisEvent();
   await ensureDecemberConcerts();
+  await ensureSidebarHomeVideos();
+  await ensureCalendarTables();
   await ensureClientAccounts();
   await ensureDisplayAdSlots();
   await ensureReviewsAndCollaborations();
   await ensureAdminFromEnv();
+}
+
+async function ensureCalendarTables() {
+  await queryImpl(`
+    CREATE TABLE IF NOT EXISTS calendar_periods (
+      id TEXT PRIMARY KEY,
+      period_label TEXT NOT NULL,
+      subtitle TEXT DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0
+    )
+  `);
+  await queryImpl(`
+    CREATE TABLE IF NOT EXISTS calendar_entries (
+      id SERIAL PRIMARY KEY,
+      period_id TEXT NOT NULL REFERENCES calendar_periods(id) ON DELETE CASCADE,
+      iso_date DATE NOT NULL,
+      dates_label TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL,
+      detail TEXT DEFAULT '',
+      time_badge TEXT DEFAULT '',
+      poster TEXT DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'musica',
+      extra_categories TEXT NOT NULL DEFAULT '[]',
+      article_slug TEXT DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await queryImpl(
+    `CREATE INDEX IF NOT EXISTS idx_calendar_entries_period_date
+       ON calendar_entries (period_id, iso_date, sort_order)`
+  );
+
+  const { rows } = await queryImpl('SELECT COUNT(*)::int AS n FROM calendar_periods');
+  if ((rows[0]?.n || 0) > 0) return;
+
+  for (const block of CALENDAR_SEED) {
+    await queryImpl(
+      `INSERT INTO calendar_periods (id, period_label, subtitle, sort_order)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (id) DO NOTHING`,
+      [block.id, block.period, block.subtitle || '', block.sort_order || 0]
+    );
+    let sort = 0;
+    for (const en of block.entries || []) {
+      sort += 1;
+      await queryImpl(
+        `INSERT INTO calendar_entries
+           (period_id, iso_date, dates_label, title, detail, time_badge, poster,
+            category, extra_categories, article_slug, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [
+          block.id,
+          en.iso_date,
+          en.dates_label || '',
+          en.title,
+          en.detail || '',
+          en.time_badge || '',
+          en.poster || '',
+          en.category || 'musica',
+          JSON.stringify(en.extra_categories || []),
+          en.article_slug || '',
+          sort,
+        ]
+      );
+    }
+  }
+}
+
+const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
+
+async function ensureSidebarHomeVideos() {
+  await queryImpl(
+    `INSERT INTO articles
+       (slug, title, subtitle, body, type, status, location, cover_url, video_url, video_urls, gallery_urls, published_at)
+     VALUES ($1, $2, $3, $4, 'evento', 'published', $5, NULL, NULL, '[]', '[]', NOW())
+     ON CONFLICT (slug) DO NOTHING`,
+    [
+      SIDEBAR_VIDEOS_SLUG,
+      'Video sidebar Home',
+      'Video in evidenza nella colonna destra della Home',
+      'Sezione tecnica per i video della sidebar Home. Gestisci i video dal pannello admin → Video sidebar Home.',
+      'Villa Comunale di Lecce',
+    ]
+  );
 }
 
 async function ensureAdminFromEnv() {
@@ -313,13 +402,6 @@ async function ensureDisplayAdSlots() {
          RETURNING id`,
         [companyId, item.campaign, item.priority]
       );
-    } else {
-      await queryImpl(
-        `UPDATE ad_campaigns
-         SET status = 'active', priority = $2, ends_at = NOW() + INTERVAL '90 days'
-         WHERE id = $1`,
-        [campaign.rows[0].id, item.priority]
-      );
     }
     const campaignId = campaign.rows[0].id;
 
@@ -333,10 +415,7 @@ async function ensureDisplayAdSlots() {
         [campaignId, slot.rows[0].id, image]
       );
       if (existing.rows.length) {
-        await queryImpl(
-          `UPDATE ad_creatives SET active = TRUE, title = $2, click_url = $3 WHERE id = $1`,
-          [existing.rows[0].id, title, clickUrl || '/sponsor']
-        );
+        // Non riattivare creatività disattivate dall’admin
         continue;
       }
       await queryImpl(
@@ -836,48 +915,14 @@ async function ensureDecemberConcerts() {
   await queryImpl(
     `UPDATE articles SET video_url = NULL WHERE slug = 'nitecity' AND video_url = '/video/sabati-in-villa.mp4'`
   );
-  await queryImpl(
-    `UPDATE articles
-     SET video_url = $1,
-         video_urls = $2,
-         gallery_urls = $3
-     WHERE slug = 'nitecity'`,
-    [
-      '/eventi/nitecity/intervista-spettacolo-cantanti.mp4',
-      JSON.stringify(NITECITY_VIDEOS),
-      JSON.stringify(NITECITY_PHOTOS),
-    ]
-  );
+  // Seed solo al primo inserimento: dopo l’admin è la fonte di verità
+  // (testo, stato, media). Non riscrivere nulla su eventi già presenti.
   for (const concert of DECEMBER_CONCERTS) {
     await queryImpl(
       `INSERT INTO articles
          (slug, title, subtitle, body, type, status, cover_url, video_url, video_urls, gallery_urls, event_start, location, published_at)
        VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, $8, $9, $10, NOW() - INTERVAL '3 days')
-       ON CONFLICT (slug) DO UPDATE
-         SET title = EXCLUDED.title,
-             subtitle = EXCLUDED.subtitle,
-             body = EXCLUDED.body,
-             type = 'evento',
-             status = 'published',
-             cover_url = EXCLUDED.cover_url,
-             video_url = COALESCE(articles.video_url, EXCLUDED.video_url),
-             video_urls = CASE
-               WHEN articles.video_urls IS NOT NULL
-                    AND articles.video_urls <> ''
-                    AND articles.video_urls <> '[]'
-               THEN articles.video_urls
-               ELSE EXCLUDED.video_urls
-             END,
-             gallery_urls = CASE
-               WHEN articles.gallery_urls IS NOT NULL
-                    AND articles.gallery_urls <> ''
-                    AND articles.gallery_urls <> '[]'
-                    AND articles.gallery_urls NOT LIKE '%trh-this%'
-               THEN articles.gallery_urls
-               ELSE EXCLUDED.gallery_urls
-             END,
-             event_start = EXCLUDED.event_start,
-             location = EXCLUDED.location`,
+       ON CONFLICT (slug) DO NOTHING`,
       [
         concert.slug,
         concert.title,
@@ -898,41 +943,7 @@ async function ensureDecemberConcerts() {
       `INSERT INTO articles
          (slug, title, subtitle, body, type, status, cover_url, video_url, video_urls, gallery_urls, event_start, event_end, location, published_at)
        VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, $8, $9, $10, $11, NOW() - INTERVAL '2 days')
-       ON CONFLICT (slug) DO UPDATE
-         SET title = EXCLUDED.title,
-             subtitle = EXCLUDED.subtitle,
-             body = EXCLUDED.body,
-             type = 'evento',
-             status = 'published',
-             cover_url = EXCLUDED.cover_url,
-             video_url = COALESCE(EXCLUDED.video_url, articles.video_url),
-             video_urls = CASE
-               WHEN EXCLUDED.slug IN (
-                 'laboratorio-cartapesta-e-argilla',
-                 'mercatini-di-natale-in-villa'
-               )
-               THEN EXCLUDED.video_urls
-               WHEN articles.video_urls IS NOT NULL
-                    AND articles.video_urls <> ''
-                    AND articles.video_urls <> '[]'
-               THEN articles.video_urls
-               ELSE EXCLUDED.video_urls
-             END,
-             gallery_urls = CASE
-               WHEN EXCLUDED.slug IN (
-                 'laboratorio-cartapesta-e-argilla',
-                 'mercatini-di-natale-in-villa'
-               )
-               THEN EXCLUDED.gallery_urls
-               WHEN articles.gallery_urls IS NOT NULL
-                    AND articles.gallery_urls <> ''
-                    AND articles.gallery_urls <> '[]'
-               THEN articles.gallery_urls
-               ELSE EXCLUDED.gallery_urls
-             END,
-             event_start = EXCLUDED.event_start,
-             event_end = EXCLUDED.event_end,
-             location = EXCLUDED.location`,
+       ON CONFLICT (slug) DO NOTHING`,
       [
         item.slug,
         item.title,
@@ -950,57 +961,10 @@ async function ensureDecemberConcerts() {
   }
 
   await queryImpl(
-    `UPDATE articles
-     SET video_url = $1,
-         video_urls = $2,
-         gallery_urls = $3
-     WHERE slug = 'laboratorio-cartapesta-e-argilla'`,
-    [
-      '/eventi/villa-lab/video-villa-lab.mp4',
-      JSON.stringify(VILLA_LAB_VIDEOS),
-      JSON.stringify(VILLA_LAB_GALLERY),
-    ]
-  );
-
-  await queryImpl(
-    `UPDATE articles
-     SET video_url = $1,
-         video_urls = $2,
-         gallery_urls = $3
-     WHERE slug = 'mercatini-di-natale-in-villa'`,
-    [
-      '/eventi/mercatini-artigianato/video-interviste-mercatini.mp4',
-      JSON.stringify([
-        '/eventi/mercatini-artigianato/video-interviste-mercatini.mp4',
-        '/eventi/mercatini-artigianato/video-inizia-il-natale-mercatini.mp4',
-      ]),
-      JSON.stringify([
-        '/eventi/mercatini-artigianato/foto-01.jpg',
-        '/eventi/mercatini-artigianato/foto-02.jpg',
-        '/eventi/mercatini-artigianato/foto-03.jpg',
-        '/eventi/mercatini-artigianato/foto-04.jpg',
-        '/eventi/mercatini-artigianato/foto-05.jpg',
-        '/eventi/mercatini-artigianato/foto-06.jpg',
-      ]),
-    ]
-  );
-
-  await queryImpl(
     `INSERT INTO articles
        (slug, title, subtitle, body, type, status, cover_url, video_url, gallery_urls, location, event_start, event_end, published_at)
      VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, $8, $9, $10, NOW())
-     ON CONFLICT (slug) DO UPDATE
-       SET title = EXCLUDED.title,
-           subtitle = EXCLUDED.subtitle,
-           body = EXCLUDED.body,
-           type = 'evento',
-           status = 'published',
-           cover_url = EXCLUDED.cover_url,
-           video_url = EXCLUDED.video_url,
-           gallery_urls = EXCLUDED.gallery_urls,
-           location = EXCLUDED.location,
-           event_start = EXCLUDED.event_start,
-           event_end = EXCLUDED.event_end`,
+     ON CONFLICT (slug) DO NOTHING`,
     [
       'un-natale-in-villa',
       'Natale in Villa',

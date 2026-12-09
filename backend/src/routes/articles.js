@@ -10,20 +10,22 @@ function makeSlug(title) {
   return `${base}-${Date.now().toString(36)}`;
 }
 
-function normalizeJsonArrayField(val) {
-  if (val == null || val === '') return null;
+function normalizeJsonArrayField(val, { allowEmpty = false } = {}) {
+  if (val == null || val === '') return allowEmpty ? '[]' : null;
   if (Array.isArray(val)) {
     const clean = val.map((x) => String(x || '').trim()).filter(Boolean);
-    return clean.length ? JSON.stringify(clean) : null;
+    if (clean.length) return JSON.stringify(clean);
+    return allowEmpty ? '[]' : null;
   }
   if (typeof val === 'string') {
     const trimmed = val.trim();
-    if (!trimmed) return null;
+    if (!trimmed) return allowEmpty ? '[]' : null;
     try {
       const parsed = JSON.parse(trimmed);
       if (Array.isArray(parsed)) {
         const clean = parsed.map((x) => String(x || '').trim()).filter(Boolean);
-        return clean.length ? JSON.stringify(clean) : null;
+        if (clean.length) return JSON.stringify(clean);
+        return allowEmpty ? '[]' : null;
       }
     } catch {
       // Consenti anche elenco separato da a-capo
@@ -31,10 +33,11 @@ function normalizeJsonArrayField(val) {
         .split(/\r?\n/)
         .map((l) => l.trim())
         .filter(Boolean);
-      return lines.length ? JSON.stringify(lines) : null;
+      if (lines.length) return JSON.stringify(lines);
+      return allowEmpty ? '[]' : null;
     }
   }
-  return null;
+  return allowEmpty ? '[]' : null;
 }
 
 /** Pubblico: elenco articoli pubblicati */
@@ -103,8 +106,8 @@ router.post('/', requireStaff, async (req, res) => {
   const slug = b.slug || makeSlug(b.title);
   const status = b.status || 'draft';
   const publishedAt = status === 'published' ? new Date() : null;
-  const galleryUrls = normalizeJsonArrayField(b.gallery_urls);
-  const videoUrls = normalizeJsonArrayField(b.video_urls);
+  const galleryUrls = normalizeJsonArrayField(b.gallery_urls, { allowEmpty: true });
+  const videoUrls = normalizeJsonArrayField(b.video_urls, { allowEmpty: true });
 
   const { rows } = await query(
     `INSERT INTO articles
@@ -121,7 +124,7 @@ router.post('/', requireStaff, async (req, res) => {
       status,
       b.cover_url || null,
       galleryUrls,
-      b.video_url || null,
+      b.video_url !== undefined ? b.video_url || null : null,
       videoUrls,
       b.location || null,
       b.event_start || null,
@@ -146,9 +149,13 @@ router.put('/:id', requireStaff, async (req, res) => {
   if (status === 'published' && !publishedAt) publishedAt = new Date();
 
   const galleryUrls =
-    b.gallery_urls !== undefined ? normalizeJsonArrayField(b.gallery_urls) : prev.gallery_urls;
+    b.gallery_urls !== undefined
+      ? normalizeJsonArrayField(b.gallery_urls, { allowEmpty: true })
+      : prev.gallery_urls;
   const videoUrls =
-    b.video_urls !== undefined ? normalizeJsonArrayField(b.video_urls) : prev.video_urls;
+    b.video_urls !== undefined
+      ? normalizeJsonArrayField(b.video_urls, { allowEmpty: true })
+      : prev.video_urls;
 
   const { rows } = await query(
     `UPDATE articles SET

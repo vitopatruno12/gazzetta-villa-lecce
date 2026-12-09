@@ -13,6 +13,7 @@ import adsRoutes from './routes/ads.js';
 import mediaRoutes from './routes/media.js';
 import reviewsRoutes from './routes/reviews.js';
 import collaborationsRoutes from './routes/collaborations.js';
+import calendarRoutes from './routes/calendar.js';
 import seoRoutes, { renderSeoIndexHtml } from './routes/seo.js';
 import { initDb, pool } from './db.js';
 
@@ -68,6 +69,7 @@ app.use('/api/ads', adsRoutes);
 app.use('/api/media', mediaRoutes);
 app.use('/api/reviews', reviewsRoutes);
 app.use('/api/collaborations', collaborationsRoutes);
+app.use('/api/calendar', calendarRoutes);
 
 const frontendDist = path.resolve(__dirname, '..', '..', 'frontend', 'dist');
 const frontendIndex = path.join(frontendDist, 'index.html');

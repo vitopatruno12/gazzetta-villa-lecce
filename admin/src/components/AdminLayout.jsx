@@ -21,6 +21,8 @@ export default function AdminLayout() {
             </NavLink>
             <NavLink to="/articoli">Articoli</NavLink>
             <NavLink to="/archivio">Archivio foto/video</NavLink>
+            <NavLink to="/video-sidebar">Video sidebar Home</NavLink>
+            <NavLink to="/calendario">Calendario Appuntamenti</NavLink>
             <NavLink to="/aziende">Aziende</NavLink>
             <NavLink to="/pubblicita">Pubblicità</NavLink>
             <NavLink to="/community">Recensioni & Collabora</NavLink>

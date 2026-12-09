@@ -15,7 +15,6 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { API_BASE_URL, apiGet, fetchLecceWeather, resolveMediaUrl } from './src/api';
 import {
-  EVENT_CALENDARS,
   EVENT_CATEGORIES,
   categoryLabelOf,
   entryMatchesCategory,
@@ -86,6 +85,7 @@ function VillaAppContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [articles, setArticles] = useState([]);
   const [companies, setCompanies] = useState([]);
+  const [calendars, setCalendars] = useState([]);
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -97,12 +97,14 @@ function VillaAppContent() {
     else setLoading(true);
     setError('');
     try {
-      const [artRows, compRows] = await Promise.all([
+      const [artRows, compRows, calRows] = await Promise.all([
         apiGet('/api/articles?limit=50'),
         apiGet('/api/companies').catch(() => []),
+        apiGet('/api/calendar').catch(() => []),
       ]);
       setArticles(Array.isArray(artRows) ? artRows : []);
       setCompanies(Array.isArray(compRows) ? compRows.filter((c) => c.logo_url) : []);
+      setCalendars(Array.isArray(calRows) ? calRows : []);
     } catch (e) {
       setError(`${e.message} (${API_BASE_URL})`);
     } finally {
@@ -177,11 +179,15 @@ function VillaAppContent() {
   );
   const filteredCalendars = useMemo(
     () =>
-      EVENT_CALENDARS.map((block) => ({
-        ...block,
-        entries: block.entries.filter((entry) => entryMatchesCategory(entry, eventCategory)),
-      })).filter((b) => b.entries.length > 0),
-    [eventCategory]
+      calendars
+        .map((block) => ({
+          ...block,
+          entries: (block.entries || []).filter((entry) =>
+            entryMatchesCategory(entry, eventCategory)
+          ),
+        }))
+        .filter((b) => b.entries.length > 0),
+    [calendars, eventCategory]
   );
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

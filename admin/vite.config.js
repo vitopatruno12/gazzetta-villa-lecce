@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const BACKEND_PORT = 4000;
-const PROXY_PREFIXES = ['/api', '/uploads'];
+const PROXY_PREFIXES = ['/api', '/uploads', '/eventi', '/video', '/progetto', '/pubblicita'];
 
 function checkPortOnce(port, host = '127.0.0.1', timeoutMs = 250) {
   return new Promise((resolve) => {
@@ -62,6 +62,10 @@ export default defineConfig(({ command }) => ({
     proxy: {
       '/api': 'http://127.0.0.1:4000',
       '/uploads': 'http://127.0.0.1:4000',
+      '/eventi': 'http://127.0.0.1:4000',
+      '/video': 'http://127.0.0.1:4000',
+      '/progetto': 'http://127.0.0.1:4000',
+      '/pubblicita': 'http://127.0.0.1:4000',
     },
   },
 }));

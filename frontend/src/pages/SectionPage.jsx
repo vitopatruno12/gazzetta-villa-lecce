@@ -6,7 +6,6 @@ import FacebookVideo from '../components/FacebookVideo';
 import PageAside from '../components/PageAside';
 import SeoHead, { SITE_URL } from '../components/SeoHead';
 import {
-  EVENT_CALENDARS,
   EVENT_CATEGORIES,
   SLUG_CATEGORIES,
   categoryLabelOf,
@@ -233,6 +232,7 @@ export default function SectionPage() {
   const { type } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [articles, setArticles] = useState([]);
+  const [calendars, setCalendars] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const isEvents = type === 'evento';
@@ -246,11 +246,20 @@ export default function SectionPage() {
 
   useEffect(() => {
     setLoading(true);
-    apiGet(`/api/articles?type=${encodeURIComponent(type)}&limit=50`)
-      .then(setArticles)
-      .catch(() => setArticles([]))
-      .finally(() => setLoading(false));
-  }, [type]);
+    const articlesReq = apiGet(`/api/articles?type=${encodeURIComponent(type)}&limit=50`)
+      .then((rows) =>
+        setArticles(
+          (Array.isArray(rows) ? rows : []).filter((a) => a.slug !== 'video-sidebar-home')
+        )
+      )
+      .catch(() => setArticles([]));
+    const calendarReq = isEvents
+      ? apiGet('/api/calendar')
+          .then((rows) => setCalendars(Array.isArray(rows) ? rows : []))
+          .catch(() => setCalendars([]))
+      : Promise.resolve(setCalendars([]));
+    Promise.all([articlesReq, calendarReq]).finally(() => setLoading(false));
+  }, [type, isEvents]);
 
   function onSelectCategory(nextCategory) {
     if (!nextCategory || nextCategory === 'tutti') {
@@ -274,10 +283,14 @@ export default function SectionPage() {
   const nextEvent = isEvents ? nextUpcomingEvent(visibleArticles) : null;
 
   const visibleCalendars = isEvents
-    ? EVENT_CALENDARS.map((block) => ({
-        ...block,
-        entries: block.entries.filter((entry) => entryMatchesCategory(entry, selectedCategory)),
-      })).filter((block) => block.entries.length > 0)
+    ? calendars
+        .map((block) => ({
+          ...block,
+          entries: (block.entries || []).filter((entry) =>
+            entryMatchesCategory(entry, selectedCategory)
+          ),
+        }))
+        .filter((block) => block.entries.length > 0)
     : [];
 
   const seoConfig = isEvents
@@ -390,7 +403,11 @@ export default function SectionPage() {
                   <div className="section-kicker mb-1">Il calendario ufficiale · Natale in Villa</div>
                   <h2 className="events-calendar-heading mb-0">
                     Gli appuntamenti in programma
-                    {selectedCategory !== 'tutti' ? ` · ${categoryLabelOf(selectedCategory)}` : ' (Dicembre 2026 – Gennaio 2027)'}
+                    {selectedCategory !== 'tutti'
+                      ? ` · ${categoryLabelOf(selectedCategory)}`
+                      : calendars.length
+                        ? ` (${calendars.map((c) => c.period).join(' – ')})`
+                        : ''}
                   </h2>
                 </div>
                 <button

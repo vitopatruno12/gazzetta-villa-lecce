@@ -53,6 +53,12 @@ export default function DashboardPage() {
         <Link className="btn btn-dark" to="/archivio">
           Archivio foto e video
         </Link>
+        <Link className="btn btn-outline-dark" to="/video-sidebar">
+          Video sidebar Home
+        </Link>
+        <Link className="btn btn-outline-dark" to="/calendario">
+          Calendario Appuntamenti
+        </Link>
         <Link className="btn btn-outline-secondary" to="/articoli/nuovo?sezione=archivio">
           Nuova sezione Archivio
         </Link>

@@ -44,7 +44,7 @@ export default function ArchivePage() {
   }, []);
 
   const events = useMemo(() => {
-    const list = rows.filter((r) => r.type === 'evento');
+    const list = rows.filter((r) => r.type === 'evento' && r.slug !== 'video-sidebar-home');
     const needle = q.trim().toLowerCase();
     if (!needle) return list;
     return list.filter(
@@ -70,9 +70,14 @@ export default function ArchivePage() {
             sezioni evento se mancano.
           </p>
         </div>
-        <Button as={Link} to="/articoli/nuovo?sezione=archivio" variant="dark">
-          + Nuova sezione Archivio
-        </Button>
+        <div className="d-flex flex-wrap gap-2">
+          <Button as={Link} to="/video-sidebar" variant="outline-dark">
+            Video sidebar Home
+          </Button>
+          <Button as={Link} to="/articoli/nuovo?sezione=archivio" variant="dark">
+            + Nuova sezione Archivio
+          </Button>
+        </div>
       </div>
 
       {error && <Alert variant="danger">{error}</Alert>}

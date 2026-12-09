@@ -5,12 +5,23 @@ import { apiGet } from '../api/client';
 import AdSlot from '../components/AdSlot';
 import SeoHead, { SITE_URL } from '../components/SeoHead';
 import SponsorBanners from '../components/SponsorBanners';
-import FacebookVideo from '../components/FacebookVideo';
-import { EXTRA_VIDEOS } from '../data/extraVideos';
+import FacebookVideo, { videoPosterOf } from '../components/FacebookVideo';
 import { PROJECT_ARTICLE_SLUG } from '../data/project';
 import { typeLabel } from '../data/typeLabels';
 
+function parseJsonArray(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter(Boolean);
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
 const NATALE_SLUG = 'un-natale-in-villa';
+const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
 const CARD_GAP = 20;
 
 const HOME_EVENT_ORDER = [
@@ -178,7 +189,10 @@ export default function HomePage() {
   const news = useMemo(
     () =>
       articles.filter(
-        (article) => article.slug !== NATALE_SLUG && article.slug !== PROJECT_ARTICLE_SLUG
+        (article) =>
+          article.slug !== NATALE_SLUG &&
+          article.slug !== PROJECT_ARTICLE_SLUG &&
+          article.slug !== SIDEBAR_VIDEOS_SLUG
       ),
     [articles]
   );
@@ -206,6 +220,21 @@ export default function HomePage() {
   ]
     .filter(Boolean)
     .slice(0, 6);
+
+  /** Video sidebar Home: solo dalla sezione admin `video-sidebar-home`. */
+  const homeSidebarVideos = useMemo(() => {
+    const art = articles.find((a) => a.slug === SIDEBAR_VIDEOS_SLUG);
+    if (!art) return [];
+    const urls = [art.video_url, ...parseJsonArray(art.video_urls)].filter(Boolean);
+    const unique = [...new Set(urls)];
+    return unique.map((url, idx) => ({
+      id: `home-sidebar-vid-${idx}`,
+      title: unique.length > 1 ? `Video ${idx + 1}` : 'In evidenza',
+      videoUrl: url,
+      posterUrl: videoPosterOf(url),
+      to: '/foto?categoria=video',
+    }));
+  }, [articles]);
 
   // Mettiamo Notizie e Avvisi sopra, ed Eventi come sezione finale bilanciata al pixel con la sidebar
   const groups = useMemo(() => {
@@ -604,10 +633,10 @@ export default function HomePage() {
         <Col lg={4} className="home-side" ref={sideRef}>
           <div className="home-side-sticky">
             <AdSlot code="sidebar-home" variant="panel" className="mb-3" />
-            {EXTRA_VIDEOS.map((vid) => (
+            {homeSidebarVideos.map((vid) => (
               <section key={vid.id} className="sidebar-block home-side-video mb-3">
                 <h2 className="section-head home-side-video-title">
-                  {vid.homeHeading || vid.title}
+                  Video · {vid.title}
                 </h2>
                 <FacebookVideo url={vid.videoUrl} poster={vid.posterUrl} title={vid.title} />
               </section>

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiGet } from '../api/client';
-import { EVENT_CALENDARS, EVENT_CATEGORIES } from '../data/eventsCalendar';
-import { EXTRA_VIDEOS } from '../data/extraVideos';
+import { EVENT_CATEGORIES } from '../data/eventsCalendar';
 import { STAFF_CONTACTS } from '../data/social';
 import AdSlot from './AdSlot';
 import FacebookVideo from './FacebookVideo';
@@ -17,16 +16,29 @@ const MENU = [
   { to: '/progetto', label: 'Il progetto' },
 ];
 
-const QUICK_CALENDAR = [
-  { when: '9 dicembre · ore 16:00', label: 'Laboratorio Palline di Natale Bambini', to: '/articolo/laboratorio-palline-di-natale' },
-  { when: '23 – 27 dicembre', label: 'Il Villaggio di Babbo Natale', to: '/articolo/villaggio-di-babbo-natale' },
-  { when: '8, 10, 15, 17, 28–31 dic', label: 'Holistic Yoga Walking & Yoga Bambini', to: '/articolo/cristiana-vergari-yoga-villa-comunale' },
-  { when: '13, 20, 27 dic · 3 gen', label: 'Passeggiate con i Pony', to: '/articolo/passeggiata-con-i-pony' },
-  { when: 'Dal 5 dic al 6 gen', label: 'Mercatini di Natale in Villa', to: '/articolo/mercatini-di-natale-in-villa' },
-  { when: '5, 8, 12, 19, 26 dic · 2, 9 gen', label: 'Musica dal vivo in Villa', to: '/articolo/musica-live-e-jam-session' },
-  { when: '11 e 24 dic · 1 gen (17–20)', label: 'Spettacolo con i falchi', to: '/articolo/spettacolo-con-i-falchi' },
-  { when: '7, 28, 29 dic · 2, 4, 5 gen', label: 'Laboratori legno, cartapesta e creta', to: '/articolo/laboratorio-cartapesta-e-argilla' },
-];
+function localIsoToday() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function buildQuickCalendar(calendars) {
+  const today = localIsoToday();
+  const flat = [];
+  for (const block of calendars || []) {
+    for (const en of block.entries || []) {
+      if (!en.isoDate || en.isoDate < today) continue;
+      flat.push({
+        when: [en.dates, en.timeBadge].filter(Boolean).join(' · '),
+        label: en.title,
+        to: en.slug ? `/articolo/${en.slug}` : '/sezione/evento#calendario',
+      });
+    }
+  }
+  return flat.slice(0, 8);
+}
 
 const PROJECT_SLIDE_GROUPS = [
   {
@@ -117,6 +129,7 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
 
   const [articles, setArticles] = useState([]);
   const [companies, setCompanies] = useState([]);
+  const [calendars, setCalendars] = useState([]);
   const [visibleCount, setVisibleCount] = useState(6);
 
   useEffect(() => {
@@ -126,10 +139,18 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
     apiGet('/api/companies')
       .then((rows) => setCompanies(Array.isArray(rows) ? rows.filter((c) => c.logo_url) : []))
       .catch(() => setCompanies([]));
+    apiGet('/api/calendar')
+      .then((rows) => setCalendars(Array.isArray(rows) ? rows : []))
+      .catch(() => setCalendars([]));
   }, []);
 
+  const quickCalendar = useMemo(() => buildQuickCalendar(calendars), [calendars]);
+
   const others = useMemo(
-    () => articles.filter((article) => article.slug !== excludeSlug),
+    () =>
+      articles.filter(
+        (article) => article.slug !== excludeSlug && article.slug !== 'video-sidebar-home'
+      ),
     [articles, excludeSlug]
   );
 
@@ -142,28 +163,19 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
   const allVideos = useMemo(() => {
     const list = [];
     const seen = new Set();
-    for (const extra of EXTRA_VIDEOS) {
-      if (!extra.videoUrl || seen.has(extra.videoUrl)) continue;
-      seen.add(extra.videoUrl);
-      list.push({
-        id: extra.id,
-        title: extra.title,
-        subtitle: extra.subtitle,
-        videoUrl: extra.videoUrl,
-        posterUrl: extra.posterUrl,
-        to: extra.to,
-      });
-    }
     for (const art of ordered) {
-      if (!art.video_url || seen.has(art.video_url)) continue;
-      seen.add(art.video_url);
-      list.push({
-        id: `art-vid-${art.id}`,
-        title: art.title,
-        subtitle: art.subtitle,
-        videoUrl: art.video_url,
-        posterUrl: undefined,
-        to: `/articolo/${art.slug}`,
+      const urls = [art.video_url, ...parseGallery(art.video_urls)].filter(Boolean);
+      urls.forEach((url, idx) => {
+        if (seen.has(url)) return;
+        seen.add(url);
+        list.push({
+          id: `art-vid-${art.id}-${idx}`,
+          title: art.title,
+          subtitle: art.subtitle,
+          videoUrl: url,
+          posterUrl: undefined,
+          to: `/articolo/${art.slug}`,
+        });
       });
     }
     return list;
@@ -289,8 +301,8 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
       });
     }
 
-    // 4. Appuntamenti chiave
-    const quickItems = QUICK_CALENDAR.filter((item) => !item.to.endsWith(`/${excludeSlug}`));
+    // 4. Appuntamenti chiave (dal calendario admin)
+    const quickItems = quickCalendar.filter((item) => !item.to.endsWith(`/${excludeSlug}`));
     if (quickItems.length > 0) {
       blocks.push({
         key: 'quick-calendar',
@@ -299,7 +311,7 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
             <h2 className="section-head">Appuntamenti chiave</h2>
             <ul className="list-unstyled mb-0">
               {quickItems.map((item) => (
-                <li key={item.to}>
+                <li key={`${item.to}-${item.when}-${item.label}`}>
                   <div className="section-kicker mb-1">{item.when}</div>
                   <Link to={item.to} className="aside-title">
                     {item.label}
@@ -388,7 +400,7 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
       allVideos.length,
       photoGroups.length,
       PROJECT_SLIDE_GROUPS.length,
-      EVENT_CALENDARS.length
+      calendars.length
     );
 
     for (let r = 0; r < maxRounds; r += 1) {
@@ -476,8 +488,8 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
         });
       }
 
-      if (EVENT_CALENDARS[r]) {
-        const cal = EVENT_CALENDARS[r];
+      if (calendars[r]) {
+        const cal = calendars[r];
         const key = `cal-summary-${cal.id}`;
         blocks.push({
           key,
@@ -486,8 +498,8 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
               <div className="section-kicker mb-1">Programma Ufficiale</div>
               <h3 className="aside-box-title">{cal.period}</h3>
               <ul className="list-unstyled mb-0">
-                {cal.entries.slice(0, 4).map((en, i) => (
-                  <li key={i}>
+                {(cal.entries || []).slice(0, 4).map((en, i) => (
+                  <li key={en.id || i}>
                     <div className="section-kicker mb-1">{en.dates}</div>
                     {en.slug ? (
                       <Link to={`/articolo/${en.slug}`} className="aside-title">
@@ -552,7 +564,7 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
     });
 
     return blocks;
-  }, [allPhotoTiles, allVideos, companies, excludeSlug, ordered]);
+  }, [allPhotoTiles, allVideos, calendars, companies, excludeSlug, ordered, quickCalendar]);
 
   useEffect(() => {
     heightCacheRef.current.clear();

@@ -133,7 +133,11 @@ export default function ArticleEditPage() {
         const url = await uploadSingleFile(file);
         uploaded.push(url);
       }
-      setForm((f) => ({ ...f, videos_list: [...f.videos_list, ...uploaded] }));
+      setForm((f) => ({
+        ...f,
+        video_url: f.video_url || uploaded[0] || '',
+        videos_list: [...f.videos_list, ...uploaded],
+      }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -145,20 +149,44 @@ export default function ArticleEditPage() {
   function addVideoLink() {
     const clean = newVideoLink.trim();
     if (!clean) return;
-    setForm((f) => ({ ...f, videos_list: [...f.videos_list, clean] }));
+    setForm((f) => ({
+      ...f,
+      video_url: f.video_url || clean,
+      videos_list: [...f.videos_list, clean],
+    }));
     setNewVideoLink('');
+  }
+
+  function removeVideoAt(idx) {
+    setForm((f) => {
+      const removed = f.videos_list[idx];
+      const nextList = f.videos_list.filter((_, i) => i !== idx);
+      const nextMain =
+        f.video_url && removed && f.video_url === removed
+          ? nextList[0] || ''
+          : f.video_url;
+      return { ...f, videos_list: nextList, video_url: nextMain };
+    });
   }
 
   const onSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    const uniqueVideos = [
+      ...new Set(
+        [form.video_url, ...form.videos_list]
+          .map((v) => String(v || '').trim())
+          .filter(Boolean)
+      ),
+    ];
     const payload = {
       ...form,
       company_id: form.company_id || null,
       event_start: form.event_start || null,
       event_end: form.event_end || null,
+      video_url: uniqueVideos[0] || '',
       gallery_urls: form.gallery_list,
-      video_urls: form.videos_list,
+      video_urls: uniqueVideos,
     };
     try {
       if (isNew) {
@@ -380,12 +408,7 @@ export default function ArticleEditPage() {
                     variant="link"
                     size="sm"
                     className="text-danger p-0"
-                    onClick={() =>
-                      setForm((f) => ({
-                        ...f,
-                        videos_list: f.videos_list.filter((_, i) => i !== idx),
-                      }))
-                    }
+                    onClick={() => removeVideoAt(idx)}
                   >
                     Rimuovi
                   </Button>
@@ -393,6 +416,10 @@ export default function ArticleEditPage() {
               ))}
             </ul>
           )}
+          <p className="text-muted small mt-2 mb-0">
+            Dopo aver caricato o rimosso foto/video, premi <strong>Salva</strong> per aggiornare
+            l’Archivio pubblico.
+          </p>
         </Form.Group>
 
         <Button type="submit" disabled={uploading}>

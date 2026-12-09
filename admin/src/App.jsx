@@ -9,6 +9,8 @@ import CompaniesPage from './pages/CompaniesPage';
 import AdsPage from './pages/AdsPage';
 import CommunityPage from './pages/CommunityPage';
 import ArchivePage from './pages/ArchivePage';
+import SidebarVideosPage from './pages/SidebarVideosPage';
+import CalendarPage from './pages/CalendarPage';
 
 function PrivateRoute({ children }) {
   if (!getToken()) return <Navigate to="/login" replace />;
@@ -32,6 +34,8 @@ export default function App() {
         <Route path="articoli/nuovo" element={<ArticleEditPage />} />
         <Route path="articoli/:id" element={<ArticleEditPage />} />
         <Route path="archivio" element={<ArchivePage />} />
+        <Route path="video-sidebar" element={<SidebarVideosPage />} />
+        <Route path="calendario" element={<CalendarPage />} />
         <Route path="aziende" element={<CompaniesPage />} />
         <Route path="pubblicita" element={<AdsPage />} />
         <Route path="community" element={<CommunityPage />} />
