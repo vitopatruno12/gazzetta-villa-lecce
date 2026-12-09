@@ -84,7 +84,8 @@ router.get('/slug/:slug', async (req, res) => {
 /** Admin: tutti gli articoli */
 router.get('/admin/all', requireStaff, async (_req, res) => {
   const { rows } = await query(
-    `SELECT id, slug, title, type, status, is_sponsored, published_at, updated_at
+    `SELECT id, slug, title, type, status, is_sponsored, cover_url, gallery_urls,
+            video_url, video_urls, event_start, published_at, updated_at
      FROM articles
      ORDER BY updated_at DESC`
   );

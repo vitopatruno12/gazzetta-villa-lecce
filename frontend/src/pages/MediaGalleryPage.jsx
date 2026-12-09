@@ -156,6 +156,9 @@ function isAlbumCardEvent(ev, cats) {
   if (CUSTOM_ALBUM_EVENTS[ev.slug]) return true;
   if (!ev.cover_url) return false;
   if (BAND_ALBUM_SLUGS.has(ev.slug)) return true;
+  // Qualsiasi evento pubblicato con locandina diventa sezione Archivio
+  // (anche se creata da pannello admin senza foto/video ancora).
+  if (ev.type === 'evento' && ev.slug !== 'musica-live-e-jam-session') return true;
   return (
     cats.length === 1 &&
     cats[0] === 'musica' &&

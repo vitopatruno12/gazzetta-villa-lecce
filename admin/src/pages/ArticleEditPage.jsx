@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Col, Form, Row, Spinner } from 'react-bootstrap';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 
 function parseArrayField(raw) {
@@ -33,9 +33,20 @@ const empty = {
 
 export default function ArticleEditPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const isNew = !id || id === 'nuovo';
+  const archiveMode = searchParams.get('sezione') === 'archivio';
   const navigate = useNavigate();
-  const [form, setForm] = useState(empty);
+  const [form, setForm] = useState(() =>
+    archiveMode
+      ? {
+          ...empty,
+          type: 'evento',
+          status: 'published',
+          location: 'Villa Comunale di Lecce',
+        }
+      : empty
+  );
   const [companies, setCompanies] = useState([]);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -152,10 +163,14 @@ export default function ArticleEditPage() {
     try {
       if (isNew) {
         const created = await api.post('/api/articles', payload);
-        navigate(`/articoli/${created.id}`);
+        navigate(
+          archiveMode
+            ? `/articoli/${created.id}?sezione=archivio`
+            : `/articoli/${created.id}`
+        );
       } else {
         await api.put(`/api/articles/${id}`, payload);
-        navigate('/articoli');
+        navigate(archiveMode ? '/archivio' : '/articoli');
       }
     } catch (err) {
       setError(err.message);
@@ -166,7 +181,28 @@ export default function ArticleEditPage() {
 
   return (
     <>
-      <h1 className="h3 mb-3">{isNew ? 'Nuovo articolo / evento' : 'Modifica articolo / evento'}</h1>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 className="h3 mb-0">
+          {archiveMode
+            ? isNew
+              ? 'Nuova sezione Archivio'
+              : 'Gestisci foto e video Archivio'
+            : isNew
+              ? 'Nuovo articolo / evento'
+              : 'Modifica articolo / evento'}
+        </h1>
+        {archiveMode && (
+          <Button as={Link} to="/archivio" variant="outline-secondary" size="sm">
+            ← Torna all’Archivio
+          </Button>
+        )}
+      </div>
+      {archiveMode && (
+        <Alert variant="info">
+          Crea o aggiorna una sezione evento per l’Archivio pubblico: carica la locandina, le foto
+          della serata e i video. Con stato <strong>Pubblicato</strong> compare subito in Archivio.
+        </Alert>
+      )}
       {error && <Alert variant="danger">{error}</Alert>}
       <Form onSubmit={onSubmit} className="bg-white p-3 rounded shadow-sm">
         <Form.Group className="mb-3">

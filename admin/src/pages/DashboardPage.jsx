@@ -46,9 +46,15 @@ export default function DashboardPage() {
         </Col>
       </Row>
 
-      <div className="d-flex gap-2 mb-4">
+      <div className="d-flex flex-wrap gap-2 mb-4">
         <Link className="btn btn-primary" to="/articoli/nuovo">
           Nuovo articolo
+        </Link>
+        <Link className="btn btn-dark" to="/archivio">
+          Archivio foto e video
+        </Link>
+        <Link className="btn btn-outline-secondary" to="/articoli/nuovo?sezione=archivio">
+          Nuova sezione Archivio
         </Link>
         <Link className="btn btn-outline-secondary" to="/pubblicita">
           Gestisci pubblicità

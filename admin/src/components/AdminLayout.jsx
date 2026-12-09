@@ -20,6 +20,7 @@ export default function AdminLayout() {
               Dashboard
             </NavLink>
             <NavLink to="/articoli">Articoli</NavLink>
+            <NavLink to="/archivio">Archivio foto/video</NavLink>
             <NavLink to="/aziende">Aziende</NavLink>
             <NavLink to="/pubblicita">Pubblicità</NavLink>
             <NavLink to="/community">Recensioni & Collabora</NavLink>
