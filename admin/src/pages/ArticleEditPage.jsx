@@ -49,8 +49,10 @@ export default function ArticleEditPage() {
   );
   const [companies, setCompanies] = useState([]);
   const [error, setError] = useState('');
+  const [videoNotice, setVideoNotice] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadLabel, setUploadLabel] = useState('');
   const [newVideoLink, setNewVideoLink] = useState('');
   const [loading, setLoading] = useState(!isNew);
 
@@ -133,29 +135,84 @@ export default function ArticleEditPage() {
     }
   }
 
+  async function persistVideoFields(nextMain, nextList) {
+    if (isNew || !id) return;
+    const uniqueVideos = [...new Set([nextMain, ...nextList].map((v) => String(v || '').trim()).filter(Boolean))];
+    await api.put(`/api/articles/${id}`, {
+      video_url: uniqueVideos[0] || '',
+      video_urls: uniqueVideos,
+      gallery_urls: form.gallery_list,
+      title: form.title,
+      subtitle: form.subtitle,
+      body: form.body,
+      type: form.type,
+      status: form.status,
+      location: form.location,
+      event_start: form.event_start || null,
+      event_end: form.event_end || null,
+      cover_url: form.cover_url,
+      is_sponsored: form.is_sponsored,
+      company_id: form.company_id || null,
+    });
+  }
+
   async function onUploadSerataVideos(e) {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     setUploading(true);
     setUploadProgress(0);
     setError('');
+    setVideoNotice('');
+    const uploaded = [];
     try {
-      const uploaded = [];
       for (let i = 0; i < files.length; i += 1) {
-        const url = await uploadSingleFile(files[i], i, files.length);
+        const file = files[i];
+        const mb = (file.size / (1024 * 1024)).toFixed(1);
+        setUploadLabel(`${file.name} (${mb} MB) · ${i + 1}/${files.length}`);
+        const url = await uploadSingleFile(file, i, files.length);
         uploaded.push(url);
+        // Aggiorna subito la lista (anche a metà, se poi un file fallisce)
+        setForm((f) => {
+          const nextList = [...f.videos_list, url];
+          const nextMain = f.video_url || url;
+          return { ...f, video_url: nextMain, videos_list: nextList };
+        });
       }
-      setForm((f) => ({
-        ...f,
-        video_url: f.video_url || uploaded[0] || '',
-        videos_list: [...f.videos_list, ...uploaded],
-      }));
+      if (!uploaded.length) {
+        throw new Error('Nessun video caricato');
+      }
+      let snapshot = { main: uploaded[0], list: uploaded };
+      setForm((f) => {
+        snapshot = {
+          main: f.video_url || uploaded[0],
+          list: [...f.videos_list],
+        };
+        return f;
+      });
+      try {
+        await persistVideoFields(snapshot.main, snapshot.list);
+        setVideoNotice(
+          `${uploaded.length} video caricato/i e salvato/i. Li vedi nell’elenco qui sotto (✓).`
+        );
+      } catch (saveErr) {
+        setVideoNotice(
+          `Video in elenco, ma salvataggio automatico fallito: ${saveErr.message}. Premi Salva.`
+        );
+      }
+      setUploadProgress(100);
     } catch (err) {
-      setError(err.message || 'Upload video fallito');
+      const msg = err.message || 'Upload video fallito';
+      setError(msg);
+      setVideoNotice(
+        uploaded.length
+          ? `Upload interrotto: ${msg}. ${uploaded.length} file già in elenco — premi Salva.`
+          : `Upload fallito: ${msg}`
+      );
     } finally {
       setUploading(false);
-      setUploadProgress(0);
+      setUploadLabel('');
       e.target.value = '';
+      window.setTimeout(() => setUploadProgress(0), 800);
     }
   }
 
@@ -379,7 +436,7 @@ export default function ArticleEditPage() {
           )}
         </Form.Group>
 
-        <Form.Group className="mb-3 p-3 border rounded bg-light">
+        <Form.Group className="mb-3 p-3 border rounded bg-light" id="video-upload-box">
           <div className="d-flex justify-content-between align-items-center mb-2">
             <Form.Label className="fw-semibold mb-0">
               Video principale e video della serata (
@@ -395,7 +452,7 @@ export default function ArticleEditPage() {
               {uploading ? `Caricamento… ${uploadProgress}%` : '+ Carica file video'}
               <input
                 type="file"
-                accept="video/mp4,video/webm,video/quicktime"
+                accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
                 multiple
                 hidden
                 onChange={onUploadSerataVideos}
@@ -404,16 +461,29 @@ export default function ArticleEditPage() {
             </Form.Label>
           </div>
           {uploading && (
-            <div className="progress mb-2" style={{ height: 8 }}>
-              <div
-                className="progress-bar"
-                role="progressbar"
-                style={{ width: `${Math.max(uploadProgress, 2)}%` }}
-                aria-valuenow={uploadProgress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              />
-            </div>
+            <>
+              {uploadLabel && <div className="small text-muted mb-1">{uploadLabel}</div>}
+              <div className="progress mb-2" style={{ height: 10 }}>
+                <div
+                  className="progress-bar progress-bar-striped progress-bar-animated"
+                  role="progressbar"
+                  style={{ width: `${Math.max(uploadProgress, 3)}%` }}
+                  aria-valuenow={uploadProgress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                />
+              </div>
+            </>
+          )}
+          {videoNotice && (
+            <Alert
+              variant={videoNotice.toLowerCase().includes('fallit') ? 'warning' : 'success'}
+              className="py-2"
+              dismissible
+              onClose={() => setVideoNotice('')}
+            >
+              {videoNotice}
+            </Alert>
           )}
           <Form.Control
             className="mb-2"
@@ -431,11 +501,17 @@ export default function ArticleEditPage() {
               Aggiungi
             </Button>
           </div>
-          {form.videos_list.length > 0 && (
+          {form.videos_list.length > 0 ? (
             <ul className="list-unstyled small mb-0">
               {form.videos_list.map((v, idx) => (
-                <li key={`${v}-${idx}`} className="d-flex justify-content-between align-items-center py-1 border-bottom">
-                  <span className="text-truncate me-2">{v}</span>
+                <li
+                  key={`${v}-${idx}`}
+                  className="d-flex justify-content-between align-items-center py-1 border-bottom"
+                >
+                  <span className="text-truncate me-2">
+                    <strong className="text-success me-1">✓</strong>
+                    {v}
+                  </span>
                   <Button
                     variant="link"
                     size="sm"
@@ -447,10 +523,14 @@ export default function ArticleEditPage() {
                 </li>
               ))}
             </ul>
+          ) : (
+            !uploading && (
+              <p className="small text-muted mb-0">Nessun video in elenco. Carica un MP4 (consigliato sotto 100 MB).</p>
+            )
           )}
           <p className="text-muted small mt-2 mb-0">
-            Dopo aver caricato o rimosso foto/video, premi <strong>Salva</strong> per aggiornare
-            l’Archivio pubblico.
+            Preferisci <strong>MP4 H.264</strong>. Dopo l’upload il file compare qui con ✓ e viene salvato
+            in automatico; puoi comunque premere <strong>Salva</strong>.
           </p>
         </Form.Group>
 

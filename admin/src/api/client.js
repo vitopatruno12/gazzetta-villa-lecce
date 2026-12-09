@@ -58,23 +58,46 @@ export function uploadFile(file, { onProgress } = {}) {
     };
 
     xhr.onload = () => {
+      if (typeof onProgress === 'function') onProgress(100);
       let data = {};
+      const raw = String(xhr.responseText || '');
       try {
-        data = JSON.parse(xhr.responseText || '{}');
+        data = JSON.parse(raw || '{}');
       } catch {
         data = {};
       }
       if (xhr.status >= 200 && xhr.status < 300) {
+        if (!data.url) {
+          reject(new Error('Upload riuscito ma il server non ha restituito l’URL del file.'));
+          return;
+        }
         resolve(data);
         return;
       }
-      reject(new Error(data.error || `Errore upload ${xhr.status}`));
+      if (xhr.status === 413) {
+        reject(new Error('File troppo grande per il server (limite upload). Comprimi il video in MP4 sotto i 150 MB.'));
+        return;
+      }
+      if (xhr.status === 401 || xhr.status === 403) {
+        reject(new Error('Sessione scaduta: esci e rientra nell’admin, poi riprova l’upload.'));
+        return;
+      }
+      const hint =
+        data.error ||
+        (raw.includes('Request Entity Too Large')
+          ? 'File troppo grande per Nginx'
+          : raw.replace(/<[^>]+>/g, ' ').trim().slice(0, 160));
+      reject(new Error(hint || `Errore upload ${xhr.status}`));
     };
 
     xhr.onerror = () =>
-      reject(new Error('Connessione interrotta durante l’upload. Riprova.'));
+      reject(new Error('Connessione interrotta durante l’upload. Riprova (rete o timeout server).'));
     xhr.ontimeout = () =>
-      reject(new Error('Upload troppo lento (timeout). Riprova con un file più piccolo.'));
+      reject(
+        new Error(
+          'Upload troppo lento (timeout 10 min). Usa un MP4 più leggero (H.264, sotto ~80–100 MB).'
+        )
+      );
     xhr.onabort = () => reject(new Error('Upload annullato'));
 
     xhr.send(fd);
