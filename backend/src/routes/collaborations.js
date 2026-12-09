@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
+import { buildEditorialEmailHtml, OFFICIAL_EMAIL, sendToVillaEmail } from '../mailer.js';
 import { requireStaff } from '../middleware/auth.js';
 
 const router = Router();
@@ -12,7 +13,7 @@ router.post('/', async (req, res, next) => {
     const organization = String(req.body?.organization || '').trim() || null;
     const email = String(req.body?.email || '').trim();
     const phone = String(req.body?.phone || '').trim() || null;
-    const category = String(req.body?.category || '').trim() || 'Altro progetto';
+    const category = String(req.body?.category || '').trim() || 'Informazioni / Collaborazione';
     const message = String(req.body?.message || '').trim();
 
     if (fullName.length < 2 || fullName.length > 100) {
@@ -24,25 +25,65 @@ router.post('/', async (req, res, next) => {
     if (message.length < 8 || message.length > 2500) {
       return res
         .status(400)
-        .json({ error: 'Descrivi brevemente la tua proposta (almeno 8 caratteri).' });
+        .json({ error: 'Scrivi il tuo messaggio o la tua proposta (almeno 8 caratteri).' });
     }
+
+    const cleanOrg = organization ? organization.slice(0, 120) : null;
+    const cleanPhone = phone ? phone.slice(0, 40) : null;
+    const cleanCategory = category.slice(0, 80);
 
     const inserted = await query(
       `INSERT INTO collaboration_requests
          (full_name, organization, email, phone, category, message, status)
        VALUES ($1, $2, $3, $4, $5, $6, 'new')
        RETURNING id, full_name, organization, email, phone, category, message, created_at`,
-      [
-        fullName,
-        organization ? organization.slice(0, 120) : null,
-        email,
-        phone ? phone.slice(0, 40) : null,
-        category.slice(0, 80),
-        message,
-      ]
+      [fullName, cleanOrg, email, cleanPhone, cleanCategory, message]
     );
 
-    res.status(201).json({ ok: true, request: inserted.rows[0] });
+    const subject = `[Villa Comunale Lecce] ${cleanCategory} — ${fullName}`;
+    const text = [
+      `Nuova richiesta dal sito www.villacomunalelecce.it`,
+      `Destinatario: ${OFFICIAL_EMAIL}`,
+      `--------------------------------------------------`,
+      `Ambito: ${cleanCategory}`,
+      `Nome e Cognome: ${fullName}`,
+      cleanOrg ? ` Realtà / Azienda / Band: ${cleanOrg}` : null,
+      `Email mittente: ${email}`,
+      cleanPhone ? `Telefono / WhatsApp: ${cleanPhone}` : null,
+      `--------------------------------------------------`,
+      `Messaggio / Proposta:`,
+      message,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const html = buildEditorialEmailHtml({
+      kicker: 'Collaborazioni & Richieste Informazioni',
+      heading: `${cleanCategory} — ${fullName}`,
+      rows: [
+        ['Ambito', cleanCategory],
+        ['Nome e Cognome', fullName],
+        ['Band / Associazione / Azienda', cleanOrg],
+        ['Email', email],
+        ['Telefono / WhatsApp', cleanPhone],
+      ],
+      messageLabel: 'Testo della richiesta / proposta',
+      messageBody: message,
+    });
+
+    const mailResult = await sendToVillaEmail({
+      subject,
+      text,
+      html,
+      replyTo: email,
+    });
+
+    res.status(201).json({
+      ok: true,
+      email_sent: mailResult.sent,
+      recipient: OFFICIAL_EMAIL,
+      request: inserted.rows[0],
+    });
   } catch (err) {
     next(err);
   }

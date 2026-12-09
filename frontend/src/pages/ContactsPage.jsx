@@ -118,18 +118,28 @@ export default function ContactsPage() {
 
             <section className="contacts-block mt-4" aria-labelledby="contacts-collab">
               <h2 id="contacts-collab" className="contacts-subhead">
-                Collaborazioni ed eventi
+                Informazioni, proposte ed eventi
               </h2>
               <p className="small text-muted mb-2">
-                Vuoi proporre uno spettacolo, un laboratorio, partecipare ai mercatini o collaborare con la Villa?
+                Tutte le richieste di informazioni, partnership e proposte di collaborazione arrivano direttamente a{' '}
+                <strong>{CONTACT_EMAIL}</strong>.
               </p>
-              <button
-                type="button"
-                className="paper-button"
-                onClick={() => openCollaboratePopup()}
-              >
-                Collabora con noi →
-              </button>
+              <div className="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="paper-button"
+                  onClick={() => openCollaboratePopup('Richiesta Informazioni')}
+                >
+                  Richiedi informazioni →
+                </button>
+                <button
+                  type="button"
+                  className="upcoming-dismiss-btn"
+                  onClick={() => openCollaboratePopup('Musica Live · Band & Artisti')}
+                >
+                  Proponi collaborazione →
+                </button>
+              </div>
             </section>
           </div>
 

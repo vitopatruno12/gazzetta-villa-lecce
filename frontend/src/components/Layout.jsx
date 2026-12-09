@@ -34,8 +34,21 @@ const FOOTER_COLUMNS = [
       { to: '/fai-pubblicita', label: 'Fai pubblicità' },
       { to: '/lavora-con-noi', label: 'Lavora con noi' },
       { href: 'mailto:info@villacomunalelecce.it', label: 'info@villacomunalelecce.it' },
-      { itemOnly: true, label: 'Privacy Policy' },
-      { itemOnly: true, label: 'Cookie Policy' },
+      {
+        href: 'https://www.iubenda.com/privacy-policy/97911711',
+        className: 'iubenda-white iubenda-noiframe iubenda-embed',
+        title: 'Privacy Policy ',
+        iubendaEmbed: true,
+        label: 'Privacy Policy',
+      },
+      {
+        href: 'https://www.iubenda.com/privacy-policy/97911711/cookie-policy',
+        className: 'iubenda-white iubenda-noiframe iubenda-embed',
+        title: 'Cookie Policy ',
+        iubendaEmbed: true,
+        label: 'Cookie Policy',
+      },
+      { href: '#', className: 'iubenda-cs-preferences-link', label: 'Preferenze Cookie' },
       { itemOnly: true, label: 'Note legali' },
     ],
   },
@@ -169,6 +182,24 @@ export default function Layout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname, location.search, location.key]);
+
+  useEffect(() => {
+    const existing = document.querySelectorAll('script[data-iubenda-loader="true"]');
+    existing.forEach((node) => node.remove());
+
+    const script = document.createElement('script');
+    script.type = 'text/javascript';
+    script.src = 'https://cdn.iubenda.com/iubenda.js';
+    script.async = true;
+    script.dataset.iubendaLoader = 'true';
+
+    const firstScript = document.getElementsByTagName('script')[0];
+    if (firstScript && firstScript.parentNode) {
+      firstScript.parentNode.insertBefore(script, firstScript);
+    } else {
+      document.body.appendChild(script);
+    }
+  }, [location.key]);
 
   return (
     <div
@@ -536,9 +567,18 @@ export default function Layout() {
                         <span className="footer-item-text">{link.label}</span>
                       ) : link.to ? (
                         <Link to={link.to}>{link.label}</Link>
+                      ) : link.iubendaEmbed ? (
+                        <a
+                          href={link.href}
+                          className={link.className}
+                          title={link.title}
+                        >
+                          {link.label}
+                        </a>
                       ) : (
                         <a
                           href={link.href}
+                          className={link.className}
                           target={/^https?:\/\//i.test(link.href) ? '_blank' : undefined}
                           rel={/^https?:\/\//i.test(link.href) ? 'noopener noreferrer' : undefined}
                         >

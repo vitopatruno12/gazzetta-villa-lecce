@@ -1,5 +1,6 @@
 import { Container } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { openCollaboratePopup } from '../components/CollaboratePopup';
 import SeoHead from '../components/SeoHead';
 
 export default function AdvertisePage() {
@@ -27,17 +28,24 @@ export default function AdvertisePage() {
           Quarta, Cristiana Vergari Academy, Bein Partner e Caffè Izzo.
         </p>
         <p>
-          Per info e richieste scrivi a{' '}
+          Per info e richieste compila il modulo diretto qui sotto (inviato a{' '}
           <a className="social-link" href="mailto:info@villacomunalelecce.it">
             info@villacomunalelecce.it
           </a>
-          .
+          ) oppure scrivici via email.
         </p>
-        <p>
+        <div className="d-flex flex-wrap gap-3 align-items-center mt-3">
+          <button
+            type="button"
+            className="paper-button"
+            onClick={() => openCollaboratePopup('Partner & Sponsorizzazioni')}
+          >
+            Richiedi informazioni partner & pubblicità →
+          </button>
           <Link to="/sponsor" className="social-link">
-            Vedi i partner
+            Vedi i partner →
           </Link>
-        </p>
+        </div>
       </div>
     </Container>
   );

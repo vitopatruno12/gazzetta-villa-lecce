@@ -5,7 +5,8 @@ import { CONTACT_EMAIL } from '../data/social';
 
 const SESSION_POPUP_KEY = 'villa_collaborate_popup_seen_v1';
 
-const COLLAB_CATEGORIES = [
+export const COLLAB_CATEGORIES = [
+  'Richiesta Informazioni',
   'Musica Live · Band & Artisti',
   'Mercatini & Artigianato',
   'Laboratori & Attività Bambini',
@@ -29,20 +30,19 @@ export default function CollaboratePopup() {
   const [organization, setOrganization] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [category, setCategory] = useState(COLLAB_CATEGORIES[0]);
+  const [category, setCategory] = useState('Musica Live · Band & Artisti');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [submittedData, setSubmittedData] = useState(null);
 
-  // Apertura su richiesta da qualsiasi pulsante "Collabora con noi" sul sito
   useEffect(() => {
     const onOpenEvent = (event) => {
       const cat = event?.detail?.category;
       if (cat && COLLAB_CATEGORIES.includes(cat)) {
         setCategory(cat);
       }
-      setSubmitted(false);
+      setSubmittedData(null);
       setError('');
       setOpen(true);
       try {
@@ -55,7 +55,6 @@ export default function CollaboratePopup() {
     return () => window.removeEventListener('villa:open-collaborate', onOpenEvent);
   }, []);
 
-  // Apertura automatica una volta per sessione (dopo la chiusura del banner prossimi eventi)
   useEffect(() => {
     let alreadySeen = false;
     try {
@@ -96,8 +95,16 @@ export default function CollaboratePopup() {
     e.preventDefault();
     setError('');
     setSubmitting(true);
+    const snapshot = {
+      fullName,
+      organization,
+      email,
+      phone,
+      category,
+      message,
+    };
     try {
-      await apiPost('/api/collaborations', {
+      const res = await apiPost('/api/collaborations', {
         full_name: fullName,
         organization,
         email,
@@ -105,7 +112,10 @@ export default function CollaboratePopup() {
         category,
         message,
       });
-      setSubmitted(true);
+      setSubmittedData({
+        ...snapshot,
+        emailSent: Boolean(res?.email_sent),
+      });
       setFullName('');
       setOrganization('');
       setEmail('');
@@ -118,16 +128,34 @@ export default function CollaboratePopup() {
     }
   }
 
+  const mailtoHref = submittedData
+    ? `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+        `[Villa Comunale Lecce] ${submittedData.category} — ${submittedData.fullName}`
+      )}&body=${encodeURIComponent(
+        [
+          `Ambito: ${submittedData.category}`,
+          `Nome e Cognome: ${submittedData.fullName}`,
+          submittedData.organization ? `Realtà / Azienda: ${submittedData.organization}` : '',
+          `Email: ${submittedData.email}`,
+          submittedData.phone ? `Telefono: ${submittedData.phone}` : '',
+          '',
+          submittedData.message,
+        ]
+          .filter(Boolean)
+          .join('\n')
+      )}`
+    : `mailto:${CONTACT_EMAIL}`;
+
   return (
     <>
       <button
         type="button"
         className="collab-floating-btn"
         onClick={() => openCollaboratePopup()}
-        aria-label="Collabora con la Villa Comunale di Lecce"
+        aria-label="Collabora o richiedi informazioni alla Villa Comunale di Lecce"
       >
         <span className="collab-floating-dot" aria-hidden="true" />
-        <span>Collabora con noi</span>
+        <span>Collabora · Info</span>
       </button>
 
       {open && (
@@ -135,21 +163,21 @@ export default function CollaboratePopup() {
           className="collab-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Collabora con la Villa Comunale di Lecce"
+          aria-label="Collabora o richiedi informazioni alla Villa Comunale di Lecce"
           onClick={() => setOpen(false)}
         >
           <div className="collab-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="collab-modal-header">
               <div>
                 <div className="collab-modal-kicker">
-                  Giardini Pubblici Giuseppe Garibaldi · Partecipa al progetto
+                  Giardini Pubblici Giuseppe Garibaldi · {CONTACT_EMAIL}
                 </div>
-                <h2 className="collab-modal-heading">Collabora con la Villa Comunale</h2>
+                <h2 className="collab-modal-heading">Collabora con noi & Richiedi Informazioni</h2>
               </div>
               <button
                 type="button"
                 className="upcoming-modal-close"
-                aria-label="Chiudi finestra collaborazioni"
+                aria-label="Chiudi finestra collaborazioni e informazioni"
                 onClick={() => setOpen(false)}
               >
                 ×
@@ -157,22 +185,24 @@ export default function CollaboratePopup() {
             </div>
 
             <div className="collab-modal-body">
-              {submitted ? (
+              {submittedData ? (
                 <div className="collab-success-box">
-                  <div className="collab-success-badge">Richiesta inviata</div>
+                  <div className="collab-success-badge">Richiesta registrata</div>
                   <h3>Grazie per averci scritto!</h3>
                   <p>
-                    La tua proposta di collaborazione è stata registrata e verrà valutata dallo
-                    staff e dalla redazione della <strong>Villa Comunale di Lecce</strong>. Ti
-                    ricontatteremo al più presto ai recapiti indicati.
+                    La tua comunicazione è stata inviata a{' '}
+                    <strong>{CONTACT_EMAIL}</strong> e presa in carico dallo staff della{' '}
+                    <strong>Villa Comunale di Lecce</strong>. Ti risponderemo al più presto ai
+                    recapiti indicati.
                   </p>
-                  <p className="small text-muted mb-3">
-                    Per comunicazioni urgenti o allegati puoi scrivere anche a{' '}
-                    <a href={`mailto:${CONTACT_EMAIL}`} className="fw-bold text-decoration-underline">
-                      {CONTACT_EMAIL}
-                    </a>
-                    .
-                  </p>
+                  {!submittedData.emailSent && (
+                    <p className="small mb-3">
+                      <a href={mailtoHref} className="fw-bold text-decoration-underline">
+                        Clicca qui se desideri inviare anche una copia diretta dalla tua posta a{' '}
+                        {CONTACT_EMAIL} →
+                      </a>
+                    </p>
+                  )}
                   <div className="d-flex flex-wrap gap-2 justify-content-center">
                     <button
                       type="button"
@@ -184,23 +214,26 @@ export default function CollaboratePopup() {
                     <button
                       type="button"
                       className="upcoming-dismiss-btn"
-                      onClick={() => setSubmitted(false)}
+                      onClick={() => setSubmittedData(null)}
                     >
-                      Invia un’altra proposta
+                      Invia un altro messaggio
                     </button>
                   </div>
                 </div>
               ) : (
                 <>
                   <p className="collab-modal-lead">
-                    Sei un artista, una band, un artigiano, un’associazione culturale o un’azienda
-                    del territorio? Invia la tua idea per eventi, laboratori, mercatini o
-                    partnership nella Villa Comunale di Lecce.
+                    Proposte di collaborazione, eventi, laboratori, mercatini, partnership o
+                    richieste di informazioni: ogni messaggio arriva direttamente a{' '}
+                    <a href={`mailto:${CONTACT_EMAIL}`} className="fw-bold text-decoration-underline">
+                      {CONTACT_EMAIL}
+                    </a>
+                    .
                   </p>
 
                   <form onSubmit={handleSubmit} className="collab-form">
                     <div className="mb-3">
-                      <span className="review-label d-block mb-1">Ambito di collaborazione *</span>
+                      <span className="review-label d-block mb-1">Scegli l’argomento *</span>
                       <div className="collab-category-grid">
                         {COLLAB_CATEGORIES.map((cat) => (
                           <button
@@ -250,7 +283,7 @@ export default function CollaboratePopup() {
                     <div className="row g-2 mb-2">
                       <div className="col-sm-6">
                         <label htmlFor="collab-email" className="review-label">
-                          Email *
+                          La tua Email *
                         </label>
                         <input
                           id="collab-email"
@@ -281,13 +314,13 @@ export default function CollaboratePopup() {
 
                     <div className="mb-3">
                       <label htmlFor="collab-message" className="review-label">
-                        La tua proposta per la Villa Comunale *
+                        Messaggio / Proposta per {CONTACT_EMAIL} *
                       </label>
                       <textarea
                         id="collab-message"
                         className="form-control review-input"
                         rows={3}
-                        placeholder="Descrivi brevemente l’attività, lo spettacolo, il laboratorio o la collaborazione che vorresti proporre…"
+                        placeholder="Scrivi qui la tua richiesta di informazioni o la tua proposta di collaborazione…"
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         minLength={8}
@@ -300,7 +333,7 @@ export default function CollaboratePopup() {
 
                     <div className="collab-modal-actions">
                       <button type="submit" className="paper-button" disabled={submitting}>
-                        {submitting ? 'Invio in corso…' : 'Invia proposta di collaborazione'}
+                        {submitting ? 'Invio in corso…' : `Invia a ${CONTACT_EMAIL}`}
                       </button>
                       <Link
                         to="/fai-pubblicita"

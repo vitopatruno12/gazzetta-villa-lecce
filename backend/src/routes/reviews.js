@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
+import { buildEditorialEmailHtml, sendToVillaEmail } from '../mailer.js';
 import { requireStaff } from '../middleware/auth.js';
 
 const router = Router();
@@ -136,9 +137,30 @@ router.post('/', async (req, res, next) => {
     );
 
     const row = inserted.rows[0];
+    const evTitle = eventCheck.rows[0].title;
+
+    sendToVillaEmail({
+      subject: `[Villa Comunale Lecce] Nuova recensione (${rating}★) — ${evTitle}`,
+      text: `Nuova recensione su "${evTitle}"\nAutore: ${authorName}${authorEmail ? ` (${authorEmail})` : ''}\nValutazione: ${rating}/5\n${title ? `Titolo: ${title}\n` : ''}\nRecensione:\n${comment}`,
+      html: buildEditorialEmailHtml({
+        kicker: 'Nuova Recensione Evento',
+        heading: `${evTitle} · ${'★'.repeat(rating)} (${rating}/5)`,
+        rows: [
+          ['Evento', evTitle],
+          ['Autore', authorName],
+          ['Email', authorEmail],
+          ['Valutazione', `${rating} / 5`],
+          ['Titolo', title],
+        ],
+        messageLabel: 'Testo della recensione',
+        messageBody: comment,
+      }),
+      replyTo: authorEmail || undefined,
+    }).catch(() => {});
+
     res.status(201).json({
       ...row,
-      event_title: eventCheck.rows[0].title,
+      event_title: evTitle,
       event_cover: eventCheck.rows[0].cover_url,
     });
   } catch (err) {

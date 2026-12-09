@@ -42,9 +42,14 @@ JWT_SECRET=$RAND_SECRET
 JWT_EXPIRES_IN=7d
 UPLOAD_DIR=uploads
 PUBLIC_SITE_URL=https://www.villacomunalelecce.it
+NOTIFY_EMAIL=info@villacomunalelecce.it
 CORS_ORIGINS=https://www.villacomunalelecce.it,https://villacomunalelecce.it,http://87.27.78.247,http://localhost:5173,http://localhost:5174
 EOF
-  echo "Creato $BACKEND/.env con USE_PGLITE=1 e JWT_SECRET generato."
+  echo "Creato $BACKEND/.env con USE_PGLITE=1, NOTIFY_EMAIL=info@villacomunalelecce.it e JWT_SECRET generato."
+fi
+
+if ! grep -q '^NOTIFY_EMAIL=' "$BACKEND/.env" 2>/dev/null; then
+  echo "NOTIFY_EMAIL=info@villacomunalelecce.it" >> "$BACKEND/.env"
 fi
 
 echo "[3/6] Installazione dipendenze (backend, frontend, admin)..."

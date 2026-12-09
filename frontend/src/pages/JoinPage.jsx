@@ -139,8 +139,8 @@ export default function JoinPage() {
         <div className="join-adesione">
           <h2 className="join-adesione-title">Invia una comunicazione</h2>
           <p className="join-adesione-lead">
-            Scrivi qui la tua comunicazione alla Villa Comunale: richieste, proposte o messaggi
-            per la redazione.
+            Scrivi qui la tua comunicazione alla Villa Comunale: richieste, informazioni o proposte
+            verranno inviate direttamente a <strong>info@villacomunalelecce.it</strong>.
           </p>
           <label htmlFor="join-communication">Comunicazione</label>
           <textarea

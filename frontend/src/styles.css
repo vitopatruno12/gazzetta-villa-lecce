@@ -3484,18 +3484,22 @@ a.calendar-entry-title:hover {
   padding: 0;
 }
 
-.footer-columns a,
+.footer-columns a:not(.iubenda-white),
 .footer-columns .footer-item-text {
   display: inline-block;
   color: #d7cbb6;
   padding: 0.22rem 0;
 }
 
+.footer-columns a.iubenda-white {
+  margin: 0.22rem 0;
+}
+
 .footer-columns .footer-item-text {
   cursor: pointer;
 }
 
-.footer-columns a:hover,
+.footer-columns a:not(.iubenda-white):hover,
 .footer-columns .footer-item-text:hover {
   color: #fff;
 }

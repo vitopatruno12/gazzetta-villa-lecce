@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { query } from '../db.js';
+import { buildEditorialEmailHtml, OFFICIAL_EMAIL, sendToVillaEmail } from '../mailer.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
@@ -88,6 +89,38 @@ router.post('/register', async (req, res) => {
     ]
   );
   const user = publicUser(rows[0]);
+
+  const subject = `[Villa Comunale Lecce] Nuova comunicazione e registrazione — ${companyName} (${name})`;
+  const text = [
+    `Nuova registrazione e comunicazione inviata a ${OFFICIAL_EMAIL}`,
+    `--------------------------------------------------`,
+    `Nome e Cognome: ${name}`,
+    `Ragione Sociale: ${companyName}`,
+    `Partita IVA: ${vatNumber}`,
+    `Città e Indirizzo: ${city} — ${address}`,
+    `Email: ${email}`,
+    `--------------------------------------------------`,
+    `Comunicazione inviata:`,
+    communication,
+  ].join('\n');
+
+  const html = buildEditorialEmailHtml({
+    kicker: 'Registrazione Cliente & Comunicazioni',
+    heading: `${companyName} (${name})`,
+    rows: [
+      ['Nome e Cognome', name],
+      ['Ragione Sociale', companyName],
+      ['Partita IVA', vatNumber],
+      ['Città', city],
+      ['Indirizzo', address],
+      ['Email', email],
+    ],
+    messageLabel: 'Comunicazione per la Villa Comunale',
+    messageBody: communication,
+  });
+
+  sendToVillaEmail({ subject, text, html, replyTo: email }).catch(() => {});
+
   res.status(201).json({ token: signUser(user), user });
 });
 
