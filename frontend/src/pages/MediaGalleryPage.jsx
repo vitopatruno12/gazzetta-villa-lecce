@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Col, Container, Row, Spinner } from 'react-bootstrap';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiGet } from '../api/client';
@@ -173,9 +173,9 @@ function formatBandBadge(photoCount, videoCount, fallback = 'Locandina') {
   return parts.length > 0 ? parts.join(' · ') : fallback;
 }
 
-function VideoPlayer({ url, poster, title }) {
+function VideoPlayer({ url, poster, title, autoPlay = false }) {
   if (!url) return null;
-  return <FacebookVideo url={url} poster={poster} title={title} />;
+  return <FacebookVideo url={url} poster={poster} title={title} autoPlay={autoPlay} />;
 }
 
 export default function MediaGalleryPage() {
@@ -189,6 +189,8 @@ export default function MediaGalleryPage() {
   const [activeBandAlbum, setActiveBandAlbum] = useState(null);
   const [bandMediaTab, setBandMediaTab] = useState('foto');
   const [selectedBandVideo, setSelectedBandVideo] = useState(null);
+  const [bandVideoAutoPlay, setBandVideoAutoPlay] = useState(false);
+  const bandVideoPlayerRef = useRef(null);
 
   useEffect(() => {
     setLoading(true);
@@ -437,6 +439,7 @@ export default function MediaGalleryPage() {
     if (photo.isBandAlbum) {
       setBandMediaTab(initialTab);
       setSelectedBandVideo(photo.serataVideos?.[0] || null);
+      setBandVideoAutoPlay(initialTab === 'video');
       setActiveBandAlbum(photo);
       return;
     }
@@ -754,6 +757,7 @@ export default function MediaGalleryPage() {
                     setSelectedBandVideo(
                       (prev) => prev || activeBandAlbum.serataVideos[0] || null
                     );
+                    setBandVideoAutoPlay(false);
                   }}
                 >
                   ▶ {activeBandAlbum.albumMeta?.videoTabLabel || 'Video delle serate'} (
@@ -796,6 +800,15 @@ export default function MediaGalleryPage() {
                 <section className="band-album-section" role="tabpanel">
                   {activeBandAlbum.serataVideos.length > 0 ? (
                     <div className="band-album-videos">
+                      <div className="band-album-video-player" ref={bandVideoPlayerRef}>
+                        <VideoPlayer
+                          key={`${selectedBandVideo || activeBandAlbum.serataVideos[0]}-${bandVideoAutoPlay ? 'play' : 'idle'}`}
+                          url={selectedBandVideo || activeBandAlbum.serataVideos[0]}
+                          poster={videoPosterOf(selectedBandVideo || activeBandAlbum.serataVideos[0])}
+                          title={`${activeBandAlbum.eventTitle} – Video selezionato`}
+                          autoPlay={bandVideoAutoPlay}
+                        />
+                      </div>
                       <div className="band-album-videos-grid" role="listbox" aria-label="Scegli un video">
                         {activeBandAlbum.serataVideos.map((vUrl, idx) => {
                           const poster = videoPosterOf(vUrl);
@@ -807,8 +820,17 @@ export default function MediaGalleryPage() {
                               role="option"
                               aria-selected={isActive}
                               className={`band-album-video-thumb${isActive ? ' is-active' : ''}`}
-                              onClick={() => setSelectedBandVideo(vUrl)}
-                              aria-label={`${activeBandAlbum.eventTitle}, video ${idx + 1}`}
+                              onClick={() => {
+                                setSelectedBandVideo(vUrl);
+                                setBandVideoAutoPlay(true);
+                                requestAnimationFrame(() => {
+                                  bandVideoPlayerRef.current?.scrollIntoView({
+                                    behavior: 'smooth',
+                                    block: 'nearest',
+                                  });
+                                });
+                              }}
+                              aria-label={`${activeBandAlbum.eventTitle}, riproduci video ${idx + 1}`}
                             >
                               {poster ? (
                                 <img src={poster} alt="" loading="lazy" />
@@ -822,14 +844,6 @@ export default function MediaGalleryPage() {
                             </button>
                           );
                         })}
-                      </div>
-                      <div className="band-album-video-player">
-                        <VideoPlayer
-                          key={selectedBandVideo || activeBandAlbum.serataVideos[0]}
-                          url={selectedBandVideo || activeBandAlbum.serataVideos[0]}
-                          poster={videoPosterOf(selectedBandVideo || activeBandAlbum.serataVideos[0])}
-                          title={`${activeBandAlbum.eventTitle} – Video selezionato`}
-                        />
                       </div>
                     </div>
                   ) : (

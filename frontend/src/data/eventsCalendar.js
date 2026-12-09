@@ -14,7 +14,7 @@ export const SLUG_CATEGORIES = {
   'cristiana-vergari-yoga-villa-comunale': ['yoga', 'famiglie'],
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
-  'villaggio-di-babbo-natale': ['villaggio', 'famiglie', 'mercatini'],
+  'villaggio-di-babbo-natale': ['villaggio', 'famiglie'],
   'laboratorio-palline-di-natale': ['laboratori', 'famiglie'],
   'laboratorio-cartapesta-e-argilla': ['laboratori', 'famiglie'],
   'passeggiata-con-i-pony': ['famiglie'],

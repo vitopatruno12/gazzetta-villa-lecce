@@ -191,7 +191,7 @@ export default function ArticleEditPage() {
               ? 'Nuovo articolo / evento'
               : 'Modifica articolo / evento'}
         </h1>
-        {archiveMode && (
+        {(archiveMode || form.type === 'evento') && (
           <Button as={Link} to="/archivio" variant="outline-secondary" size="sm">
             ← Torna all’Archivio
           </Button>

@@ -69,8 +69,9 @@ function embedFacebookSrc(url, width) {
   }
 }
 
-export default function FacebookVideo({ url, poster, title }) {
+export default function FacebookVideo({ url, poster, title, autoPlay = false }) {
   const wrapRef = useRef(null);
+  const videoRef = useRef(null);
   const [width, setWidth] = useState(0);
 
   const directFile = isDirectVideoFile(url);
@@ -104,18 +105,32 @@ export default function FacebookVideo({ url, poster, title }) {
     };
   }, [isFacebook, url]);
 
+  useEffect(() => {
+    if (!directFile || !autoPlay) return undefined;
+    const el = videoRef.current;
+    if (!el) return undefined;
+    const tryPlay = () => {
+      el.play().catch(() => {});
+    };
+    if (el.readyState >= 2) tryPlay();
+    else el.addEventListener('loadeddata', tryPlay, { once: true });
+    return () => el.removeEventListener('loadeddata', tryPlay);
+  }, [directFile, autoPlay, url]);
+
   if (!url) return null;
 
   if (directFile) {
-    const resolvedPoster = poster || KNOWN_POSTERS[url] || undefined;
+    const resolvedPoster = poster || KNOWN_POSTERS[url] || videoPosterOf(url);
     return (
       <div className="native-video-stage">
         <video
+          ref={videoRef}
           className="native-video-player"
           controls
           playsInline
-          preload="metadata"
+          preload="auto"
           poster={resolvedPoster}
+          autoPlay={autoPlay}
           aria-label={title || 'Video La Villa Comunale di Lecce'}
         >
           <source
@@ -130,10 +145,13 @@ export default function FacebookVideo({ url, poster, title }) {
   }
 
   if (youtubeEmbed) {
+    const ytSrc = autoPlay
+      ? `${youtubeEmbed}${youtubeEmbed.includes('?') ? '&' : '?'}autoplay=1`
+      : youtubeEmbed;
     return (
       <div className="fb-video">
         <iframe
-          src={youtubeEmbed}
+          src={ytSrc}
           title={title || 'Video YouTube'}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
