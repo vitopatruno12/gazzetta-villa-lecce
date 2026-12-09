@@ -804,42 +804,46 @@ export default function MediaGalleryPage() {
                           autoPlay={bandVideoAutoPlay}
                         />
                       </div>
-                      <div className="band-album-videos-grid" role="listbox" aria-label="Scegli un video">
-                        {activeBandAlbum.serataVideos.map((vUrl, idx) => {
-                          const poster = videoPosterOf(vUrl);
-                          const isActive = (selectedBandVideo || activeBandAlbum.serataVideos[0]) === vUrl;
-                          return (
-                            <button
-                              key={`${vUrl}-${idx}`}
-                              type="button"
-                              role="option"
-                              aria-selected={isActive}
-                              className={`band-album-video-thumb${isActive ? ' is-active' : ''}`}
-                              onClick={() => {
-                                setSelectedBandVideo(vUrl);
-                                setBandVideoAutoPlay(true);
-                                requestAnimationFrame(() => {
-                                  bandVideoPlayerRef.current?.scrollIntoView({
-                                    behavior: 'smooth',
-                                    block: 'nearest',
+                      {/* Griglia miniature solo se ci sono più video (con 1 sola diventa un riquadro nero inutile) */}
+                      {activeBandAlbum.serataVideos.length > 1 && (
+                        <div className="band-album-videos-grid" role="listbox" aria-label="Scegli un video">
+                          {activeBandAlbum.serataVideos.map((vUrl, idx) => {
+                            const poster = videoPosterOf(vUrl);
+                            const isActive =
+                              (selectedBandVideo || activeBandAlbum.serataVideos[0]) === vUrl;
+                            return (
+                              <button
+                                key={`${vUrl}-${idx}`}
+                                type="button"
+                                role="option"
+                                aria-selected={isActive}
+                                className={`band-album-video-thumb${isActive ? ' is-active' : ''}`}
+                                onClick={() => {
+                                  setSelectedBandVideo(vUrl);
+                                  setBandVideoAutoPlay(true);
+                                  requestAnimationFrame(() => {
+                                    bandVideoPlayerRef.current?.scrollIntoView({
+                                      behavior: 'smooth',
+                                      block: 'nearest',
+                                    });
                                   });
-                                });
-                              }}
-                              aria-label={`${activeBandAlbum.eventTitle}, riproduci video ${idx + 1}`}
-                            >
-                              {poster ? (
-                                <img src={poster} alt="" loading="lazy" />
-                              ) : (
-                                <span className="band-album-video-thumb-fallback" aria-hidden="true" />
-                              )}
-                              <span className="band-album-video-play" aria-hidden="true">
-                                ▶
-                              </span>
-                              <span className="band-album-video-label">Video {idx + 1}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                                }}
+                                aria-label={`${activeBandAlbum.eventTitle}, riproduci video ${idx + 1}`}
+                              >
+                                {poster ? (
+                                  <img src={poster} alt="" loading="lazy" />
+                                ) : (
+                                  <span className="band-album-video-thumb-fallback" aria-hidden="true" />
+                                )}
+                                <span className="band-album-video-play" aria-hidden="true">
+                                  ▶
+                                </span>
+                                <span className="band-album-video-label">Video {idx + 1}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="band-album-empty">
