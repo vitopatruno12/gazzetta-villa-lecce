@@ -4,10 +4,10 @@ export const CONTACT_EMAIL = 'info@villacomunalelecce.it';
 export const STAFF_CONTACTS = [
   {
     id: 'cristiana',
-    area: 'Fitness e Yoga',
+    area: 'Yoga',
     name: 'Cristiana',
-    phone: '3488577848',
-    display: '348 8577848',
+    phone: '3488577048',
+    display: '348 8577048',
   },
   {
     id: 'corrado',

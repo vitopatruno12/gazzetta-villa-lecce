@@ -3096,6 +3096,29 @@ a.calendar-entry-title:hover {
   max-height: 640px;
 }
 
+.home-side-video .section-head.home-side-video-title {
+  font-size: 0.98rem;
+  margin-bottom: 0.4rem;
+}
+
+.home-side-video .native-video-stage {
+  margin: 0.35rem 0 0;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 360px;
+  overflow: hidden;
+  background: #111;
+}
+
+.home-side-video .native-video-player {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+}
+
 .aside-video-caption {
   font-family: var(--font-body);
   font-size: 0.94rem;

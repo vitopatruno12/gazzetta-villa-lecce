@@ -109,8 +109,6 @@ function packBalancedColumns(pool, _targetHeight, colWidth, heightCache, ratioCa
   return { left, right, hLeft, hRight };
 }
 
-const HOME_SIDEBAR_VIDEOS = EXTRA_VIDEOS.slice(0, 2);
-
 function GridArticleCard({ article: a, forceUniformThumb = false, showExcerpt = false, onRatio }) {
   return (
     <article className="article-card home-stack-card" data-card-id={a.id}>
@@ -604,10 +602,11 @@ export default function HomePage() {
         <Col lg={4} className="home-side" ref={sideRef}>
           <div className="home-side-sticky">
             <AdSlot code="sidebar-home" variant="panel" className="mb-3" />
-            {HOME_SIDEBAR_VIDEOS.map((vid) => (
-              <section key={vid.id} className="sidebar-block mb-3">
-                <h2 className="section-head">{vid.homeHeading || vid.title}</h2>
-                <p className="aside-video-caption">{vid.subtitle}</p>
+            {EXTRA_VIDEOS.map((vid) => (
+              <section key={vid.id} className="sidebar-block home-side-video mb-3">
+                <h2 className="section-head home-side-video-title">
+                  {vid.homeHeading || vid.title}
+                </h2>
                 <FacebookVideo url={vid.videoUrl} poster={vid.posterUrl} title={vid.title} />
               </section>
             ))}

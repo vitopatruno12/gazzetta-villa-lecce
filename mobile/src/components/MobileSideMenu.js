@@ -224,9 +224,9 @@ export default function MobileSideMenu({
             <Text style={[styles.kicker, { marginTop: 12 }]}>Contatti di telefono</Text>
             <Pressable
               style={styles.menuItem}
-              onPress={() => Linking.openURL('tel:+393488577848').catch(() => {})}
+              onPress={() => Linking.openURL('tel:+393488577048').catch(() => {})}
             >
-              <Text style={styles.menuItemText}>Fitness e Yoga · Cristiana — 348 8577848</Text>
+              <Text style={styles.menuItemText}>Yoga · Cristiana — 348 8577048</Text>
             </Pressable>
             <Pressable
               style={styles.menuItem}

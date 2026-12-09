@@ -118,7 +118,7 @@ export const EVENT_CALENDARS = [
         dates: '10 giovedì',
         title: 'Holistic Yoga Walking (9:30–10:30)',
         detail:
-          'Camminata olistica all’aria aperta con musica in cuffia guidata da Cristiana Vergari (prenotazione cuffia: 348 8577848).',
+          'Camminata olistica all’aria aperta con musica in cuffia guidata da Cristiana Vergari (prenotazione cuffia: 348 8577048).',
         category: 'yoga',
         slug: 'cristiana-vergari-yoga-villa-comunale',
       },
