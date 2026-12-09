@@ -75,11 +75,23 @@ export function uploadFile(file, { onProgress } = {}) {
         return;
       }
       if (xhr.status === 413) {
-        reject(new Error('File troppo grande per il server (limite upload). Comprimi il video in MP4 sotto i 150 MB.'));
+        reject(
+          new Error(
+            'File troppo grande per il server. Comprimi il video in MP4 H.264 sotto i 100–150 MB.'
+          )
+        );
         return;
       }
-      if (xhr.status === 401 || xhr.status === 403) {
+      if (xhr.status === 401) {
         reject(new Error('Sessione scaduta: esci e rientra nell’admin, poi riprova l’upload.'));
+        return;
+      }
+      if (xhr.status === 403) {
+        reject(
+          new Error(
+            'Upload rifiutato (403) verso il 90%: di solito Nginx/HTTP2 o ModSecurity bloccano i video grandi. Rilancia deploy/fix-https-villa.sh oppure riprova con MP4 più leggero; se continua, esci e rientra dall’admin.'
+          )
+        );
         return;
       }
       const hint =

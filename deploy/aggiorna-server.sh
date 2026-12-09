@@ -88,7 +88,11 @@ fi
 
 echo "[extra] Cartella upload backend..."
 mkdir -p "$BACKEND/uploads"
-chmod 755 "$BACKEND/uploads" 2>/dev/null || true
+chmod 775 "$BACKEND/uploads" 2>/dev/null || true
+# Utente del processo Node (pm2) deve poter scrivere
+if command -v sudo >/dev/null 2>&1; then
+  sudo chown -R "$(whoami):$(whoami)" "$BACKEND/uploads" 2>/dev/null || true
+fi
 
 NGINX_SRC="$REPO/deploy/nginx-villacomunalelecce.conf"
 NGINX_DST="/etc/nginx/sites-available/villacomunalelecce"
