@@ -5,6 +5,21 @@ import { api, uploadFile } from '../api/client';
 
 export const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
 
+const DEAD_LEGACY_URLS = new Set([
+  '/eventi/spettacolo-falchi/video-falchi.mp4',
+  '/eventi/villa-lab/video-villa-lab.mp4',
+  '/eventi/villa-lab/video-laboratori-creativi.mp4',
+  '/eventi/yoga-cristiana-vergari/video-yoga.mp4',
+]);
+
+const PRIORITY_SLUGS = [
+  'un-natale-in-villa',
+  'mercatini-di-natale-in-villa',
+  'musica-live-e-jam-session',
+  'nitecity',
+  'the-dytt',
+];
+
 function parseArrayField(raw) {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw.filter(Boolean);
@@ -42,9 +57,67 @@ function labelFromUrl(url, index) {
   return `Video ${index + 1}`;
 }
 
-function posterGuess(url) {
-  if (!url || !/\.mp4$/i.test(url)) return '';
-  return url.replace(/\.mp4$/i, '-poster.jpg');
+/** Stessa logica della Home: elenco ufficiale oppure fallback dagli eventi. */
+function buildLiveSidebarVideos(articles, managedRow) {
+  const managedUrls = videoEntriesOf(managedRow);
+  if (managedUrls.length) {
+    return managedUrls.map((url, idx) => ({
+      url,
+      title: labelFromUrl(url, idx),
+      source: 'elenco-ufficiale',
+      articleId: managedRow?.id || null,
+      slug: SIDEBAR_VIDEOS_SLUG,
+    }));
+  }
+
+  const sorted = [...articles]
+    .filter((a) => a.slug !== SIDEBAR_VIDEOS_SLUG && a.status === 'published')
+    .sort((a, b) => {
+      const ia = PRIORITY_SLUGS.indexOf(a.slug);
+      const ib = PRIORITY_SLUGS.indexOf(b.slug);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return 0;
+    });
+
+  const out = [];
+  const seen = new Set();
+  for (const ev of sorted) {
+    const urls = [...new Set([ev.video_url, ...parseArrayField(ev.video_urls)].filter(Boolean))].filter(
+      (u) => !DEAD_LEGACY_URLS.has(u) && !/^https?:\/\/(www\.)?facebook\.com/i.test(u)
+    );
+    if (!urls.length) continue;
+    const shortTitle = String(ev.title || '')
+      .split(/[·|—]/)[0]
+      .trim();
+    const maxPerEvent = ev.slug === 'mercatini-di-natale-in-villa' ? 2 : 1;
+    for (const url of urls.slice(0, maxPerEvent)) {
+      if (seen.has(url)) continue;
+      seen.add(url);
+      out.push({
+        url,
+        title: shortTitle || labelFromUrl(url, out.length),
+        source: 'fallback-evento',
+        articleId: ev.id,
+        slug: ev.slug,
+      });
+      if (out.length >= 5) break;
+    }
+    if (out.length >= 5) break;
+  }
+
+  const momentsUrl = '/video/villa-27-novembre.mp4';
+  if (!seen.has(momentsUrl) && out.length < 6) {
+    out.push({
+      url: momentsUrl,
+      title: 'Momenti dalla Villa',
+      source: 'fallback-statico',
+      articleId: null,
+      slug: null,
+    });
+  }
+  return out;
 }
 
 export default function SidebarVideosPage() {
@@ -55,38 +128,22 @@ export default function SidebarVideosPage() {
   const [notice, setNotice] = useState('');
   const [row, setRow] = useState(null);
   const [videos, setVideos] = useState([]);
+  const [liveVideos, setLiveVideos] = useState([]);
   const [newLink, setNewLink] = useState('');
   const [creating, setCreating] = useState(false);
-  const [otherSidebarVideos, setOtherSidebarVideos] = useState([]);
+  const [allArticles, setAllArticles] = useState([]);
 
   const load = () =>
     api
       .get('/api/articles/admin/all')
       .then((rows) => {
         const list = Array.isArray(rows) ? rows : [];
+        setAllArticles(list);
         const found = list.find((r) => r.slug === SIDEBAR_VIDEOS_SLUG) || null;
+        const managed = videoEntriesOf(found);
         setRow(found);
-        setVideos(videoEntriesOf(found));
-
-        // Altri video sulle schede evento (per riferimento / pulizia)
-        const extras = [];
-        const seen = new Set(entries);
-        for (const art of list) {
-          if (art.slug === SIDEBAR_VIDEOS_SLUG) continue;
-          if (art.status !== 'published') continue;
-          const urls = [art.video_url, ...parseArrayField(art.video_urls)].filter(Boolean);
-          urls.forEach((url) => {
-            if (seen.has(url)) return;
-            seen.add(url);
-            extras.push({
-              url,
-              title: art.title,
-              slug: art.slug,
-              articleId: art.id,
-            });
-          });
-        }
-        setOtherSidebarVideos(extras.slice(0, 40));
+        setVideos(managed);
+        setLiveVideos(buildLiveSidebarVideos(list, found));
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
@@ -96,6 +153,7 @@ export default function SidebarVideosPage() {
   }, []);
 
   const publishedCount = videos.length;
+  const usingFallback = publishedCount === 0 && liveVideos.length > 0;
 
   const previewRows = useMemo(
     () =>
@@ -103,7 +161,6 @@ export default function SidebarVideosPage() {
         url,
         index,
         title: labelFromUrl(url, index),
-        poster: posterGuess(url),
       })),
     [videos]
   );
@@ -112,7 +169,7 @@ export default function SidebarVideosPage() {
     setCreating(true);
     setError('');
     try {
-      const created = await api.post('/api/articles', {
+      await api.post('/api/articles', {
         slug: SIDEBAR_VIDEOS_SLUG,
         title: 'Video sidebar Home',
         subtitle: 'Video in evidenza nella colonna destra della Home',
@@ -127,17 +184,11 @@ export default function SidebarVideosPage() {
       });
       setLoading(true);
       await load();
-      if (created?.id) {
-        setNotice('Sezione creata. Ora puoi caricare i video qui sotto.');
-      }
+      setNotice('Sezione creata. Ora puoi importare o caricare i video.');
     } catch (e) {
-      try {
-        setLoading(true);
-        await load();
-        setError(e.message || 'Impossibile creare la sezione.');
-      } catch {
-        setError(e.message);
-      }
+      setLoading(true);
+      await load();
+      setError(e.message || 'Impossibile creare la sezione.');
     } finally {
       setCreating(false);
     }
@@ -165,8 +216,11 @@ export default function SidebarVideosPage() {
         video_urls: unique,
         gallery_urls: parseArrayField(row.gallery_urls),
       });
-      setRow(updated || { ...row, video_url: unique[0] || '', video_urls: JSON.stringify(unique) });
+      const nextRow =
+        updated || { ...row, video_url: unique[0] || '', video_urls: JSON.stringify(unique) };
+      setRow(nextRow);
       setVideos(unique);
+      setLiveVideos(buildLiveSidebarVideos(allArticles, nextRow));
       setNotice(successMsg || `Elenco aggiornato: ${unique.length} video in sidebar.`);
     } catch (e) {
       setError(e.message || 'Salvataggio fallito');
@@ -176,8 +230,10 @@ export default function SidebarVideosPage() {
   }
 
   function removeAt(index) {
-    const next = videos.filter((_, i) => i !== index);
-    saveVideos(next, 'Video rimosso dalla sidebar.');
+    saveVideos(
+      videos.filter((_, i) => i !== index),
+      'Video rimosso dalla sidebar.'
+    );
   }
 
   function move(index, dir) {
@@ -199,6 +255,22 @@ export default function SidebarVideosPage() {
     }
     setNewLink('');
     saveVideos([...videos, clean], 'Video aggiunto alla sidebar.');
+  }
+
+  async function importLiveToOfficial() {
+    const urls = liveVideos.map((v) => v.url).filter(Boolean);
+    if (!urls.length) {
+      setError('Nessun video da importare.');
+      return;
+    }
+    if (!row?.id) {
+      setError('Crea prima la sezione sidebar.');
+      return;
+    }
+    await saveVideos(
+      urls,
+      `Importati ${urls.length} video dalla sidebar pubblica. Ora puoi eliminarli o riordinarli qui.`
+    );
   }
 
   async function onUpload(e) {
@@ -239,8 +311,8 @@ export default function SidebarVideosPage() {
         <div>
           <h1 className="h3 mb-1">Video sidebar Home</h1>
           <p className="text-muted mb-0">
-            Elenco dei video pubblicati nella colonna destra (Home e menu laterale). Rimuovi,
-            riordina o aggiungi da qui.
+            Controlla i video della colonna destra: elenco ufficiale, import dai video già online,
+            elimina e riordina.
           </p>
         </div>
         <div className="d-flex flex-wrap gap-2">
@@ -248,7 +320,12 @@ export default function SidebarVideosPage() {
             ← Archivio
           </Button>
           {row?.id && (
-            <Button as={Link} to={`/articoli/${row.id}?sezione=archivio`} variant="outline-dark" size="sm">
+            <Button
+              as={Link}
+              to={`/articoli/${row.id}?sezione=archivio`}
+              variant="outline-dark"
+              size="sm"
+            >
               Apri scheda completa
             </Button>
           )}
@@ -268,50 +345,146 @@ export default function SidebarVideosPage() {
 
       {!row ? (
         <Alert variant="warning">
-          <p className="mb-2">La sezione <strong>Video sidebar Home</strong> non esiste ancora.</p>
+          <p className="mb-2">
+            La sezione <strong>Video sidebar Home</strong> non esiste ancora.
+          </p>
           <Button variant="dark" disabled={creating} onClick={createSection}>
             {creating ? 'Creazione…' : '+ Crea sezione video sidebar'}
           </Button>
         </Alert>
       ) : (
         <>
+          {usingFallback && (
+            <Alert variant="warning" className="d-flex flex-wrap justify-content-between gap-2">
+              <div>
+                <strong>Elenco ufficiale vuoto</strong>, ma sul sito la sidebar mostra ancora{' '}
+                <strong>{liveVideos.length}</strong> video (fallback automatico dagli eventi).
+                Importali qui per poterli eliminare o modificare.
+              </div>
+              <Button variant="dark" size="sm" disabled={saving} onClick={importLiveToOfficial}>
+                {saving ? 'Import…' : 'Importa i video della sidebar'}
+              </Button>
+            </Alert>
+          )}
+
+          <div className="bg-white border rounded p-3 mb-3">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <h2 className="h5 mb-0">Ora online nella sidebar ({liveVideos.length})</h2>
+              {usingFallback && (
+                <span className="badge text-bg-warning">Fallback eventi (non ancora ufficiale)</span>
+              )}
+              {!usingFallback && liveVideos.length > 0 && (
+                <span className="badge text-bg-success">Elenco ufficiale</span>
+              )}
+            </div>
+            {liveVideos.length === 0 ? (
+              <p className="text-muted mb-0">Nessun video visibile sulla Home in questo momento.</p>
+            ) : (
+              <Table responsive size="sm" hover className="align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Anteprima</th>
+                    <th>Titolo</th>
+                    <th>Origine</th>
+                    <th>URL</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {liveVideos.map((item, idx) => (
+                    <tr key={`${item.url}-${idx}`}>
+                      <td className="text-muted">{idx + 1}</td>
+                      <td>
+                        {/\.(mp4|webm|mov)(\?.*)?$/i.test(item.url) ? (
+                          <video
+                            src={item.url}
+                            muted
+                            preload="metadata"
+                            style={{
+                              width: 96,
+                              height: 54,
+                              objectFit: 'cover',
+                              background: '#111',
+                            }}
+                          />
+                        ) : (
+                          <div
+                            className="bg-dark text-white small d-flex align-items-center justify-content-center"
+                            style={{ width: 96, height: 54 }}
+                          >
+                            Link
+                          </div>
+                        )}
+                      </td>
+                      <td className="fw-semibold">{item.title}</td>
+                      <td className="small">
+                        {item.source === 'elenco-ufficiale'
+                          ? 'Elenco ufficiale'
+                          : item.source === 'fallback-statico'
+                            ? 'Statico'
+                            : 'Scheda evento'}
+                        {item.slug && item.slug !== SIDEBAR_VIDEOS_SLUG ? (
+                          <div className="text-muted">/{item.slug}</div>
+                        ) : null}
+                      </td>
+                      <td className="small text-break" style={{ maxWidth: 240 }}>
+                        {item.url}
+                      </td>
+                      <td className="text-end">
+                        {item.articleId && item.slug !== SIDEBAR_VIDEOS_SLUG ? (
+                          <Button
+                            as={Link}
+                            size="sm"
+                            variant="outline-secondary"
+                            to={`/articoli/${item.articleId}?sezione=archivio`}
+                          >
+                            Modifica scheda
+                          </Button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </div>
+
           <Alert variant="light" className="border d-flex flex-wrap justify-content-between gap-2">
             <div>
               <strong>Sezione attiva:</strong> {row.title}{' '}
               <span className="text-muted">/{row.slug}</span>
               <div className="small text-muted mt-1">
-                In pubblicazione: <strong>{publishedCount}</strong> video
-                {row.status !== 'published' ? ' (attenzione: stato non pubblicato)' : ''}
+                Elenco ufficiale salvato: <strong>{publishedCount}</strong> video
               </div>
             </div>
-            <div className="d-flex flex-wrap gap-2 align-items-center">
-              <Form.Label className={`btn btn-dark mb-0${uploading || saving ? ' disabled' : ''}`}>
-                {uploading ? 'Caricamento…' : '+ Carica video'}
-                <input
-                  type="file"
-                  accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
-                  multiple
-                  hidden
-                  disabled={uploading || saving}
-                  onChange={onUpload}
-                />
-              </Form.Label>
-            </div>
+            <Form.Label className={`btn btn-dark mb-0${uploading || saving ? ' disabled' : ''}`}>
+              {uploading ? 'Caricamento…' : '+ Carica video'}
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                multiple
+                hidden
+                disabled={uploading || saving}
+                onChange={onUpload}
+              />
+            </Form.Label>
           </Alert>
 
           <div className="bg-white border rounded p-3 mb-3">
-            <h2 className="h5 mb-3">Video in sidebar ({publishedCount})</h2>
+            <h2 className="h5 mb-3">Elenco ufficiale (modificabile) ({publishedCount})</h2>
             {previewRows.length === 0 ? (
-              <p className="text-muted mb-0">
-                Nessun video in sidebar. Carica un MP4 oppure incolla un link qui sotto.
+              <p className="text-muted">
+                Vuoto: la Home usa il fallback dagli eventi. Premi{' '}
+                <strong>Importa i video della sidebar</strong> sopra, oppure carica nuovi MP4.
               </p>
             ) : (
               <Table responsive hover size="sm" className="align-middle mb-0">
                 <thead>
                   <tr>
-                    <th style={{ width: 72 }}>#</th>
-                    <th style={{ width: 120 }}>Anteprima</th>
-                    <th>Titolo / file</th>
+                    <th style={{ width: 48 }}>#</th>
+                    <th style={{ width: 110 }}>Anteprima</th>
+                    <th>Titolo</th>
                     <th>URL</th>
                     <th style={{ width: 220 }}></th>
                   </tr>
@@ -326,7 +499,12 @@ export default function SidebarVideosPage() {
                             src={item.url}
                             muted
                             preload="metadata"
-                            style={{ width: 96, height: 54, objectFit: 'cover', background: '#111' }}
+                            style={{
+                              width: 96,
+                              height: 54,
+                              objectFit: 'cover',
+                              background: '#111',
+                            }}
                           />
                         ) : (
                           <div
@@ -402,50 +580,8 @@ export default function SidebarVideosPage() {
                 {saving ? 'Salvataggio…' : 'Salva elenco'}
               </Button>
             </div>
-            <p className="small text-muted mt-2 mb-0">
-              L’ordine della tabella è l’ordine in colonna destra. Elimina toglie solo dalla sidebar
-              (il file in /uploads resta sul server).
-            </p>
           </div>
         </>
-      )}
-
-      {otherSidebarVideos.length > 0 && (
-        <div className="bg-white border rounded p-3">
-          <h2 className="h5 mb-2">Altri video sulle schede evento</h2>
-          <p className="small text-muted">
-            Questi video sono legati alle schede Archivio/evento. Non sono l’elenco ufficiale della
-            sidebar Home, ma possono comparire ancora nei menu laterali di altre pagine. Per
-            toglierli apri la scheda e rimuovi il video lì.
-          </p>
-          <Table responsive size="sm" hover className="mb-0">
-            <thead>
-              <tr>
-                <th>Scheda</th>
-                <th>URL</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {otherSidebarVideos.map((item) => (
-                <tr key={`${item.articleId}-${item.url}`}>
-                  <td>{item.title}</td>
-                  <td className="small text-break">{item.url}</td>
-                  <td className="text-end">
-                    <Button
-                      as={Link}
-                      size="sm"
-                      variant="outline-secondary"
-                      to={`/articoli/${item.articleId}?sezione=archivio`}
-                    >
-                      Modifica scheda
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
       )}
     </>
   );
