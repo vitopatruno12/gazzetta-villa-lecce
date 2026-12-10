@@ -164,23 +164,53 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
   const allVideos = useMemo(() => {
     const list = [];
     const seen = new Set();
-    for (const art of ordered) {
-      const urls = [art.video_url, ...parseGallery(art.video_urls)].filter(Boolean);
+
+    // Priorità: elenco gestito da admin → Video sidebar Home
+    const sidebarArt = articles.find((a) => a.slug === 'video-sidebar-home');
+    if (sidebarArt) {
+      const urls = [sidebarArt.video_url, ...parseGallery(sidebarArt.video_urls)].filter(Boolean);
       urls.forEach((url, idx) => {
         if (seen.has(url)) return;
         seen.add(url);
+        const parts = String(url).split('/').filter(Boolean);
+        const eventiIdx = parts.indexOf('eventi');
+        let title = `Video ${idx + 1}`;
+        if (eventiIdx >= 0 && parts[eventiIdx + 1]) {
+          title = parts[eventiIdx + 1]
+            .replace(/-/g, ' ')
+            .replace(/\b\w/g, (c) => c.toUpperCase());
+        }
         list.push({
-          id: `art-vid-${art.id}-${idx}`,
-          title: art.title,
-          subtitle: art.subtitle,
+          id: `sidebar-home-vid-${idx}`,
+          title,
+          subtitle: 'Sidebar Home',
           videoUrl: url,
           posterUrl: undefined,
-          to: `/articolo/${art.slug}`,
+          to: '/foto?categoria=video',
         });
       });
     }
+
+    // Se la sezione sidebar è vuota, fallback sui video delle schede
+    if (!list.length) {
+      for (const art of ordered) {
+        const urls = [art.video_url, ...parseGallery(art.video_urls)].filter(Boolean);
+        urls.forEach((url, idx) => {
+          if (seen.has(url)) return;
+          seen.add(url);
+          list.push({
+            id: `art-vid-${art.id}-${idx}`,
+            title: art.title,
+            subtitle: art.subtitle,
+            videoUrl: url,
+            posterUrl: undefined,
+            to: `/articolo/${art.slug}`,
+          });
+        });
+      }
+    }
     return list;
-  }, [ordered]);
+  }, [articles, ordered]);
 
   const allPhotoTiles = useMemo(() => {
     const items = [];

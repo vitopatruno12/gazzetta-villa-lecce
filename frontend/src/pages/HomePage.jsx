@@ -231,17 +231,38 @@ export default function HomePage() {
       ? [...new Set([art.video_url, ...parseJsonArray(art.video_urls)].filter(Boolean))]
       : [];
 
+    const titleFromUrl = (url, idx) => {
+      const parts = String(url).split('/').filter(Boolean);
+      const eventiIdx = parts.indexOf('eventi');
+      if (eventiIdx >= 0 && parts[eventiIdx + 1]) {
+        return parts[eventiIdx + 1]
+          .replace(/-/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+      const file = (parts[parts.length - 1] || '')
+        .replace(/\.[^.]+$/, '')
+        .replace(/[-_]+/g, ' ')
+        .trim();
+      if (file) return file.replace(/\b\w/g, (c) => c.toUpperCase());
+      return `Video ${idx + 1}`;
+    };
+
+    // Elenco ufficiale da admin → Video sidebar Home
     if (customUrls.length > 0) {
-      return customUrls.map((url, idx) => ({
-        id: `home-sidebar-vid-${idx}`,
-        heading: customUrls.length > 1 ? `Video · Video ${idx + 1}` : 'Video · In evidenza',
-        title: customUrls.length > 1 ? `Video ${idx + 1}` : 'In evidenza',
-        videoUrl: url,
-        posterUrl: videoPosterOf(url),
-        to: '/foto?categoria=video',
-      }));
+      return customUrls.map((url, idx) => {
+        const title = titleFromUrl(url, idx);
+        return {
+          id: `home-sidebar-vid-${idx}`,
+          heading: `Video · ${title}`,
+          title,
+          videoUrl: url,
+          posterUrl: videoPosterOf(url),
+          to: '/foto?categoria=video',
+        };
+      });
     }
 
+    // Fallback automatico se l'elenco admin e' vuoto
     const deadLegacyUrls = new Set([
       '/eventi/spettacolo-falchi/video-falchi.mp4',
       '/eventi/villa-lab/video-villa-lab.mp4',
@@ -270,8 +291,9 @@ export default function HomePage() {
     const seen = new Set();
 
     for (const ev of sortedArticles) {
-      const evUrls = [...new Set([ev.video_url, ...parseJsonArray(ev.video_urls)].filter(Boolean))]
-        .filter((u) => !deadLegacyUrls.has(u) && !/^https?:\/\/(www\.)?facebook\.com/i.test(u));
+      const evUrls = [...new Set([ev.video_url, ...parseJsonArray(ev.video_urls)].filter(Boolean))].filter(
+        (u) => !deadLegacyUrls.has(u) && !/^https?:\/\/(www\.)?facebook\.com/i.test(u)
+      );
       if (!evUrls.length) continue;
 
       const shortTitle = String(ev.title || '')
