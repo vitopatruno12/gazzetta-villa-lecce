@@ -3509,6 +3509,10 @@ a.calendar-entry-title:hover {
   margin: 0.22rem 0;
 }
 
+#iub-legal-footer {
+  display: none !important;
+}
+
 .footer-columns .footer-item-text {
   cursor: pointer;
 }
