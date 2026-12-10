@@ -75,15 +75,21 @@ fi
 
 echo "[6/6] Pubblicazione statici in $WWW_ROOT..."
 if [[ -w "$(dirname "$WWW_ROOT")" ]] || [[ -w "$WWW_ROOT" ]]; then
-  mkdir -p "$WWW_ROOT" "$WWW_ROOT/admin"
-  rsync -a --delete "$FRONTEND/dist/" "$WWW_ROOT/"
-  mkdir -p "$WWW_ROOT/admin"
-  rsync -a --delete "$ADMIN/dist/" "$WWW_ROOT/admin/"
+  mkdir -p "$WWW_ROOT" "$WWW_ROOT/assets" "$WWW_ROOT/admin" "$WWW_ROOT/admin/assets"
+  rsync -a --delete --exclude='admin/' --exclude='assets/index-*' "$FRONTEND/dist/" "$WWW_ROOT/"
+  cp -rf "$FRONTEND/dist/assets/"* "$WWW_ROOT/assets/"
+  find "$WWW_ROOT/assets" -name 'index-*' -type f -mtime +14 -delete 2>/dev/null || true
+  rsync -a --delete --exclude='assets/index-*' "$ADMIN/dist/" "$WWW_ROOT/admin/"
+  cp -rf "$ADMIN/dist/assets/"* "$WWW_ROOT/admin/assets/"
+  find "$WWW_ROOT/admin/assets" -name 'index-*' -type f -mtime +14 -delete 2>/dev/null || true
 elif command -v sudo >/dev/null 2>&1; then
-  sudo mkdir -p "$WWW_ROOT" "$WWW_ROOT/admin"
-  sudo rsync -a --delete "$FRONTEND/dist/" "$WWW_ROOT/"
-  sudo mkdir -p "$WWW_ROOT/admin"
-  sudo rsync -a --delete "$ADMIN/dist/" "$WWW_ROOT/admin/"
+  sudo mkdir -p "$WWW_ROOT" "$WWW_ROOT/assets" "$WWW_ROOT/admin" "$WWW_ROOT/admin/assets"
+  sudo rsync -a --delete --exclude='admin/' --exclude='assets/index-*' "$FRONTEND/dist/" "$WWW_ROOT/"
+  sudo cp -rf "$FRONTEND/dist/assets/"* "$WWW_ROOT/assets/"
+  sudo find "$WWW_ROOT/assets" -name 'index-*' -type f -mtime +14 -delete 2>/dev/null || true
+  sudo rsync -a --delete --exclude='assets/index-*' "$ADMIN/dist/" "$WWW_ROOT/admin/"
+  sudo cp -rf "$ADMIN/dist/assets/"* "$WWW_ROOT/admin/assets/"
+  sudo find "$WWW_ROOT/admin/assets" -name 'index-*' -type f -mtime +14 -delete 2>/dev/null || true
 fi
 
 echo "[extra] Cartella upload backend..."
