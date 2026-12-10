@@ -59,17 +59,19 @@ const CUSTOM_ALBUM_EVENTS = {
   'stefania-quarta-casa-quarta': {
     thumbSrc: '/eventi/quarta-stefania/logo.png',
     isLogoFit: true,
-    kickerKind: 'Scheda Espositore & Partner',
+    kickerKind: 'Presepe Contemporaneo · Stefania Quarta',
     posterKicker: 'Logo ufficiale',
     fotoTabLabel: 'Foto',
     videoTabLabel: 'Video',
     hintText:
-      'Seleziona qui sotto Foto oppure Video per scoprire le immagini e i contenuti dedicati a Quarta Store – Stefania Quarta e Casa Quarta.',
-    linkLabel: 'Vai alla scheda di Quarta Store · Casa Quarta →',
-    emptyFotoTitle: 'Foto in arrivo',
-    emptyFotoText: 'Le foto dedicate a Quarta Store e Casa Quarta verranno caricate qui.',
-    emptyVideoTitle: 'Video in arrivo',
-    emptyVideoText: 'I video dedicati a Quarta Store e Casa Quarta verranno caricati qui.',
+      'Seleziona qui sotto Foto oppure Video per scoprire gli scatti, l’allestimento e i contenuti dedicati al Presepe Contemporaneo curato da Stefania Quarta (Quarta Store & Casa Quarta) nella Villa Comunale di Lecce.',
+    linkLabel: 'Vai alla scheda del Presepe Contemporaneo · Stefania Quarta →',
+    emptyFotoTitle: 'Foto del Presepe Contemporaneo in arrivo',
+    emptyFotoText:
+      'Le foto del Presepe Contemporaneo curato da Stefania Quarta in Villa Comunale verranno caricate qui.',
+    emptyVideoTitle: 'Video del Presepe Contemporaneo in arrivo',
+    emptyVideoText:
+      'I video del Presepe Contemporaneo curato da Stefania Quarta verranno caricati qui.',
   },
   'villaggio-di-babbo-natale': {
     thumbSrc: '/eventi/villaggio-babbo-natale/locandina.jpg',

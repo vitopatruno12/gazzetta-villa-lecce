@@ -1,5 +1,6 @@
 export const EVENT_CATEGORIES = [
   { id: 'tutti', label: 'Tutte le categorie', shortLabel: 'Tutti gli eventi' },
+  { id: 'presepe-contemporaneo', label: 'Presepe Contemporaneo', shortLabel: 'Presepe Contemporaneo' },
   { id: 'villaggio', label: 'Il Villaggio di Babbo Natale', shortLabel: 'Villaggio di Babbo Natale' },
   { id: 'yoga', label: 'Yoga, Pilates & Benessere', shortLabel: 'Yoga & Benessere' },
   { id: 'mercatini', label: 'Mercatini di Natale', shortLabel: 'Mercatini' },
@@ -10,7 +11,7 @@ export const EVENT_CATEGORIES = [
 
 export const SLUG_CATEGORIES = {
   'un-natale-in-villa': ['mercatini', 'laboratori', 'musica', 'famiglie', 'yoga', 'villaggio'],
-  'stefania-quarta-casa-quarta': ['mercatini', 'famiglie'],
+  'stefania-quarta-casa-quarta': ['presepe-contemporaneo'],
   'cristiana-vergari-yoga-villa-comunale': ['yoga', 'famiglie'],
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
@@ -41,8 +42,8 @@ export const FEATURED_DROPDOWN_EVENTS = [
   },
   {
     slug: 'stefania-quarta-casa-quarta',
-    label: 'Quarta Store & Casa Quarta · Stefania Quarta',
-    when: 'Tradizione dal 1943',
+    label: 'Presepe Contemporaneo · Stefania Quarta (Casa Quarta)',
+    when: 'Natale in Villa',
   },
   {
     slug: 'cristiana-vergari-yoga-villa-comunale',

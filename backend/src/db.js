@@ -602,9 +602,16 @@ const VILLA_LAB_VIDEOS = [
 const VILLA_PROGRAM_EVENTS = [
   {
     slug: 'stefania-quarta-casa-quarta',
-    title: 'Quarta Store è Stefania Quarta · Casa Quarta',
-    subtitle: 'Un’esperienza fatta di passione che nasce nel 1943 · Tradizione, creatività e concept store',
-    body: `Quarta Store è Stefania Quarta
+    title: 'Presepe Contemporaneo · Stefania Quarta | Quarta Store & Casa Quarta',
+    subtitle:
+      'Il Presepe Contemporaneo nella Villa Comunale di Lecce curato da Stefania Quarta · Arte, tradizione e creatività dal 1943',
+    body: `Il Presepe Contemporaneo nella Villa Comunale di Lecce · A cura di Stefania Quarta
+
+All’interno della rassegna Natale in Villa nei Giardini Pubblici Giuseppe Garibaldi di Lecce, Stefania Quarta cura la sezione dedicata al Presepe Contemporaneo: un percorso artistico ed emozionale che rilegge la tradizione del presepe con sensibilità contemporanea, armonia estetica, stupore e meraviglia nel cuore storico della città.
+
+Un’installazione pensata per accompagnare famiglie, cittadini e visitatori lungo i viali della Villa Comunale, unendo radici salentine, ricerca creativa e cura dei dettagli.
+
+Quarta Store è Stefania Quarta
 Un’esperienza fatta di passione che nasce nel 1943
 
 La mia esperienza è l’esperienza di mio padre e prima ancora dei miei nonni. È il ricordo degli insegnamenti ereditati. Tra questi la cura nella selezione dei prodotti dai sapori autentici e l’attenzione speciale verso il cliente.
@@ -642,7 +649,7 @@ Instagram: https://www.instagram.com/casaquartastore/`,
     gallery: null,
     start: null,
     end: null,
-    location: 'Lecce · Quarta Store & Casa Quarta',
+    location: 'Villa Comunale Giuseppe Garibaldi, Lecce · Presepe Contemporaneo',
   },
   {
     slug: 'cristiana-vergari-yoga-villa-comunale',
@@ -957,6 +964,20 @@ async function ensureDecemberConcerts() {
         item.end,
         item.location,
       ]
+    );
+  }
+
+  const presepeQuarta = VILLA_PROGRAM_EVENTS.find((ev) => ev.slug === 'stefania-quarta-casa-quarta');
+  if (presepeQuarta) {
+    await queryImpl(
+      `UPDATE articles
+       SET title = $1,
+           subtitle = $2,
+           body = $3,
+           location = $4
+       WHERE slug = 'stefania-quarta-casa-quarta'
+         AND title = 'Quarta Store è Stefania Quarta · Casa Quarta'`,
+      [presepeQuarta.title, presepeQuarta.subtitle, presepeQuarta.body, presepeQuarta.location]
     );
   }
 

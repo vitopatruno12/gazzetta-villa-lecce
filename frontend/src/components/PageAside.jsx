@@ -739,15 +739,6 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
         <h2 className="section-head">Contatti</h2>
         <ul className="list-unstyled mb-0 aside-live">
           <li>
-            <a
-              href="https://www.instagram.com/villacomunalelecce/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Instagram · @villacomunalelecce
-            </a>
-          </li>
-          <li>
             <a href="mailto:info@villacomunalelecce.it">
               Scrivici · info@villacomunalelecce.it
             </a>

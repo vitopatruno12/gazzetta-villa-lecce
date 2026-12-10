@@ -22,6 +22,7 @@ const FOOTER_COLUMNS = [
       { to: '/foto', label: 'Archivio' },
       { to: '/sezione/notizia', label: 'Notizie' },
       { to: '/sezione/evento', label: 'Appuntamenti' },
+      { to: '/sezione/evento?categoria=presepe-contemporaneo', label: 'Presepe Contemporaneo' },
       { to: '/recensioni', label: 'Recensioni eventi' },
       { to: '/sezione/avviso', label: 'Avvisi' },
       { to: '/contatti', label: 'Contatti' },

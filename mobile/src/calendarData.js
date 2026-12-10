@@ -1,5 +1,6 @@
 export const EVENT_CATEGORIES = [
   { id: 'tutti', label: 'Tutte', fullLabel: 'Tutte le categorie' },
+  { id: 'presepe-contemporaneo', label: 'Presepe Contemporaneo', fullLabel: 'Presepe Contemporaneo · Stefania Quarta' },
   { id: 'villaggio', label: 'Villaggio Babbo Natale', fullLabel: 'Il Villaggio di Babbo Natale' },
   { id: 'yoga', label: 'Yoga & Benessere', fullLabel: 'Yoga, Pilates & Benessere' },
   { id: 'mercatini', label: 'Mercatini', fullLabel: 'Mercatini di Natale' },
@@ -10,7 +11,7 @@ export const EVENT_CATEGORIES = [
 
 export const SLUG_CATEGORIES = {
   'un-natale-in-villa': ['mercatini', 'laboratori', 'musica', 'famiglie', 'yoga', 'villaggio'],
-  'stefania-quarta-casa-quarta': ['mercatini', 'famiglie'],
+  'stefania-quarta-casa-quarta': ['presepe-contemporaneo'],
   'cristiana-vergari-yoga-villa-comunale': ['yoga', 'famiglie'],
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],

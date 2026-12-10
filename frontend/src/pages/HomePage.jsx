@@ -28,6 +28,7 @@ const HOME_EVENT_ORDER = [
   'laboratorio-palline-di-natale',
   'musica-live-e-jam-session',
   'villaggio-di-babbo-natale',
+  'stefania-quarta-casa-quarta',
   'passeggiata-con-i-pony',
   'spettacolo-con-i-falchi',
   'laboratorio-cartapesta-e-argilla',
@@ -38,7 +39,6 @@ const HOME_EVENT_ORDER = [
   'metropolitan-trio-christmas',
   'le-circostanze',
   'the-dytt',
-  'stefania-quarta-casa-quarta',
   'festa-immacolata-villa-comunale',
 ];
 
@@ -523,6 +523,7 @@ export default function HomePage() {
             </p>
             <ul className="home-highlight-points">
               <li>Il Villaggio di Babbo Natale (23–27 dicembre)</li>
+              <li>Presepe Contemporaneo a cura di Stefania Quarta</li>
               <li>Mercatini dell’Artigianato Salentino</li>
               <li>Laboratori di cartapesta, argilla e creta</li>
               <li>Serate musicali, concerti live e jam session</li>

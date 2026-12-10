@@ -38,6 +38,9 @@ export const CORE_SEO_KEYWORDS = [
   'Natale in Villa',
   'Natale in Villa Lecce',
   'eventi Natale Lecce 2026',
+  'Presepe Contemporaneo Lecce',
+  'Presepe Contemporaneo Villa Comunale Lecce',
+  'Presepe Contemporaneo Stefania Quarta',
   'Mercatini di Natale Lecce',
   'Mercatini dell’Artigianato Salentino',
   'Villaggio di Babbo Natale Lecce',
@@ -87,6 +90,23 @@ export const CATEGORY_SEO_MAP = {
       'mercatini di Natale Lecce',
       'laboratori bambini Villa Comunale Lecce',
       'yoga Villa Comunale Lecce',
+      'Giardini pubblici Giuseppe Garibaldi Lecce',
+    ].join(', '),
+  },
+  'presepe-contemporaneo': {
+    title:
+      'Presepe Contemporaneo Villa Comunale Lecce – A cura di Stefania Quarta (Quarta Store & Casa Quarta)',
+    description:
+      'Scopri la sezione Presepe Contemporaneo nella Villa Comunale Giuseppe Garibaldi di Lecce durante Natale in Villa, curata da Stefania Quarta (Quarta Store & Casa Quarta): arte, tradizione e creatività.',
+    keywords: [
+      'Presepe Contemporaneo Lecce',
+      'Presepe Contemporaneo Villa Comunale Lecce',
+      'Presepe Contemporaneo Stefania Quarta',
+      'Stefania Quarta Lecce',
+      'Quarta Store Lecce',
+      'Casa Quarta Lecce',
+      'Natale in Villa Lecce',
+      'eventi della Villa Comunale Lecce',
       'Giardini pubblici Giuseppe Garibaldi Lecce',
     ].join(', '),
   },
@@ -434,15 +454,17 @@ export const ARTICLE_SEO_BY_SLUG = {
   },
   'stefania-quarta-casa-quarta': {
     seoTitle:
-      'Quarta Store & Casa Quarta di Stefania Quarta – Tradizione e Concept Store a Lecce',
+      'Presepe Contemporaneo Villa Comunale Lecce · Stefania Quarta (Quarta Store & Casa Quarta)',
     seoDescription:
-      'Quarta Store e Casa Quarta di Stefania Quarta a Lecce: eccellenze gastronomiche dal 1943, caffè, degustazioni, idee regalo e partnership con gli eventi della Villa Comunale di Lecce.',
+      'Il Presepe Contemporaneo nella Villa Comunale di Lecce curato da Stefania Quarta (Quarta Store e Casa Quarta): percorso artistico, tradizione dal 1943 e creatività nei Giardini Giuseppe Garibaldi.',
     keywords: [
+      'Presepe Contemporaneo Lecce',
+      'Presepe Contemporaneo Villa Comunale Lecce',
+      'Stefania Quarta Presepe Contemporaneo',
       'Quarta Store Lecce',
       'Casa Quarta Lecce',
       'Stefania Quarta Lecce',
-      'partner Villa Comunale Lecce',
-      'idee regalo e degustazioni Lecce',
+      'Natale in Villa Lecce',
     ],
   },
   'nuovo-volto-villa-comunale-lecce': {
