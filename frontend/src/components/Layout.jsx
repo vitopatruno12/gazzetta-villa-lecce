@@ -120,15 +120,23 @@ function usePageTurn() {
       event.stopPropagation();
       const next = `${url.pathname}${url.search}${url.hash}`;
       turnedByView.current = true;
-      document.startViewTransition(() => {
-        flushSync(() => {
-          navigate(next);
-          window.scrollTo(0, 0);
-        });
-      }).finished.finally(() => {
+      try {
+        document.startViewTransition(() => {
+          flushSync(() => {
+            navigate(next);
+            window.scrollTo(0, 0);
+          });
+        })
+          .finished.catch(() => {})
+          .finally(() => {
+            turnedByView.current = false;
+            window.scrollTo(0, 0);
+          });
+      } catch {
         turnedByView.current = false;
+        navigate(next);
         window.scrollTo(0, 0);
-      });
+      }
     };
 
     document.addEventListener('click', onClick, true);

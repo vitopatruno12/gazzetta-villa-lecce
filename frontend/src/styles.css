@@ -1695,6 +1695,10 @@ a:hover {
     overscroll-behavior: contain;
   }
 
+  .page-aside > * {
+    flex-shrink: 0;
+  }
+
   .page-aside .aside-menu,
   .page-aside .sidebar-block,
   .page-aside .aside-block-wrap,

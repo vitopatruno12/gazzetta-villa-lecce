@@ -126,6 +126,7 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
   const asideRef = useRef(null);
   const heightCacheRef = useRef(new Map());
   const lastWidthRef = useRef(0);
+  const syncGuardRef = useRef({ targetBucket: -1, blocksCount: -1, visited: new Set() });
 
   const [articles, setArticles] = useState([]);
   const [companies, setCompanies] = useState([]);
@@ -568,6 +569,7 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
 
   useEffect(() => {
     heightCacheRef.current.clear();
+    syncGuardRef.current = { targetBucket: -1, blocksCount: -1, visited: new Set() };
   }, [activeTo, excludeSlug, skipType, articles.length, companies.length]);
 
   const syncSidebarHeight = useCallback(() => {
@@ -583,9 +585,12 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
     const mainCol = rowEl?.querySelector('.sheet-main');
     if (!mainCol) return;
 
-    const currentWidth = Math.round(asideEl.clientWidth);
-    if (Math.abs(currentWidth - lastWidthRef.current) > 10) {
+    const currentWidth = Math.round(asideEl.offsetWidth || asideEl.clientWidth);
+    if (lastWidthRef.current === 0) {
+      lastWidthRef.current = currentWidth;
+    } else if (Math.abs(currentWidth - lastWidthRef.current) > 24) {
       heightCacheRef.current.clear();
+      syncGuardRef.current = { targetBucket: -1, blocksCount: -1, visited: new Set() };
       lastWidthRef.current = currentWidth;
     }
 
@@ -598,10 +603,12 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
     const renderedMiddleHeights = [];
 
     for (const child of children) {
-      const h = child.getBoundingClientRect().height;
+      const h = Math.max(child.getBoundingClientRect().height, child.scrollHeight || 0);
       const blockKey = child.getAttribute('data-block-key');
       if (blockKey) {
-        heightCacheRef.current.set(blockKey, h);
+        if (h >= 60) {
+          heightCacheRef.current.set(blockKey, h);
+        }
         renderedMiddleHeights.push({ key: blockKey, h });
       } else {
         fixedHeight += h;
@@ -630,6 +637,31 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
     const currentCount = renderedMiddleHeights.length;
     const currentNatural = totalWithCount(currentCount);
 
+    const targetBucket = Math.round(targetHeight / 12);
+    if (
+      syncGuardRef.current.targetBucket !== targetBucket ||
+      syncGuardRef.current.blocksCount !== middleBlocks.length
+    ) {
+      syncGuardRef.current = {
+        targetBucket,
+        blocksCount: middleBlocks.length,
+        visited: new Set([currentCount]),
+      };
+    } else {
+      syncGuardRef.current.visited.add(currentCount);
+    }
+
+    const applyNextCount = (desired) => {
+      const clampedNext = Math.max(0, Math.min(desired, middleBlocks.length));
+      if (clampedNext === currentCount) return;
+      if (syncGuardRef.current.visited.has(clampedNext)) return;
+      syncGuardRef.current.visited.add(clampedNext);
+      setVisibleCount((prev) => {
+        const clampedPrev = Math.max(0, Math.min(prev, middleBlocks.length));
+        return clampedPrev === clampedNext ? prev : clampedNext;
+      });
+    };
+
     // Se la sidebar supera l'altezza della colonna sinistra, riduci subito al massimo che entra
     if (currentNatural > targetHeight + 6 && currentCount > 0) {
       let best = 0;
@@ -639,9 +671,7 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
           break;
         }
       }
-      if (best !== currentCount) {
-        setVisibleCount(best);
-      }
+      applyNextCount(best);
       return;
     }
 
@@ -658,16 +688,17 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
             break;
           }
         } else {
-          // Blocco non ancora misurato: sblocca un passo (o piu' passi se il disavanzo e' grande)
-          const deficit = targetHeight - totalWithCount(nextCount);
+          // Blocco non ancora misurato: sblocca solo se lo spazio residuo puo' contenere un blocco reale
+          const deficit = targetHeight + 6 - totalWithCount(nextCount) - BASE_BLOCK_GAP;
+          if (deficit < 180) {
+            break;
+          }
           const jump = Math.max(1, Math.min(middleBlocks.length - nextCount, Math.floor(deficit / 520)));
           nextCount += jump;
           break;
         }
       }
-      if (nextCount !== currentCount) {
-        setVisibleCount(nextCount);
-      }
+      applyNextCount(nextCount);
     }
   }, [middleBlocks]);
 

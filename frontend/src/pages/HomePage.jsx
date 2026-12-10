@@ -280,8 +280,10 @@ export default function HomePage() {
       return;
     }
 
-    const curW = Math.round(gridEl.clientWidth);
-    if (Math.abs(curW - lastWidthRef.current) > 10) {
+    const curW = Math.round(gridEl.offsetWidth || gridEl.clientWidth);
+    if (lastWidthRef.current === 0) {
+      lastWidthRef.current = curW;
+    } else if (Math.abs(curW - lastWidthRef.current) > 24) {
       cardHeightCacheRef.current.clear();
       seenPacksRef.current.clear();
       lastWidthRef.current = curW;
@@ -289,7 +291,9 @@ export default function HomePage() {
 
     // Misura altezze reali delle card gia' renderizzate
     gridEl.querySelectorAll('[data-card-id]').forEach((el) => {
-      const id = Number(el.getAttribute('data-card-id'));
+      const rawId = el.getAttribute('data-card-id');
+      const numId = Number(rawId);
+      const id = rawId && !Number.isNaN(numId) ? numId : rawId;
       const h = el.getBoundingClientRect().height;
       if (id && h > 0) {
         cardHeightCacheRef.current.set(id, h);
