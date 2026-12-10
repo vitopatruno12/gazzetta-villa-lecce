@@ -28,6 +28,7 @@ const KNOWN_POSTERS = {
 export function videoPosterOf(url) {
   if (!url) return undefined;
   if (KNOWN_POSTERS[url]) return KNOWN_POSTERS[url];
+  if (String(url).startsWith('/uploads/')) return undefined;
   if (/\.mp4$/i.test(url)) return url.replace(/\.mp4$/i, '-poster.jpg');
   return undefined;
 }

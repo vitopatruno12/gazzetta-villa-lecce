@@ -221,19 +221,93 @@ export default function HomePage() {
     .filter(Boolean)
     .slice(0, 6);
 
-  /** Video sidebar Home: solo dalla sezione admin `video-sidebar-home`. */
+  /**
+   * Video sidebar Home: legge prima dalla sezione admin `video-sidebar-home`;
+   * se quella sezione e' vuota, mostra automaticamente i video attivi degli eventi della Villa.
+   */
   const homeSidebarVideos = useMemo(() => {
     const art = articles.find((a) => a.slug === SIDEBAR_VIDEOS_SLUG);
-    if (!art) return [];
-    const urls = [art.video_url, ...parseJsonArray(art.video_urls)].filter(Boolean);
-    const unique = [...new Set(urls)];
-    return unique.map((url, idx) => ({
-      id: `home-sidebar-vid-${idx}`,
-      title: unique.length > 1 ? `Video ${idx + 1}` : 'In evidenza',
-      videoUrl: url,
-      posterUrl: videoPosterOf(url),
-      to: '/foto?categoria=video',
-    }));
+    const customUrls = art
+      ? [...new Set([art.video_url, ...parseJsonArray(art.video_urls)].filter(Boolean))]
+      : [];
+
+    if (customUrls.length > 0) {
+      return customUrls.map((url, idx) => ({
+        id: `home-sidebar-vid-${idx}`,
+        heading: customUrls.length > 1 ? `Video · Video ${idx + 1}` : 'Video · In evidenza',
+        title: customUrls.length > 1 ? `Video ${idx + 1}` : 'In evidenza',
+        videoUrl: url,
+        posterUrl: videoPosterOf(url),
+        to: '/foto?categoria=video',
+      }));
+    }
+
+    const deadLegacyUrls = new Set([
+      '/eventi/spettacolo-falchi/video-falchi.mp4',
+      '/eventi/villa-lab/video-villa-lab.mp4',
+      '/eventi/villa-lab/video-laboratori-creativi.mp4',
+      '/eventi/yoga-cristiana-vergari/video-yoga.mp4',
+    ]);
+    const prioritySlugs = [
+      'un-natale-in-villa',
+      'mercatini-di-natale-in-villa',
+      'musica-live-e-jam-session',
+      'nitecity',
+      'the-dytt',
+    ];
+    const sortedArticles = [...articles]
+      .filter((a) => a.slug !== SIDEBAR_VIDEOS_SLUG && a.slug !== PROJECT_ARTICLE_SLUG)
+      .sort((a, b) => {
+        const ia = prioritySlugs.indexOf(a.slug);
+        const ib = prioritySlugs.indexOf(b.slug);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return 0;
+      });
+
+    const fallback = [];
+    const seen = new Set();
+
+    for (const ev of sortedArticles) {
+      const evUrls = [...new Set([ev.video_url, ...parseJsonArray(ev.video_urls)].filter(Boolean))]
+        .filter((u) => !deadLegacyUrls.has(u) && !/^https?:\/\/(www\.)?facebook\.com/i.test(u));
+      if (!evUrls.length) continue;
+
+      const shortTitle = String(ev.title || '')
+        .split(/[·|—]/)[0]
+        .trim();
+      const maxPerEvent = ev.slug === 'mercatini-di-natale-in-villa' ? 2 : 1;
+
+      for (const url of evUrls.slice(0, maxPerEvent)) {
+        if (seen.has(url)) continue;
+        seen.add(url);
+        fallback.push({
+          id: `home-fallback-${ev.slug}-${fallback.length}`,
+          heading: `Video · ${shortTitle || 'In Villa'}`,
+          title: ev.title,
+          videoUrl: url,
+          posterUrl: videoPosterOf(url),
+          to: `/articolo/${ev.slug}`,
+        });
+        if (fallback.length >= 5) break;
+      }
+      if (fallback.length >= 5) break;
+    }
+
+    const momentsUrl = '/video/villa-27-novembre.mp4';
+    if (!seen.has(momentsUrl) && fallback.length < 6) {
+      fallback.push({
+        id: 'home-fallback-moments',
+        heading: 'Video · Momenti dalla Villa',
+        title: 'Villa Comunale · Momenti dalla Villa',
+        videoUrl: momentsUrl,
+        posterUrl: videoPosterOf(momentsUrl),
+        to: '/foto?categoria=video',
+      });
+    }
+
+    return fallback;
   }, [articles]);
 
   // Mettiamo Notizie e Avvisi sopra, ed Eventi come sezione finale bilanciata al pixel con la sidebar
@@ -641,7 +715,7 @@ export default function HomePage() {
             {homeSidebarVideos.map((vid) => (
               <section key={vid.id} className="sidebar-block home-side-video mb-3">
                 <h2 className="section-head home-side-video-title">
-                  Video · {vid.title}
+                  {vid.heading || `Video · ${vid.title}`}
                 </h2>
                 <FacebookVideo url={vid.videoUrl} poster={vid.posterUrl} title={vid.title} />
               </section>
