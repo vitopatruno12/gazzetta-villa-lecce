@@ -35,9 +35,10 @@ export default function LoginPage() {
               {error && <Alert variant="danger">{error}</Alert>}
               <Form onSubmit={onSubmit}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Email</Form.Label>
+                  <Form.Label>Utente</Form.Label>
                   <Form.Control
-                    type="email"
+                    type="text"
+                    autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -47,6 +48,7 @@ export default function LoginPage() {
                   <Form.Label>Password</Form.Label>
                   <Form.Control
                     type="password"
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required

@@ -44,6 +44,8 @@ UPLOAD_DIR=uploads
 PUBLIC_SITE_URL=https://www.villacomunalelecce.it
 NOTIFY_EMAIL=info@villacomunalelecce.it
 CORS_ORIGINS=https://www.villacomunalelecce.it,https://villacomunalelecce.it,http://87.27.78.247,http://localhost:5173,http://localhost:5174
+ADMIN_EMAIL="Michele2026@@##"
+ADMIN_PASSWORD="Andamo70@@##"
 EOF
   echo "Creato $BACKEND/.env con USE_PGLITE=1, NOTIFY_EMAIL=info@villacomunalelecce.it e JWT_SECRET generato."
 fi
@@ -51,6 +53,21 @@ fi
 if ! grep -q '^NOTIFY_EMAIL=' "$BACKEND/.env" 2>/dev/null; then
   echo "NOTIFY_EMAIL=info@villacomunalelecce.it" >> "$BACKEND/.env"
 fi
+
+# Aggiorna sempre le credenziali admin (virgolette: # non deve diventare commento)
+upsert_env() {
+  local key="$1"
+  local val="$2"
+  local file="$3"
+  if grep -q "^${key}=" "$file" 2>/dev/null; then
+    grep -v "^${key}=" "$file" > "${file}.tmp"
+    mv "${file}.tmp" "$file"
+  fi
+  printf '%s=%s\n' "$key" "$val" >> "$file"
+}
+upsert_env "ADMIN_EMAIL" '"Michele2026@@##"' "$BACKEND/.env"
+upsert_env "ADMIN_PASSWORD" '"Andamo70@@##"' "$BACKEND/.env"
+echo "Credenziali admin aggiornate in $BACKEND/.env"
 
 echo "[3/6] Installazione dipendenze (backend, frontend, admin)..."
 npm --prefix "$BACKEND" install --omit=dev
