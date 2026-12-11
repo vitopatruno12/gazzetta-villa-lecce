@@ -21,6 +21,13 @@ function parseJsonArray(raw) {
   }
 }
 
+/** Locandina, oppure prima foto galleria se la copertina manca. */
+function articleThumbUrl(article) {
+  if (!article) return '';
+  if (article.cover_url) return article.cover_url;
+  return parseJsonArray(article.gallery_urls)[0] || '';
+}
+
 const NATALE_SLUG = 'un-natale-in-villa';
 const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
 const CARD_GAP = 20;
@@ -79,8 +86,9 @@ function packBalancedColumns(pool, _targetHeight, colWidth, heightCache, ratioCa
   const estimate = (art) => {
     const cached = heightCache.get(art.id);
     if (cached) return cached;
-    const ratio = ratioCache.get(art.slug) ?? guessCoverRatio(art.cover_url);
-    const imgH = art.cover_url ? Math.round(colWidth * ratio) : 0;
+    const thumb = articleThumbUrl(art);
+    const ratio = ratioCache.get(art.slug) ?? guessCoverRatio(thumb);
+    const imgH = thumb ? Math.round(colWidth * ratio) : 0;
     const titleLines = Math.ceil((art.title?.length || 24) / 26);
     const subLines = art.subtitle ? Math.ceil(art.subtitle.length / 38) : 0;
     return imgH + 54 + titleLines * 24 + subLines * 18;
@@ -106,16 +114,17 @@ function packBalancedColumns(pool, _targetHeight, colWidth, heightCache, ratioCa
 }
 
 function GridArticleCard({ article: a, forceUniformThumb = false, showExcerpt = false, onRatio }) {
+  const thumb = articleThumbUrl(a);
   return (
     <article className="article-card home-stack-card" data-card-id={a.id}>
-      {a.cover_url && (
+      {thumb && (
         <Link
           to={`/articolo/${a.slug}`}
           className={forceUniformThumb ? 'home-uniform-thumb' : 'home-natural-thumb'}
         >
           <img
             className="article-cover"
-            src={a.cover_url}
+            src={thumb}
             alt={`${a.title} – Eventi della Villa Comunale di Lecce`}
             loading="lazy"
             onLoad={(e) => {

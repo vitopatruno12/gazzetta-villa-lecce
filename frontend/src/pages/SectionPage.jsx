@@ -127,8 +127,23 @@ function isForcedWidePoster(url) {
   );
 }
 
+function articleThumbUrl(article) {
+  if (!article) return '';
+  if (article.cover_url) return article.cover_url;
+  if (!article.gallery_urls) return '';
+  try {
+    const arr = Array.isArray(article.gallery_urls)
+      ? article.gallery_urls
+      : JSON.parse(article.gallery_urls);
+    return (Array.isArray(arr) ? arr.find(Boolean) : '') || '';
+  } catch {
+    return '';
+  }
+}
+
 function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
-  const [wide, setWide] = useState(() => isInitiallyWide(a.cover_url));
+  const thumb = articleThumbUrl(a);
+  const [wide, setWide] = useState(() => isInitiallyWide(thumb));
   const cats = isEvents ? SLUG_CATEGORIES[a.slug] || [] : [];
   const paragraphs = extractEditorialParagraphs(a.body, 1180);
   const whenWhere = [eventWhen(a), a.location].filter(Boolean).join(' · ');
@@ -136,20 +151,20 @@ function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
   const itemClass = [
     'news-item',
     isNext ? 'news-item-next' : '',
-    a.cover_url ? (wide ? 'news-item-wide' : 'news-item-float') : '',
+    thumb ? (wide ? 'news-item-wide' : 'news-item-float') : '',
   ]
     .filter(Boolean)
     .join(' ');
 
   return (
     <li className={itemClass}>
-      {a.cover_url && (
+      {thumb && (
         <Link className="news-thumb" to={`/articolo/${a.slug}`}>
           <img
-            src={a.cover_url}
+            src={thumb}
             alt={`${a.title} – Villa Comunale Lecce`}
             onLoad={(e) => {
-              if (isForcedWidePoster(a.cover_url)) {
+              if (isForcedWidePoster(thumb)) {
                 setWide(true);
                 return;
               }

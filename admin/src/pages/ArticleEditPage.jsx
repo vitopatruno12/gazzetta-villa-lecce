@@ -125,7 +125,15 @@ export default function ArticleEditPage() {
         const url = await uploadSingleFile(files[i], i, files.length);
         uploaded.push(url);
       }
-      setForm((f) => ({ ...f, gallery_list: [...f.gallery_list, ...uploaded] }));
+      setForm((f) => {
+        const gallery_list = [...f.gallery_list, ...uploaded];
+        return {
+          ...f,
+          gallery_list,
+          // Se manca la locandina, la prima foto diventa copertina (visibile in Home)
+          cover_url: f.cover_url || gallery_list[0] || '',
+        };
+      });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -257,6 +265,7 @@ export default function ArticleEditPage() {
       video_url: uniqueVideos[0] || '',
       gallery_urls: form.gallery_list,
       video_urls: uniqueVideos,
+      cover_url: form.cover_url || form.gallery_list[0] || '',
     };
     try {
       if (isNew) {

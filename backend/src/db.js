@@ -167,7 +167,23 @@ export async function initDb() {
   await ensureClientAccounts();
   await ensureDisplayAdSlots();
   await ensureReviewsAndCollaborations();
+  await ensureCoverFromGallery();
   await ensureAdminFromEnv();
+}
+
+/** Se manca la locandina ma c’è almeno una foto in galleria, usa quella in home. */
+async function ensureCoverFromGallery() {
+  await queryImpl(`
+    UPDATE articles
+    SET cover_url = TRIM(BOTH '"' FROM (gallery_urls::json ->> 0)),
+        updated_at = NOW()
+    WHERE (cover_url IS NULL OR BTRIM(cover_url) = '')
+      AND gallery_urls IS NOT NULL
+      AND BTRIM(gallery_urls) <> ''
+      AND BTRIM(gallery_urls) <> '[]'
+      AND gallery_urls::json ->> 0 IS NOT NULL
+      AND BTRIM(gallery_urls::json ->> 0) <> ''
+  `);
 }
 
 async function ensureCalendarTables() {

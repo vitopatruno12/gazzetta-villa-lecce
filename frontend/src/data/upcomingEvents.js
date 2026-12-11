@@ -367,7 +367,19 @@ export function getUpcomingVillaEvents(apiArticles = [], now = new Date()) {
       title: art.title,
       summary: art.subtitle || 'Appuntamento in programma nella Villa Comunale di Lecce.',
       tag: 'Evento in Villa',
-      image: art.cover_url || '/eventi/natale-in-villa/locandina-natale-ufficiale.jpg',
+      image:
+        art.cover_url ||
+        (Array.isArray(art.gallery_urls)
+          ? art.gallery_urls[0]
+          : (() => {
+              try {
+                const g = JSON.parse(art.gallery_urls || '[]');
+                return Array.isArray(g) ? g[0] : null;
+              } catch {
+                return null;
+              }
+            })()) ||
+        '/eventi/natale-in-villa/locandina-natale-ufficiale.jpg',
       slug: art.slug,
       secondarySlug: null,
       secondaryLabel: null,

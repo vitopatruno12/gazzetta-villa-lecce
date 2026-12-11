@@ -10,6 +10,24 @@ function makeSlug(title) {
   return `${base}-${Date.now().toString(36)}`;
 }
 
+function firstGalleryUrl(galleryJson) {
+  if (!galleryJson) return null;
+  try {
+    const arr = typeof galleryJson === 'string' ? JSON.parse(galleryJson) : galleryJson;
+    if (!Array.isArray(arr)) return null;
+    const first = arr.map((x) => String(x || '').trim()).find(Boolean);
+    return first || null;
+  } catch {
+    return null;
+  }
+}
+
+function coverOrGallery(cover, galleryJson) {
+  const c = cover != null ? String(cover).trim() : '';
+  if (c) return c;
+  return firstGalleryUrl(galleryJson);
+}
+
 function normalizeJsonArrayField(val, { allowEmpty = false } = {}) {
   if (val == null || val === '') return allowEmpty ? '[]' : null;
   if (Array.isArray(val)) {
@@ -108,6 +126,7 @@ router.post('/', requireStaff, async (req, res) => {
   const publishedAt = status === 'published' ? new Date() : null;
   const galleryUrls = normalizeJsonArrayField(b.gallery_urls, { allowEmpty: true });
   const videoUrls = normalizeJsonArrayField(b.video_urls, { allowEmpty: true });
+  const coverUrl = coverOrGallery(b.cover_url, galleryUrls);
 
   const { rows } = await query(
     `INSERT INTO articles
@@ -122,7 +141,7 @@ router.post('/', requireStaff, async (req, res) => {
       b.body || '',
       b.type || 'notizia',
       status,
-      b.cover_url || null,
+      coverUrl,
       galleryUrls,
       b.video_url !== undefined ? b.video_url || null : null,
       videoUrls,
@@ -156,6 +175,10 @@ router.put('/:id', requireStaff, async (req, res) => {
     b.video_urls !== undefined
       ? normalizeJsonArrayField(b.video_urls, { allowEmpty: true })
       : prev.video_urls;
+  const coverUrl = coverOrGallery(
+    b.cover_url !== undefined ? b.cover_url : prev.cover_url,
+    galleryUrls
+  );
 
   const { rows } = await query(
     `UPDATE articles SET
@@ -171,7 +194,7 @@ router.put('/:id', requireStaff, async (req, res) => {
       b.body ?? prev.body,
       b.type ?? prev.type,
       status,
-      b.cover_url ?? prev.cover_url,
+      coverUrl,
       galleryUrls,
       b.video_url !== undefined ? b.video_url || null : prev.video_url,
       videoUrls,
