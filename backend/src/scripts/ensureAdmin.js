@@ -9,7 +9,7 @@ import { initDb, query, pool } from '../db.js';
 dotenv.config();
 await initDb();
 
-const email = (process.env.ADMIN_EMAIL || process.argv[2] || 'Michele2026@@##').trim().toLowerCase();
+const email = (process.env.ADMIN_EMAIL || process.argv[2] || 'admin@Michele').trim().toLowerCase();
 const password = process.env.ADMIN_PASSWORD || process.argv[3] || 'Andamo70@@##';
 
 const hash = await bcrypt.hash(password, 10);

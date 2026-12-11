@@ -44,7 +44,7 @@ UPLOAD_DIR=uploads
 PUBLIC_SITE_URL=https://www.villacomunalelecce.it
 NOTIFY_EMAIL=info@villacomunalelecce.it
 CORS_ORIGINS=https://www.villacomunalelecce.it,https://villacomunalelecce.it,http://87.27.78.247,http://localhost:5173,http://localhost:5174
-ADMIN_EMAIL="Michele2026@@##"
+ADMIN_EMAIL="admin@Michele"
 ADMIN_PASSWORD="Andamo70@@##"
 EOF
   echo "Creato $BACKEND/.env con USE_PGLITE=1, NOTIFY_EMAIL=info@villacomunalelecce.it e JWT_SECRET generato."
@@ -65,7 +65,7 @@ upsert_env() {
   fi
   printf '%s=%s\n' "$key" "$val" >> "$file"
 }
-upsert_env "ADMIN_EMAIL" '"Michele2026@@##"' "$BACKEND/.env"
+upsert_env "ADMIN_EMAIL" '"admin@Michele"' "$BACKEND/.env"
 upsert_env "ADMIN_PASSWORD" '"Andamo70@@##"' "$BACKEND/.env"
 echo "Credenziali admin aggiornate in $BACKEND/.env"
 
