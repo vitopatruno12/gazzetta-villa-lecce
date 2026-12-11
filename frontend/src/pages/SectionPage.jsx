@@ -12,6 +12,7 @@ import {
   entryMatchesCategory,
   matchesEventCategory,
 } from '../data/eventsCalendar';
+import { sortArticlesByRecency, sortEventsForListing } from '../data/contentSort';
 import { CATEGORY_SEO_MAP } from '../data/seoKeywords';
 import { typeLabel } from '../data/typeLabels';
 
@@ -21,24 +22,6 @@ const SECTION_TITLES = {
   avviso: 'Avvisi',
   sponsorizzato: 'Sponsorizzati',
 };
-
-const FEATURED_EVENTS = [
-  'un-natale-in-villa',
-  'laboratorio-palline-di-natale',
-  'stefania-quarta-casa-quarta',
-  'cristiana-vergari-yoga-villa-comunale',
-  'laboratorio-cartapesta-e-argilla',
-  'mercatini-di-natale-in-villa',
-  'spettacolo-con-i-falchi',
-  'the-dytt',
-  'nitecity',
-  'metropolitan-trio-christmas',
-  'le-circostanze',
-  'villaggio-di-babbo-natale',
-  'festa-immacolata-villa-comunale',
-  'passeggiata-con-i-pony',
-  'musica-live-e-jam-session',
-];
 
 function formatDay(value) {
   if (!value) return '';
@@ -269,16 +252,11 @@ export default function SectionPage() {
     }
   }
 
-  const featured = isEvents
-    ? FEATURED_EVENTS.map((slug) => articles.find((article) => article.slug === slug)).filter(Boolean)
-    : [];
-  const listed = isEvents
-    ? articles.filter((article) => !FEATURED_EVENTS.includes(article.slug))
-    : articles;
-
   const visibleArticles = isEvents
-    ? [...featured, ...listed].filter((a) => matchesEventCategory(a.slug, selectedCategory))
-    : [...featured, ...listed];
+    ? sortEventsForListing(articles).filter((a) =>
+        matchesEventCategory(a.slug, selectedCategory)
+      )
+    : sortArticlesByRecency(articles);
 
   const nextEvent = isEvents ? nextUpcomingEvent(visibleArticles) : null;
 

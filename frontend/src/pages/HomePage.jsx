@@ -6,6 +6,7 @@ import AdSlot from '../components/AdSlot';
 import SeoHead, { SITE_URL } from '../components/SeoHead';
 import SponsorBanners from '../components/SponsorBanners';
 import FacebookVideo, { videoPosterOf } from '../components/FacebookVideo';
+import { sortArticlesByRecency, sortEventsForListing } from '../data/contentSort';
 import { PROJECT_ARTICLE_SLUG } from '../data/project';
 import { typeLabel } from '../data/typeLabels';
 
@@ -23,24 +24,6 @@ function parseJsonArray(raw) {
 const NATALE_SLUG = 'un-natale-in-villa';
 const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
 const CARD_GAP = 20;
-
-const HOME_EVENT_ORDER = [
-  'laboratorio-palline-di-natale',
-  'musica-live-e-jam-session',
-  'villaggio-di-babbo-natale',
-  'stefania-quarta-casa-quarta',
-  'passeggiata-con-i-pony',
-  'spettacolo-con-i-falchi',
-  'laboratorio-cartapesta-e-argilla',
-  'runcore-christmas-run',
-  'cristiana-vergari-yoga-villa-comunale',
-  'mercatini-di-natale-in-villa',
-  'nitecity',
-  'metropolitan-trio-christmas',
-  'le-circostanze',
-  'the-dytt',
-  'festa-immacolata-villa-comunale',
-];
 
 function formatDate(value) {
   if (!value) return '';
@@ -343,15 +326,8 @@ export default function HomePage() {
         const items = rest.filter((article) => article.type === group.type);
         const ordered =
           group.type === 'evento'
-            ? [...items].sort((a, b) => {
-                const ia = HOME_EVENT_ORDER.indexOf(a.slug);
-                const ib = HOME_EVENT_ORDER.indexOf(b.slug);
-                if (ia !== -1 && ib !== -1) return ia - ib;
-                if (ia !== -1) return -1;
-                if (ib !== -1) return 1;
-                return 0;
-              })
-            : items;
+            ? sortEventsForListing(items)
+            : sortArticlesByRecency(items);
         return {
           ...group,
           articles: ordered.slice(0, group.maxItems),
