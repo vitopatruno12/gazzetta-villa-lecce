@@ -324,11 +324,11 @@ export default function HomePage() {
     return fallback;
   }, [articles]);
 
-  // Mettiamo Notizie e Avvisi sopra, ed Eventi come sezione finale bilanciata al pixel con la sidebar
+  // Mettiamo Avvisi e Notizie in cima, ed Eventi come sezione finale bilanciata al pixel con la sidebar
   const groups = useMemo(() => {
     return [
-      { type: 'notizia', title: 'News e Notizie', to: '/sezione/notizia', maxItems: 4 },
       { type: 'avviso', title: 'Avvisi', to: '/sezione/avviso', maxItems: 4 },
+      { type: 'notizia', title: 'News e Notizie', to: '/sezione/notizia', maxItems: 4 },
       { type: 'evento', title: 'Eventi', to: '/sezione/evento', maxItems: 24 },
     ]
       .map((group) => {
@@ -684,33 +684,47 @@ export default function HomePage() {
                   </article>
                 )}
 
-                <div
-                  ref={isEventSection ? eventsGridRef : undefined}
-                  className={`home-two-col${isEventSection ? ' home-events-two-col' : ''}`}
-                >
-                  <div className="home-two-col-track home-two-col-left">
-                    {leftList.map((a, idx) => (
-                      <GridArticleCard
-                        key={a.id}
-                        article={a}
-                        forceUniformThumb={!isEventSection}
-                        showExcerpt={isEventSection && enrichLeftLast && idx === leftList.length - 1}
-                        onRatio={isEventSection ? handleRatio : undefined}
-                      />
-                    ))}
+                {!isEventSection && gridItems.length === 1 ? (
+                  <GridArticleCard
+                    article={gridItems[0]}
+                    forceUniformThumb
+                    showExcerpt
+                  />
+                ) : (
+                  <div
+                    ref={isEventSection ? eventsGridRef : undefined}
+                    className={`home-two-col${isEventSection ? ' home-events-two-col' : ''}`}
+                  >
+                    <div className="home-two-col-track home-two-col-left">
+                      {leftList.map((a, idx) => (
+                        <GridArticleCard
+                          key={a.id}
+                          article={a}
+                          forceUniformThumb={!isEventSection}
+                          showExcerpt={
+                            group.type === 'avviso' ||
+                            (isEventSection && enrichLeftLast && idx === leftList.length - 1)
+                          }
+                          onRatio={isEventSection ? handleRatio : undefined}
+                        />
+                      ))}
+                    </div>
+                    <div className="home-two-col-track home-two-col-right">
+                      {rightList.map((a, idx) => (
+                        <GridArticleCard
+                          key={a.id}
+                          article={a}
+                          forceUniformThumb={!isEventSection}
+                          showExcerpt={
+                            group.type === 'avviso' ||
+                            (isEventSection && enrichRightLast && idx === rightList.length - 1)
+                          }
+                          onRatio={isEventSection ? handleRatio : undefined}
+                        />
+                      ))}
+                    </div>
                   </div>
-                  <div className="home-two-col-track home-two-col-right">
-                    {rightList.map((a, idx) => (
-                      <GridArticleCard
-                        key={a.id}
-                        article={a}
-                        forceUniformThumb={!isEventSection}
-                        showExcerpt={isEventSection && enrichRightLast && idx === rightList.length - 1}
-                        onRatio={isEventSection ? handleRatio : undefined}
-                      />
-                    ))}
-                  </div>
-                </div>
+                )}
               </section>
             );
           })}

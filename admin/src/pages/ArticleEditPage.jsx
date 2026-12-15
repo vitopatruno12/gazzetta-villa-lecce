@@ -14,13 +14,15 @@ function parseArrayField(raw) {
   }
 }
 
+const VALID_TYPES = ['notizia', 'evento', 'avviso', 'sponsorizzato'];
+
 const empty = {
   title: '',
   subtitle: '',
   body: '',
   type: 'notizia',
-  status: 'draft',
-  location: '',
+  status: 'published',
+  location: 'Villa Comunale di Lecce',
   event_start: '',
   event_end: '',
   is_sponsored: false,
@@ -36,17 +38,19 @@ export default function ArticleEditPage() {
   const [searchParams] = useSearchParams();
   const isNew = !id || id === 'nuovo';
   const archiveMode = searchParams.get('sezione') === 'archivio';
+  const requestedType = searchParams.get('tipo') || '';
+  const initialType = archiveMode
+    ? 'evento'
+    : VALID_TYPES.includes(requestedType)
+      ? requestedType
+      : 'notizia';
   const navigate = useNavigate();
-  const [form, setForm] = useState(() =>
-    archiveMode
-      ? {
-          ...empty,
-          type: 'evento',
-          status: 'published',
-          location: 'Villa Comunale di Lecce',
-        }
-      : empty
-  );
+  const [form, setForm] = useState(() => ({
+    ...empty,
+    type: initialType,
+    status: 'published',
+    location: 'Villa Comunale di Lecce',
+  }));
   const [companies, setCompanies] = useState([]);
   const [error, setError] = useState('');
   const [videoNotice, setVideoNotice] = useState('');
@@ -247,9 +251,19 @@ export default function ArticleEditPage() {
     });
   }
 
-  const onSubmit = async (e) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (isNew) {
+      setForm((f) => ({
+        ...f,
+        type: initialType,
+        status: 'published',
+      }));
+    }
+  }, [isNew, initialType]);
+
+  const saveArticle = async (overrideStatus) => {
     setError('');
+    const effectiveStatus = overrideStatus || form.status || 'published';
     const uniqueVideos = [
       ...new Set(
         [form.video_url, ...form.videos_list]
@@ -259,6 +273,7 @@ export default function ArticleEditPage() {
     ];
     const payload = {
       ...form,
+      status: effectiveStatus,
       company_id: form.company_id || null,
       event_start: form.event_start || null,
       event_end: form.event_end || null,
@@ -273,7 +288,7 @@ export default function ArticleEditPage() {
         navigate(
           archiveMode
             ? `/articoli/${created.id}?sezione=archivio`
-            : `/articoli/${created.id}`
+            : '/articoli'
         );
       } else {
         await api.put(`/api/articles/${id}`, payload);
@@ -282,6 +297,11 @@ export default function ArticleEditPage() {
     } catch (err) {
       setError(err.message);
     }
+  };
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    await saveArticle();
   };
 
   if (loading) return <Spinner animation="border" />;
@@ -295,8 +315,12 @@ export default function ArticleEditPage() {
               ? 'Nuova sezione Archivio'
               : 'Gestisci foto e video Archivio'
             : isNew
-              ? 'Nuovo articolo / evento'
-              : 'Modifica articolo / evento'}
+              ? form.type === 'avviso'
+                ? 'Nuovo avviso'
+                : 'Nuovo articolo / evento / avviso'
+              : form.type === 'avviso'
+                ? 'Modifica avviso'
+                : 'Modifica articolo / evento'}
         </h1>
         {(archiveMode || form.type === 'evento') && (
           <Button as={Link} to="/archivio" variant="outline-secondary" size="sm">
@@ -304,6 +328,23 @@ export default function ArticleEditPage() {
           </Button>
         )}
       </div>
+      {form.status !== 'published' && (
+        <Alert variant="warning" className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            Questo contenuto è in stato <strong>{form.status === 'draft' ? 'Bozza' : 'Archiviato'}</strong> e{' '}
+            <strong>non è ancora visibile sul sito pubblico</strong>.
+          </div>
+          <Button
+            type="button"
+            variant="success"
+            size="sm"
+            disabled={uploading}
+            onClick={() => saveArticle('published')}
+          >
+            Pubblica subito sul sito
+          </Button>
+        </Alert>
+      )}
       {archiveMode && (
         <Alert variant="info">
           Crea o aggiorna una sezione evento per l’Archivio pubblico: carica la locandina, le foto
@@ -543,9 +584,25 @@ export default function ArticleEditPage() {
           </p>
         </Form.Group>
 
-        <Button type="submit" disabled={uploading}>
-          {uploading ? `Caricamento file… ${uploadProgress}%` : 'Salva'}
-        </Button>
+        <div className="d-flex flex-wrap gap-2">
+          <Button type="submit" variant={form.status === 'published' ? 'success' : 'primary'} disabled={uploading}>
+            {uploading
+              ? `Caricamento file… ${uploadProgress}%`
+              : form.status === 'published'
+                ? 'Salva e pubblica'
+                : 'Salva bozza'}
+          </Button>
+          {form.status !== 'published' && (
+            <Button
+              type="button"
+              variant="success"
+              disabled={uploading}
+              onClick={() => saveArticle('published')}
+            >
+              Salva e pubblica subito
+            </Button>
+          )}
+        </div>
       </Form>
     </>
   );
