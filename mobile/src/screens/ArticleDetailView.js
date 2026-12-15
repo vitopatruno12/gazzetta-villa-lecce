@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Linking,
+  Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,19 +13,16 @@ import {
 } from 'react-native';
 import { apiGet, resolveMediaUrl } from '../api';
 import SmartImage from '../components/SmartImage';
+import {
+  allArticleVideos,
+  articleTypeLabel,
+  firstArticleImage,
+  parseJsonArray,
+} from '../contentSort';
 import { COLORS, SANS, SERIF } from '../theme';
+import { EventReviewsBlock } from './ReviewsView';
 
 const URL_REGEX = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
-
-function parseGallery(galleryUrls, coverUrl) {
-  if (!galleryUrls) return [];
-  try {
-    const arr = JSON.parse(galleryUrls);
-    return Array.isArray(arr) ? arr.filter((u) => u && u !== coverUrl) : [];
-  } catch {
-    return [];
-  }
-}
 
 function formatDate(value) {
   if (!value) return '';
@@ -49,10 +49,7 @@ function LinkedBody({ text }) {
           const href = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
           return (
             <React.Fragment key={idx}>
-              <Text
-                style={styles.extLink}
-                onPress={() => Linking.openURL(href).catch(() => {})}
-              >
+              <Text style={styles.extLink} onPress={() => Linking.openURL(href).catch(() => {})}>
                 {clean}
               </Text>
               {trailing}
@@ -65,29 +62,34 @@ function LinkedBody({ text }) {
   );
 }
 
-export default function ArticleDetailView({ slug, onBack }) {
+export default function ArticleDetailView({ slug, onBack, onOpenArticle, session }) {
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [zoomUri, setZoomUri] = useState(null);
+
+  const fetchDetail = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      setError('');
+      try {
+        const data = await apiGet(`/api/articles/slug/${encodeURIComponent(slug)}`);
+        setArticle(data);
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [slug]
+  );
 
   useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError('');
-    apiGet(`/api/articles/slug/${encodeURIComponent(slug)}`)
-      .then((data) => {
-        if (alive) setArticle(data);
-      })
-      .catch((e) => {
-        if (alive) setError(e.message);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [slug]);
+    fetchDetail(false);
+  }, [fetchDetail]);
 
   if (loading) {
     return (
@@ -108,23 +110,43 @@ export default function ArticleDetailView({ slug, onBack }) {
     );
   }
 
-  const coverUri = resolveMediaUrl(article.cover_url);
-  const gallery = parseGallery(article.gallery_urls, article.cover_url);
+  const primaryImg = firstArticleImage(article);
+  const coverUri = resolveMediaUrl(primaryImg);
+  const gallery = parseJsonArray(article.gallery_urls).filter((u) => u && u !== primaryImg);
+  const videos = allArticleVideos(article);
+
   const startLabel = formatDate(article.event_start);
   const endLabel = formatDate(article.event_end);
   const dateRange =
     startLabel && endLabel && startLabel !== endLabel ? `${startLabel} – ${endLabel}` : startLabel;
 
+  const backLabel =
+    article.type === 'evento'
+      ? 'Torna agli appuntamenti'
+      : article.type === 'avviso'
+        ? 'Torna agli avvisi'
+        : 'Torna alle notizie';
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={() => fetchDetail(true)} />
+      }
+    >
       <Pressable style={styles.backBtn} onPress={onBack}>
-        <Text style={styles.backBtnText}>
-          ← {article.type === 'evento' ? 'Torna agli eventi' : 'Torna indietro'}
-        </Text>
+        <Text style={styles.backBtnText}>← {backLabel}</Text>
       </Pressable>
 
       <View style={styles.metaRow}>
-        <Text style={styles.badgeType}>{article.type}</Text>
+        <Text
+          style={[
+            styles.badgeType,
+            article.type === 'avviso' && styles.badgeAvviso,
+          ]}
+        >
+          {articleTypeLabel(article.type)}
+        </Text>
         {article.type !== 'evento' && article.published_at ? (
           <Text style={styles.metaDate}>{formatDate(article.published_at)}</Text>
         ) : null}
@@ -140,39 +162,43 @@ export default function ArticleDetailView({ slug, onBack }) {
       ) : null}
 
       {coverUri ? (
-        <SmartImage
-          uri={coverUri}
-          minRatio={0.5}
-          maxRatio={2.4}
-          style={styles.coverImage}
-        />
+        <Pressable onPress={() => setZoomUri(coverUri)}>
+          <SmartImage uri={coverUri} minRatio={0.5} maxRatio={2.4} style={styles.coverImage} />
+        </Pressable>
       ) : null}
 
-      {article.video_url ? (
-        <Pressable
-          style={styles.videoButton}
-          onPress={() => {
-            const target = resolveMediaUrl(article.video_url);
-            if (target) Linking.openURL(target).catch(() => {});
-          }}
-        >
-          <Text style={styles.videoButtonText}>▶ Guarda il video completo</Text>
-        </Pressable>
+      {videos.length > 0 ? (
+        <View style={styles.videoStack}>
+          {videos.map((vUrl, idx) => {
+            const target = resolveMediaUrl(vUrl);
+            return (
+              <Pressable
+                key={`${vUrl}-${idx}`}
+                style={styles.videoButton}
+                onPress={() => target && Linking.openURL(target).catch(() => {})}
+              >
+                <Text style={styles.videoButtonText}>
+                  ▶ {videos.length > 1 ? `Guarda il video ${idx + 1} di ${videos.length}` : 'Guarda il video completo'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       ) : null}
 
       <LinkedBody text={article.body} />
 
       {gallery.length > 0 ? (
         <View style={styles.galleryWrap}>
-          <Text style={styles.galleryHeading}>Galleria e schede</Text>
+          <Text style={styles.galleryHeading}>Galleria e schede ({gallery.length})</Text>
           <View style={styles.galleryStack}>
-            {gallery.map((src) => {
+            {gallery.map((src, idx) => {
               const uri = resolveMediaUrl(src);
               return (
                 <Pressable
-                  key={src}
+                  key={`${src}-${idx}`}
                   style={styles.galleryItemWrap}
-                  onPress={() => uri && Linking.openURL(uri).catch(() => {})}
+                  onPress={() => uri && setZoomUri(uri)}
                 >
                   <SmartImage uri={uri} minRatio={0.65} maxRatio={2.5} />
                 </Pressable>
@@ -182,9 +208,39 @@ export default function ArticleDetailView({ slug, onBack }) {
         </View>
       ) : null}
 
+      {article.type === 'evento' ? (
+        <View style={styles.reviewsSection}>
+          <Text style={styles.galleryHeading}>Recensioni sull’evento</Text>
+          <EventReviewsBlock
+            fixedSlug={article.slug}
+            fixedTitle={article.title}
+            onOpenArticle={onOpenArticle}
+            session={session}
+          />
+        </View>
+      ) : null}
+
       <Pressable style={[styles.backBtn, { marginTop: 22 }]} onPress={onBack}>
-        <Text style={styles.backBtnText}>← Torna indietro</Text>
+        <Text style={styles.backBtnText}>← {backLabel}</Text>
       </Pressable>
+
+      <Modal
+        visible={Boolean(zoomUri)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setZoomUri(null)}
+      >
+        <Pressable style={styles.zoomBackdrop} onPress={() => setZoomUri(null)}>
+          {zoomUri ? (
+            <View style={styles.zoomCard}>
+              <Image source={{ uri: zoomUri }} style={styles.zoomImage} resizeMode="contain" />
+              <Pressable style={styles.zoomCloseBtn} onPress={() => setZoomUri(null)}>
+                <Text style={styles.zoomCloseText}>Chiudi foto</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
@@ -240,6 +296,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
+  badgeAvviso: {
+    backgroundColor: COLORS.red,
+    color: '#ffffff',
+  },
   metaDate: {
     fontSize: 11,
     color: COLORS.muted,
@@ -271,12 +331,15 @@ const styles = StyleSheet.create({
   coverImage: {
     marginBottom: 14,
   },
+  videoStack: {
+    gap: 8,
+    marginBottom: 14,
+  },
   videoButton: {
     backgroundColor: COLORS.red,
     paddingVertical: 11,
     paddingHorizontal: 14,
     alignItems: 'center',
-    marginBottom: 14,
   },
   videoButtonText: {
     color: '#ffffff',
@@ -301,6 +364,12 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.rule,
     paddingTop: 14,
   },
+  reviewsSection: {
+    marginTop: 24,
+    borderTopWidth: 2,
+    borderTopColor: COLORS.ink,
+    paddingTop: 14,
+  },
   galleryHeading: {
     fontFamily: SERIF,
     fontSize: 15,
@@ -314,5 +383,34 @@ const styles = StyleSheet.create({
   },
   galleryItemWrap: {
     width: '100%',
+  },
+  zoomBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(18, 16, 13, 0.9)',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  zoomCard: {
+    backgroundColor: '#ffffff',
+    borderWidth: 2,
+    borderColor: COLORS.ink,
+    overflow: 'hidden',
+  },
+  zoomImage: {
+    width: '100%',
+    height: 400,
+    backgroundColor: '#141210',
+  },
+  zoomCloseBtn: {
+    backgroundColor: COLORS.ink,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  zoomCloseText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
   },
 });

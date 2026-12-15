@@ -327,7 +327,9 @@ export default function MediaGalleryPage() {
         const dedupKey = `${ev.slug}::${src}`;
         if (globalSeen.has(dedupKey)) return;
         globalSeen.add(dedupKey);
-        const isCalendarPoster = src.includes('calendario-natale-ufficiale');
+        const isCalendarPoster =
+          src.includes('calendario-natale-ufficiale') ||
+          (ev.slug === 'un-natale-in-villa' && src !== ev.cover_url);
         const isNataleMainPoster = ev.slug === 'un-natale-in-villa' && !isCalendarPoster;
         items.push({
           id: `${ev.id}-${idx}`,

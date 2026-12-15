@@ -9,11 +9,19 @@ import {
   View,
 } from 'react-native';
 import { EVENT_CATEGORIES } from '../calendarData';
+import {
+  CONTACT_EMAIL,
+  COOKIE_POLICY_URL,
+  PRIVACY_POLICY_URL,
+  SOCIALS,
+  STAFF_CONTACTS,
+} from '../contentSort';
 import { COLORS, SANS, SERIF } from '../theme';
 
 export default function MobileSideMenu({
   open,
   activeTab,
+  avvisiCount = 0,
   session,
   onClose,
   onSelectTab,
@@ -21,6 +29,7 @@ export default function MobileSideMenu({
   onSelectMediaCategory,
   onSelectEventCategory,
   onOpenAccount,
+  onOpenCollaborate,
 }) {
   const [eventsExpanded, setEventsExpanded] = useState(false);
   const [projectExpanded, setProjectExpanded] = useState(false);
@@ -68,7 +77,45 @@ export default function MobileSideMenu({
               </Text>
             </Pressable>
 
-            {/* Foto e Video degli eventi con sottomenu categorie */}
+            <Pressable style={styles.menuItem} onPress={() => goTab('chi-siamo')}>
+              <Text
+                style={[styles.menuItemText, activeTab === 'chi-siamo' && styles.menuItemActive]}
+              >
+                Chi siamo
+              </Text>
+            </Pressable>
+
+            {/* Il progetto */}
+            <View style={styles.menuSubWrap}>
+              <View style={styles.menuSubHeader}>
+                <Pressable style={{ flex: 1, paddingVertical: 10 }} onPress={() => goProject('info')}>
+                  <Text
+                    style={[styles.menuItemText, activeTab === 'progetto' && styles.menuItemActive]}
+                  >
+                    Il progetto
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={styles.subToggleBtn}
+                  onPress={() => setProjectExpanded((v) => !v)}
+                >
+                  <Text style={styles.subToggleText}>{projectExpanded ? '▴' : '▾'}</Text>
+                </Pressable>
+              </View>
+
+              {projectExpanded ? (
+                <View style={styles.subList}>
+                  <Pressable style={styles.subItem} onPress={() => goProject('info')}>
+                    <Text style={styles.subItemText}>Il progetto di riqualificazione</Text>
+                  </Pressable>
+                  <Pressable style={styles.subItem} onPress={() => goProject('foto')}>
+                    <Text style={styles.subItemText}>Foto e tavole del progetto</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+
+            {/* Archivio con sottomenu categorie */}
             <View style={styles.menuSubWrap}>
               <View style={styles.menuSubHeader}>
                 <Pressable style={{ flex: 1, paddingVertical: 10 }} onPress={() => goMedia('tutti')}>
@@ -111,7 +158,7 @@ export default function MobileSideMenu({
               </Text>
             </Pressable>
 
-            {/* Eventi con sottomenu categorie */}
+            {/* Appuntamenti con sottomenu categorie */}
             <View style={styles.menuSubWrap}>
               <View style={styles.menuSubHeader}>
                 <Pressable style={{ flex: 1, paddingVertical: 10 }} onPress={() => goCategory('tutti')}>
@@ -144,41 +191,47 @@ export default function MobileSideMenu({
               ) : null}
             </View>
 
-            <Text style={[styles.kicker, { marginTop: 16 }]}>La Villa</Text>
-
-            <View style={styles.menuSubWrap}>
-              <View style={styles.menuSubHeader}>
-                <Pressable style={{ flex: 1, paddingVertical: 10 }} onPress={() => goProject('info')}>
-                  <Text
-                    style={[styles.menuItemText, activeTab === 'progetto' && styles.menuItemActive]}
-                  >
-                    Il progetto · Giardini Garibaldi
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={styles.subToggleBtn}
-                  onPress={() => setProjectExpanded((v) => !v)}
-                >
-                  <Text style={styles.subToggleText}>{projectExpanded ? '▴' : '▾'}</Text>
-                </Pressable>
-              </View>
-
-              {projectExpanded ? (
-                <View style={styles.subList}>
-                  <Pressable style={styles.subItem} onPress={() => goProject('info')}>
-                    <Text style={styles.subItemText}>Il progetto di riqualificazione</Text>
-                  </Pressable>
-                  <Pressable style={styles.subItem} onPress={() => goProject('foto')}>
-                    <Text style={styles.subItemText}>Foto e tavole del progetto</Text>
-                  </Pressable>
+            <Pressable style={styles.menuItemRow} onPress={() => goTab('avvisi')}>
+              <Text style={[styles.menuItemText, activeTab === 'avvisi' && styles.menuItemActive]}>
+                Avvisi
+              </Text>
+              {avvisiCount > 0 ? (
+                <View style={styles.avvisiBadge}>
+                  <Text style={styles.avvisiBadgeText}>{avvisiCount}</Text>
                 </View>
               ) : null}
-            </View>
+            </Pressable>
+
+            <Pressable style={styles.menuItem} onPress={() => goTab('recensioni')}>
+              <Text
+                style={[styles.menuItemText, activeTab === 'recensioni' && styles.menuItemActive]}
+              >
+                Recensioni
+              </Text>
+            </Pressable>
+
+            <Pressable style={styles.menuItem} onPress={() => goTab('contatti')}>
+              <Text
+                style={[styles.menuItemText, activeTab === 'contatti' && styles.menuItemActive]}
+              >
+                Contatti
+              </Text>
+            </Pressable>
 
             <Pressable style={styles.menuItem} onPress={() => goTab('partner')}>
               <Text style={[styles.menuItemText, activeTab === 'partner' && styles.menuItemActive]}>
-                Partner e Attività
+                Partner
               </Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.collabCta}
+              onPress={() => {
+                onClose();
+                if (onOpenCollaborate) onOpenCollaborate('Richiesta Informazioni');
+              }}
+            >
+              <Text style={styles.collabCtaText}>✉ Collabora / Richiedi Info</Text>
             </Pressable>
 
             <Text style={[styles.kicker, { marginTop: 16 }]}>Area Cliente</Text>
@@ -195,57 +248,69 @@ export default function MobileSideMenu({
                 </Text>
               </Pressable>
             ) : (
-              <Pressable
-                style={styles.menuItem}
-                onPress={() => {
-                  onOpenAccount('login');
-                  onClose();
-                }}
-              >
-                <Text style={styles.menuItemText}>Login</Text>
-              </Pressable>
+              <>
+                <Pressable
+                  style={styles.menuItem}
+                  onPress={() => {
+                    onOpenAccount('login');
+                    onClose();
+                  }}
+                >
+                  <Text style={styles.menuItemText}>Login</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.menuItem}
+                  onPress={() => {
+                    onOpenAccount('register');
+                    onClose();
+                  }}
+                >
+                  <Text style={styles.menuItemText}>Registrazione Azienda / Partner</Text>
+                </Pressable>
+              </>
             )}
 
-            <Text style={[styles.kicker, { marginTop: 16 }]}>Contatti</Text>
+            <Text style={[styles.kicker, { marginTop: 16 }]}>Contatti rapidi</Text>
             <Pressable
               style={styles.menuItem}
-              onPress={() =>
-                Linking.openURL('https://www.instagram.com/villacomunalelecce/').catch(() => {})
-              }
+              onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => {})}
             >
-              <Text style={styles.menuItemText}>Instagram · @villacomunalelecce</Text>
+              <Text style={styles.menuItemText}>{CONTACT_EMAIL}</Text>
             </Pressable>
-            <Pressable
-              style={styles.menuItem}
-              onPress={() => Linking.openURL('mailto:info@villacomunalelecce.it').catch(() => {})}
-            >
-              <Text style={styles.menuItemText}>info@villacomunalelecce.it</Text>
-            </Pressable>
-            <Text style={[styles.kicker, { marginTop: 12 }]}>Contatti di telefono</Text>
-            <Pressable
-              style={styles.menuItem}
-              onPress={() => Linking.openURL('tel:+393488577048').catch(() => {})}
-            >
-              <Text style={styles.menuItemText}>Yoga · Cristiana — 348 8577048</Text>
-            </Pressable>
-            <Pressable
-              style={styles.menuItem}
-              onPress={() => Linking.openURL('tel:+393271759561').catch(() => {})}
-            >
-              <Text style={styles.menuItemText}>Per i Pony · Corrado — 327 1759561</Text>
-            </Pressable>
-            <Pressable
-              style={styles.menuItem}
-              onPress={() => Linking.openURL('tel:+393286178251').catch(() => {})}
-            >
-              <Text style={styles.menuItemText}>Lab. Creativi · Betty — 328 6178251</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.menuItem, { borderBottomWidth: 0 }]}
-              onPress={() => Linking.openURL('tel:+393334132582').catch(() => {})}
-            >
-              <Text style={styles.menuItemText}>Mercatini · Marianna — 333 4132582</Text>
-            </Pressable>
+            {STAFF_CONTACTS.map((c) => (
+              <Pressable
+                key={c.id}
+                style={styles.menuItem}
+                onPress={() => Linking.openURL(`tel:+39${c.phone}`).catch(() => {})}
+              >
+                <Text style={styles.menuItemSmall}>
+                  {c.area} · {c.name} — {c.display}
+                </Text>
+              </Pressable>
+            ))}
+
+            <Text style={[styles.kicker, { marginTop: 16 }]}>Social</Text>
+            <View style={styles.socialWrap}>
+              {SOCIALS.map((s) => (
+                <Pressable
+                  key={s.id}
+                  style={styles.socialChip}
+                  onPress={() => Linking.openURL(s.href).catch(() => {})}
+                >
+                  <Text style={styles.socialChipText}>{s.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <View style={styles.legalRow}>
+              <Pressable onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}>
+                <Text style={styles.legalLink}>Privacy Policy</Text>
+              </Pressable>
+              <Text style={styles.legalDot}>·</Text>
+              <Pressable onPress={() => Linking.openURL(COOKIE_POLICY_URL).catch(() => {})}>
+                <Text style={styles.legalLink}>Cookie Policy</Text>
+              </Pressable>
+            </View>
           </ScrollView>
         </View>
 
@@ -262,8 +327,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(28, 25, 20, 0.48)',
   },
   drawer: {
-    width: '82%',
-    maxWidth: 330,
+    width: '84%',
+    maxWidth: 340,
     backgroundColor: '#ffffff',
     borderRightWidth: 2,
     borderRightColor: COLORS.ink,
@@ -303,7 +368,7 @@ const styles = StyleSheet.create({
   },
   drawerContent: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 42,
   },
   kicker: {
     fontFamily: SANS,
@@ -315,9 +380,17 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   menuItem: {
-    paddingVertical: 11,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.rule,
+  },
+  menuItemRow: {
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.rule,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   menuItemText: {
     fontFamily: SERIF,
@@ -325,9 +398,43 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.ink,
   },
+  menuItemSmall: {
+    fontFamily: SERIF,
+    fontSize: 14.5,
+    fontWeight: '600',
+    color: COLORS.ink,
+  },
   menuItemActive: {
     color: COLORS.red,
     fontWeight: '700',
+  },
+  avvisiBadge: {
+    backgroundColor: COLORS.red,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    minWidth: 22,
+    alignItems: 'center',
+  },
+  avvisiBadgeText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  collabCta: {
+    marginTop: 12,
+    backgroundColor: COLORS.red,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+  },
+  collabCtaText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 11.5,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
   menuSubWrap: {
     borderBottomWidth: 1,
@@ -363,6 +470,44 @@ const styles = StyleSheet.create({
   subItemText: {
     fontFamily: SERIF,
     fontSize: 14,
+    color: COLORS.muted,
+  },
+  socialWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 2,
+  },
+  socialChip: {
+    borderWidth: 1,
+    borderColor: COLORS.ink,
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+  },
+  socialChipText: {
+    fontFamily: SANS,
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: COLORS.ink,
+    textTransform: 'uppercase',
+  },
+  legalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 18,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.rule,
+  },
+  legalLink: {
+    fontFamily: SANS,
+    fontSize: 11,
+    color: COLORS.muted,
+    textDecorationLine: 'underline',
+  },
+  legalDot: {
     color: COLORS.muted,
   },
 });

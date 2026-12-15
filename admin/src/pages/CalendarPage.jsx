@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
+  Card,
   Col,
   Form,
   Modal,
+  ProgressBar,
   Row,
   Spinner,
   Table,
 } from 'react-bootstrap';
 import { api } from '../api/client';
+
+const DEFAULT_POSTER_URL = '/eventi/natale-in-villa/calendario-natale-ufficiale.jpg';
 
 const CATEGORIES = [
   { id: 'presepe-contemporaneo', label: 'Presepe Contemporaneo' },
@@ -50,7 +54,24 @@ export default function CalendarPage() {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Stato Foto / Locandina Ufficiale del Calendario
+  const [posterUrl, setPosterUrl] = useState(DEFAULT_POSTER_URL);
+  const [extraPosterUrls, setExtraPosterUrls] = useState([]);
+  const [posterTitle, setPosterTitle] = useState('');
+  const [posterSubtitle, setPosterSubtitle] = useState('');
+  const [uploadingPoster, setUploadingPoster] = useState(false);
+  const [posterProgress, setPosterProgress] = useState(0);
+  const [savingPosterMeta, setSavingPosterMeta] = useState(false);
+  const [showPosterTexts, setShowPosterTexts] = useState(false);
+  const [zoomPreviewUrl, setZoomPreviewUrl] = useState('');
+
+  const mainPosterInputRef = useRef(null);
+  const extraPosterInputRef = useRef(null);
+  const entryPosterInputRef = useRef(null);
+  const [uploadingEntryPoster, setUploadingEntryPoster] = useState(false);
 
   const [periodForm, setPeriodForm] = useState({ id: '', period: '', subtitle: '' });
   const [showPeriodModal, setShowPeriodModal] = useState(false);
@@ -64,14 +85,21 @@ export default function CalendarPage() {
     Promise.all([
       api.get('/api/calendar/admin/all'),
       api.get('/api/articles/admin/all').catch(() => []),
+      api.get('/api/calendar/poster').catch(() => null),
     ])
-      .then(([cals, arts]) => {
+      .then(([cals, arts, posterCfg]) => {
         setCalendars(Array.isArray(cals) ? cals : []);
         setArticles(
           (Array.isArray(arts) ? arts : []).filter(
             (a) => a.type === 'evento' && a.slug !== 'video-sidebar-home'
           )
         );
+        if (posterCfg) {
+          setPosterUrl(posterCfg.posterUrl || DEFAULT_POSTER_URL);
+          setExtraPosterUrls(Array.isArray(posterCfg.extraUrls) ? posterCfg.extraUrls : []);
+          setPosterTitle(posterCfg.title || '');
+          setPosterSubtitle(posterCfg.subtitle || '');
+        }
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
@@ -87,6 +115,136 @@ export default function CalendarPage() {
         .map((a) => ({ slug: a.slug, title: a.title })),
     [articles]
   );
+
+  // Caricamento e salvataggio immediato nuova foto principale calendario
+  async function handleUploadMainCalendarPoster(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    setSuccessMsg('');
+    setUploadingPoster(true);
+    setPosterProgress(5);
+    try {
+      const uploaded = await api.uploadFile(file, {
+        onProgress: (pct) => setPosterProgress(pct),
+      });
+      const updated = await api.put('/api/calendar/poster', {
+        posterUrl: uploaded.url,
+        extraUrls: extraPosterUrls,
+      });
+      setPosterUrl(updated.posterUrl || uploaded.url);
+      setExtraPosterUrls(Array.isArray(updated.extraUrls) ? updated.extraUrls : []);
+      setSuccessMsg(
+        'Nuova foto del calendario caricata e pubblicata subito su Home, Appuntamenti, Archivio e App mobile!'
+      );
+    } catch (err) {
+      setError(err.message || 'Errore durante il caricamento della foto calendario.');
+    } finally {
+      setUploadingPoster(false);
+      setPosterProgress(0);
+    }
+  }
+
+  // Aggiunta pagina/foto extra al calendario ufficiale (opzionale)
+  async function handleUploadExtraCalendarPoster(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    setSuccessMsg('');
+    setUploadingPoster(true);
+    setPosterProgress(5);
+    try {
+      const uploaded = await api.uploadFile(file, {
+        onProgress: (pct) => setPosterProgress(pct),
+      });
+      const nextExtras = [...extraPosterUrls, uploaded.url];
+      const updated = await api.put('/api/calendar/poster', {
+        posterUrl,
+        extraUrls: nextExtras,
+      });
+      setExtraPosterUrls(Array.isArray(updated.extraUrls) ? updated.extraUrls : nextExtras);
+      setSuccessMsg('Pagina aggiuntiva del calendario caricata e pubblicata!');
+    } catch (err) {
+      setError(err.message || 'Errore upload pagina aggiuntiva.');
+    } finally {
+      setUploadingPoster(false);
+      setPosterProgress(0);
+    }
+  }
+
+  async function handleRemoveExtraPoster(urlToRemove) {
+    setError('');
+    setSuccessMsg('');
+    try {
+      const nextExtras = extraPosterUrls.filter((u) => u !== urlToRemove);
+      const updated = await api.put('/api/calendar/poster', {
+        posterUrl,
+        extraUrls: nextExtras,
+      });
+      setExtraPosterUrls(Array.isArray(updated.extraUrls) ? updated.extraUrls : nextExtras);
+      setSuccessMsg('Pagina aggiuntiva rimossa dal calendario.');
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleSavePosterTexts(e) {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+    setSavingPosterMeta(true);
+    try {
+      const updated = await api.put('/api/calendar/poster', {
+        posterUrl,
+        extraUrls: extraPosterUrls,
+        title: posterTitle,
+        subtitle: posterSubtitle,
+      });
+      setPosterUrl(updated.posterUrl || posterUrl);
+      setPosterTitle(updated.title || '');
+      setPosterSubtitle(updated.subtitle || '');
+      setSuccessMsg('Impostazioni e testi della foto calendario salvati!');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingPosterMeta(false);
+    }
+  }
+
+  async function handleResetDefaultPoster() {
+    if (!window.confirm('Ripristinare la locandina calendario predefinita originale?')) return;
+    setError('');
+    setSuccessMsg('');
+    try {
+      const updated = await api.put('/api/calendar/poster', {
+        posterUrl: DEFAULT_POSTER_URL,
+        extraUrls: [],
+      });
+      setPosterUrl(updated.posterUrl || DEFAULT_POSTER_URL);
+      setExtraPosterUrls([]);
+      setSuccessMsg('Ripristinata la foto calendario predefinita.');
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleUploadEntryPoster(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingEntryPoster(true);
+    setError('');
+    try {
+      const uploaded = await api.uploadFile(file);
+      setEntryForm((f) => ({ ...f, poster: uploaded.url }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploadingEntryPoster(false);
+    }
+  }
 
   function openNewPeriod() {
     setEditingPeriodId(null);
@@ -230,8 +388,8 @@ export default function CalendarPage() {
         <div>
           <h1 className="h3 mb-1">Calendario Appuntamenti</h1>
           <p className="text-muted mb-0">
-            Aggiungi, modifica o elimina periodi e date del calendario pubblico in Appuntamenti
-            (`/sezione/evento`).
+            Aggiorna la foto ufficiale del calendario e gestisci periodi e date pubblicate sul sito
+            e sull’app mobile.
           </p>
         </div>
         <Button variant="dark" onClick={openNewPeriod}>
@@ -244,6 +402,190 @@ export default function CalendarPage() {
           {error}
         </Alert>
       )}
+
+      {successMsg && (
+        <Alert variant="success" dismissible onClose={() => setSuccessMsg('')}>
+          {successMsg}
+        </Alert>
+      )}
+
+      {/* SEZIONE DEDICATA: FOTO / LOCANDINA UFFICIALE DEL CALENDARIO EVENTI */}
+      <Card className="mb-4 shadow-sm border-dark">
+        <Card.Body>
+          <Row className="g-3 align-items-center">
+            <Col md={4} lg={3} className="text-center">
+              <div
+                className="border rounded bg-dark p-2 d-inline-block"
+                style={{ cursor: 'pointer', maxWidth: '100%' }}
+                onClick={() => setZoomPreviewUrl(posterUrl)}
+                title="Clicca per ingrandire l'anteprima"
+              >
+                <img
+                  src={posterUrl}
+                  alt="Foto ufficiale calendario eventi"
+                  style={{
+                    maxHeight: 240,
+                    maxWidth: '100%',
+                    objectFit: 'contain',
+                    display: 'block',
+                  }}
+                />
+              </div>
+              <div className="small text-muted mt-1">Clicca sulla foto per ingrandire</div>
+            </Col>
+
+            <Col md={8} lg={9}>
+              <div className="text-uppercase small fw-bold text-danger mb-1">
+                Locandina / Foto Calendario Eventi (Home · Appuntamenti · Archivio · App)
+              </div>
+              <h2 className="h5 mb-2">Foto Ufficiale del Calendario degli Eventi</h2>
+              <p className="text-muted small mb-3">
+                Carica qui la nuova immagine del calendario: appena selezioni il file viene salvata e
+                aggiornata automaticamente in <strong>Home</strong>, nella pagina{' '}
+                <strong>Appuntamenti</strong>, nella scheda <strong>Natale in Villa</strong>, in{' '}
+                <strong>Archivio</strong> e sull’<strong>App mobile</strong>.
+              </p>
+
+              <input
+                ref={mainPosterInputRef}
+                type="file"
+                accept="image/*"
+                className="d-none"
+                onChange={handleUploadMainCalendarPoster}
+              />
+              <input
+                ref={extraPosterInputRef}
+                type="file"
+                accept="image/*"
+                className="d-none"
+                onChange={handleUploadExtraCalendarPoster}
+              />
+
+              <div className="d-flex flex-wrap gap-2 mb-2">
+                <Button
+                  variant="danger"
+                  disabled={uploadingPoster}
+                  onClick={() => mainPosterInputRef.current?.click()}
+                >
+                  {uploadingPoster
+                    ? `Caricamento in corso (${posterProgress}%)…`
+                    : '📷 Carica nuova foto calendario'}
+                </Button>
+
+                <Button
+                  variant="outline-dark"
+                  disabled={uploadingPoster}
+                  onClick={() => extraPosterInputRef.current?.click()}
+                >
+                  + Aggiungi 2ª pagina calendario (opzionale)
+                </Button>
+
+                <Button
+                  variant="outline-secondary"
+                  onClick={() => setShowPosterTexts((v) => !v)}
+                >
+                  {showPosterTexts ? 'Chiudi testi e URL' : 'Modifica titolo / URL'}
+                </Button>
+
+                {posterUrl !== DEFAULT_POSTER_URL && (
+                  <Button variant="outline-danger" onClick={handleResetDefaultPoster}>
+                    Ripristina predefinita
+                  </Button>
+                )}
+              </div>
+
+              {uploadingPoster && (
+                <ProgressBar
+                  animated
+                  now={posterProgress}
+                  label={`${posterProgress}%`}
+                  className="mt-2 mb-2"
+                />
+              )}
+
+              {extraPosterUrls.length > 0 && (
+                <div className="mt-3 pt-2 border-top">
+                  <div className="small fw-semibold mb-2">
+                    Pagine aggiuntive del calendario ({extraPosterUrls.length}):
+                  </div>
+                  <div className="d-flex flex-wrap gap-2">
+                    {extraPosterUrls.map((u, idx) => (
+                      <div
+                        key={`${u}-${idx}`}
+                        className="border rounded p-1 bg-light d-flex align-items-center gap-2"
+                      >
+                        <img
+                          src={u}
+                          alt={`Pagina extra ${idx + 2}`}
+                          style={{ width: 52, height: 52, objectFit: 'cover', cursor: 'pointer' }}
+                          onClick={() => setZoomPreviewUrl(u)}
+                        />
+                        <span className="small">Pag. {idx + 2}</span>
+                        <Button
+                          size="sm"
+                          variant="outline-danger"
+                          onClick={() => handleRemoveExtraPoster(u)}
+                        >
+                          ×
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {showPosterTexts && (
+                <Form onSubmit={handleSavePosterTexts} className="mt-3 pt-3 border-top">
+                  <Row className="g-2">
+                    <Col xs={12}>
+                      <Form.Group>
+                        <Form.Label className="small fw-semibold mb-1">
+                          URL immagine calendario (puoi anche incollare un percorso manuale)
+                        </Form.Label>
+                        <Form.Control
+                          size="sm"
+                          value={posterUrl}
+                          onChange={(e) => setPosterUrl(e.target.value)}
+                          placeholder="/uploads/..."
+                        />
+                      </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label className="small fw-semibold mb-1">
+                          Titolo card calendario in Home
+                        </Form.Label>
+                        <Form.Control
+                          size="sm"
+                          value={posterTitle}
+                          onChange={(e) => setPosterTitle(e.target.value)}
+                        />
+                      </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label className="small fw-semibold mb-1">
+                          Sottotitolo / descrizione breve
+                        </Form.Label>
+                        <Form.Control
+                          size="sm"
+                          value={posterSubtitle}
+                          onChange={(e) => setPosterSubtitle(e.target.value)}
+                        />
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                  <div className="mt-2">
+                    <Button size="sm" type="submit" variant="dark" disabled={savingPosterMeta}>
+                      {savingPosterMeta ? 'Salvataggio…' : 'Salva testi e URL'}
+                    </Button>
+                  </div>
+                </Form>
+              )}
+            </Col>
+          </Row>
+        </Card.Body>
+      </Card>
 
       {!calendars.length && (
         <Alert variant="warning">
@@ -334,6 +676,28 @@ export default function CalendarPage() {
           </Table>
         </div>
       ))}
+
+      {/* Modal anteprima ingrandita foto calendario */}
+      <Modal
+        show={Boolean(zoomPreviewUrl)}
+        onHide={() => setZoomPreviewUrl('')}
+        size="lg"
+        centered
+      >
+        <Modal.Header closeButton>
+          <Modal.Title className="fs-6">Anteprima Foto Calendario Eventi</Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="bg-dark text-center p-2">
+          {zoomPreviewUrl && (
+            <img
+              src={zoomPreviewUrl}
+              alt="Anteprima calendario"
+              className="img-fluid rounded"
+              style={{ maxHeight: '84vh' }}
+            />
+          )}
+        </Modal.Body>
+      </Modal>
 
       <Modal show={showPeriodModal} onHide={() => setShowPeriodModal(false)} centered>
         <Form onSubmit={savePeriod}>
@@ -505,12 +869,30 @@ export default function CalendarPage() {
               </Col>
               <Col xs={12}>
                 <Form.Group>
-                  <Form.Label>Locandina (URL)</Form.Label>
-                  <Form.Control
-                    value={entryForm.poster}
-                    onChange={(e) => setEntryForm((f) => ({ ...f, poster: e.target.value }))}
-                    placeholder="/eventi/.../locandina.jpg"
-                  />
+                  <Form.Label>Locandina singola data (opzionale)</Form.Label>
+                  <div className="d-flex gap-2">
+                    <Form.Control
+                      value={entryForm.poster}
+                      onChange={(e) => setEntryForm((f) => ({ ...f, poster: e.target.value }))}
+                      placeholder="/eventi/.../locandina.jpg oppure carica foto →"
+                    />
+                    <input
+                      ref={entryPosterInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="d-none"
+                      onChange={handleUploadEntryPoster}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline-dark"
+                      className="text-nowrap"
+                      disabled={uploadingEntryPoster}
+                      onClick={() => entryPosterInputRef.current?.click()}
+                    >
+                      {uploadingEntryPoster ? 'Upload…' : 'Carica foto'}
+                    </Button>
+                  </div>
                 </Form.Group>
               </Col>
             </Row>

@@ -32,9 +32,30 @@ export const SLUG_CATEGORIES = {
 /** @deprecated Date calendario gestite da /api/calendar (pannello admin). */
 export const EVENT_CALENDARS = [];
 
-export function matchesEventCategory(slug, category) {
+export function inferCategoriesForArticle(articleOrSlug) {
+  const slug = typeof articleOrSlug === 'string' ? articleOrSlug : articleOrSlug?.slug;
+  if (slug && SLUG_CATEGORIES[slug]) return SLUG_CATEGORIES[slug];
+
+  const hay =
+    typeof articleOrSlug === 'object' && articleOrSlug
+      ? `${articleOrSlug.title || ''} ${articleOrSlug.subtitle || ''} ${articleOrSlug.body || ''}`.toLowerCase()
+      : String(slug || '').toLowerCase();
+
+  const inferred = [];
+  if (/presepe|quarta/.test(hay)) inferred.push('presepe-contemporaneo');
+  if (/babbo natale|villaggio/.test(hay)) inferred.push('villaggio');
+  if (/yoga|pilates|benessere|olist/.test(hay)) inferred.push('yoga');
+  if (/mercatin|artigianat/.test(hay)) inferred.push('mercatini');
+  if (/laborator|villa lab|cartapesta|argilla|bambini/.test(hay)) inferred.push('laboratori');
+  if (/pony|falch|rapac|famigli|corsa|run/.test(hay)) inferred.push('famiglie');
+  if (/music|concert|band|live|jam|violin|trio|dj/.test(hay)) inferred.push('musica');
+
+  return inferred.length > 0 ? inferred : ['musica'];
+}
+
+export function matchesEventCategory(articleOrSlug, category) {
   if (!category || category === 'tutti') return true;
-  const cats = SLUG_CATEGORIES[slug] || ['musica'];
+  const cats = inferCategoriesForArticle(articleOrSlug);
   return cats.includes(category);
 }
 

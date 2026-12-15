@@ -4,14 +4,27 @@ import {
   Linking,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { resolveMediaUrl } from '../api';
-import { EVENT_CATEGORIES, SLUG_CATEGORIES, categoryLabelOf } from '../calendarData';
+import {
+  EVENT_CATEGORIES,
+  SLUG_CATEGORIES,
+  categoryLabelOf,
+  inferCategoriesForArticle,
+} from '../calendarData';
 import SmartImage from '../components/SmartImage';
+import {
+  allArticleVideos,
+  firstArticleImage,
+  isPublicArticle,
+  parseJsonArray,
+  sortEventsForListing,
+} from '../contentSort';
 import { COLORS, SANS, SERIF } from '../theme';
 
 const MEDIA_FILTERS = [
@@ -20,124 +33,150 @@ const MEDIA_FILTERS = [
   ...EVENT_CATEGORIES.filter((c) => c.id !== 'tutti'),
 ];
 
-function parseGallery(raw) {
-  if (!raw) return [];
-  if (Array.isArray(raw)) return raw.filter(Boolean);
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
-  } catch {
-    return [];
-  }
-}
+const DEAD_LEGACY_VIDEO_URLS = new Set([
+  '/eventi/spettacolo-falchi/video-falchi.mp4',
+  '/eventi/villa-lab/video-villa-lab.mp4',
+  '/eventi/villa-lab/video-laboratori-creativi.mp4',
+  '/eventi/yoga-cristiana-vergari/video-yoga.mp4',
+  '/progetto/nuovo-volto-villa.mp4',
+]);
 
 export default function MediaGalleryView({
   articles = [],
   activeCategory = 'tutti',
   onChangeCategory,
   onOpenArticle,
+  refreshing = false,
+  onRefresh,
 }) {
   const [zoomItem, setZoomItem] = useState(null);
+  const [albumItem, setAlbumItem] = useState(null);
+
+  const publicArticles = useMemo(() => articles.filter(isPublicArticle), [articles]);
 
   const videos = useMemo(() => {
     const list = [];
     const seen = new Set();
-    for (const art of articles) {
-      if (!art.video_url || seen.has(art.video_url)) continue;
-      seen.add(art.video_url);
-      const cats = SLUG_CATEGORIES[art.slug] || [];
-      list.push({
-        id: `vid-${art.id}`,
-        title:
-          art.slug === 'un-natale-in-villa'
-            ? `${art.title} · Un mese pieno di spettacoli`
-            : art.title,
-        subtitle: art.subtitle || 'Servizio video dalla Villa Comunale di Lecce',
-        videoUrl: resolveMediaUrl(art.video_url),
-        slug: art.slug,
-        kicker: art.type === 'evento' ? 'Video Evento' : 'Servizio Video · La Villa',
-        categories: cats,
+
+    for (const art of publicArticles) {
+      const artVideos = allArticleVideos(art).filter((u) => !DEAD_LEGACY_VIDEO_URLS.has(u));
+      if (!artVideos.length) continue;
+      const cats = inferCategoriesForArticle(art);
+
+      artVideos.forEach((rawUrl, idx) => {
+        if (seen.has(rawUrl)) return;
+        seen.add(rawUrl);
+        list.push({
+          id: `vid-${art.id}-${idx}`,
+          title:
+            artVideos.length > 1
+              ? `${art.title} · Video ${idx + 1}`
+              : art.slug === 'un-natale-in-villa'
+                ? `${art.title} · Un mese pieno di spettacoli`
+                : art.title,
+          subtitle: art.subtitle || 'Servizio video dalla Villa Comunale di Lecce',
+          videoUrl: resolveMediaUrl(rawUrl),
+          slug: art.slug,
+          kicker: art.type === 'evento' ? 'Video Evento' : 'Servizio Video · La Villa',
+          categories: cats,
+        });
       });
     }
-    list.unshift(
+
+    const extraClips = [
       {
         id: 'vid-sabati-in-villa',
+        raw: '/video/sabati-in-villa.mp4',
         title: 'Non sapete cosa fare il sabato sera? · Serate Musicali in Villa',
         subtitle:
           'Segnatevi le date delle serate musicali, dei concerti dal vivo e delle jam session nella Villa Comunale di Lecce.',
-        videoUrl: resolveMediaUrl('/video/sabati-in-villa.mp4'),
         slug: 'musica-live-e-jam-session',
         kicker: 'Video · Sabati in Villa',
-        categories: ['musica', 'natale'],
+        categories: ['musica'],
       },
       {
         id: 'vid-villa-27-novembre',
+        raw: '/video/villa-27-novembre.mp4',
         title: 'Villa Comunale · Momenti dalla Villa',
-        subtitle: 'Clip del 27 novembre 2026 dalla Villa Comunale Giuseppe Garibaldi di Lecce.',
-        videoUrl: resolveMediaUrl('/video/villa-27-novembre.mp4'),
+        subtitle: 'Clip dalla Villa Comunale Giuseppe Garibaldi di Lecce.',
         slug: null,
         kicker: 'Video · La Villa',
         categories: [],
+      },
+    ];
+
+    for (const clip of extraClips.reverse()) {
+      if (!seen.has(clip.raw)) {
+        seen.add(clip.raw);
+        list.unshift({
+          ...clip,
+          videoUrl: resolveMediaUrl(clip.raw),
+        });
       }
-    );
-    list.push({
-      id: 'vid-progetto-villa',
-      title: 'Giardini pubblici Giuseppe Garibaldi · Il nuovo volto della Villa',
-      subtitle: 'Video ufficiale degli spazi del parco, mercatini, eventi, laboratori e aree gioco.',
-      videoUrl: resolveMediaUrl('/progetto/nuovo-volto-villa.mp4'),
-      slug: null,
-      kicker: 'Video Ufficiale · La Villa',
-      categories: [],
-    });
+    }
+
     return list;
-  }, [articles]);
+  }, [publicArticles]);
 
   const photos = useMemo(() => {
     const items = [];
     const seen = new Set();
-    const events = articles.filter((a) => a.type === 'evento' && a.slug !== 'trh-this');
-    const bandSlugs = new Set(['the-dytt', 'nitecity', 'metropolitan-trio-christmas', 'le-circostanze']);
+    const events = sortEventsForListing(publicArticles.filter((a) => a.type === 'evento'));
+
     const customAlbumThumbs = {
       'cristiana-vergari-yoga-villa-comunale': '/eventi/yoga-cristiana-vergari/holistic-walking.jpg',
       'mercatini-di-natale-in-villa': '/eventi/mercatini-artigianato/logo-mercatini.jpg',
       'stefania-quarta-casa-quarta': '/eventi/quarta-stefania/logo.png',
       'villaggio-di-babbo-natale': '/eventi/villaggio-babbo-natale/locandina.jpg',
     };
+
+    const nonAlbumSlugs = new Set(['un-natale-in-villa', 'musica-live-e-jam-session']);
+
     for (const ev of events) {
-      const cats = SLUG_CATEGORIES[ev.slug] || ['musica'];
+      const cats = inferCategoriesForArticle(ev);
       const primaryCat = cats[0] || 'musica';
       const customThumb = customAlbumThumbs[ev.slug] || null;
-      const isBand =
-        Boolean(customThumb) ||
-        (Boolean(ev.cover_url) &&
-          (bandSlugs.has(ev.slug) ||
-            (cats.length === 1 && cats[0] === 'musica' && ev.slug !== 'musica-live-e-jam-session')));
-      if (isBand) {
-        const cardSrc = customThumb || ev.cover_url;
-        const allImgs = [...new Set([ev.cover_url, ...parseGallery(ev.gallery_urls)].filter(Boolean))];
-        const serataCount = allImgs.filter((u) => u !== cardSrc).length;
-        const vidCount = [ev.video_url, ...parseGallery(ev.video_urls)].filter(Boolean).length;
+      const allImgs = [...new Set([ev.cover_url, ...parseJsonArray(ev.gallery_urls)].filter(Boolean))];
+      const evVideos = allArticleVideos(ev).filter((u) => !DEAD_LEGACY_VIDEO_URLS.has(u));
+      const cardSrc = customThumb || firstArticleImage(ev);
+
+      // Ogni evento (inclusi tutti i nuovi eventi creati in Admin) con più media o sezione dedicata
+      // viene mostrato come album apribile con tutte le sue foto e i suoi video, come sul sito web.
+      const isAlbumEvent =
+        !nonAlbumSlugs.has(ev.slug) &&
+        Boolean(cardSrc) &&
+        (Boolean(customThumb) ||
+          !SLUG_CATEGORIES[ev.slug] ||
+          allImgs.length > 1 ||
+          evVideos.length > 0 ||
+          cats.includes('musica'));
+
+      if (isAlbumEvent) {
         const badgeParts = [];
-        if (serataCount > 0) badgeParts.push(`${serataCount} foto`);
-        if (vidCount > 0) badgeParts.push(`${vidCount} video`);
+        if (allImgs.length > 0) badgeParts.push(`${allImgs.length} foto`);
+        if (evVideos.length > 0) badgeParts.push(`${evVideos.length} video`);
         items.push({
-          id: `band-${ev.id}`,
+          id: `album-${ev.id}`,
           uri: resolveMediaUrl(cardSrc),
           slug: ev.slug,
           title: ev.title,
           isBandAlbum: true,
+          allPhotos: allImgs.map((u) => resolveMediaUrl(u)).filter(Boolean),
+          allVideos: evVideos.map((u) => resolveMediaUrl(u)).filter(Boolean),
           categories: cats,
           catLabel: categoryLabelOf(primaryCat),
-          badge: badgeParts.length > 0 ? badgeParts.join(' · ') : 'Locandina',
+          badge: badgeParts.length > 0 ? badgeParts.join(' · ') : 'Scheda',
         });
         continue;
       }
-      const urls = [...new Set([ev.cover_url, ...parseGallery(ev.gallery_urls)].filter(Boolean))];
-      urls.forEach((src, idx) => {
+
+      allImgs.forEach((src, idx) => {
         const key = `${ev.slug}::${src}`;
         if (seen.has(key)) return;
         seen.add(key);
-        const isCalendarPoster = src.includes('calendario-natale-ufficiale');
+        const isCalendarPoster =
+          src.includes('calendario-natale-ufficiale') ||
+          (ev.slug === 'un-natale-in-villa' && src !== ev.cover_url);
         const isNataleMainPoster = ev.slug === 'un-natale-in-villa' && !isCalendarPoster;
         items.push({
           id: `${ev.id}-${idx}`,
@@ -151,12 +190,12 @@ export default function MediaGalleryView({
             : isNataleMainPoster
               ? ''
               : categoryLabelOf(primaryCat),
-          badge: urls.length > 1 ? `${idx + 1}/${urls.length}` : null,
+          badge: allImgs.length > 1 ? `${idx + 1}/${allImgs.length}` : null,
         });
       });
     }
     return items;
-  }, [articles]);
+  }, [publicArticles]);
 
   const filteredVideos = useMemo(() => {
     if (activeCategory === 'tutti' || activeCategory === 'video') return videos;
@@ -170,11 +209,17 @@ export default function MediaGalleryView({
   }, [photos, activeCategory]);
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      refreshControl={
+        onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
+      }
+    >
       <Text style={styles.kicker}>Archivio Multimediale · Giardini Garibaldi</Text>
       <Text style={styles.heading}>Foto e Video degli Eventi</Text>
       <Text style={styles.lead}>
-        Tutte le foto e i video degli eventi, concerti, mercatini, laboratori e attività in Villa.
+        Tutte le foto e i video caricati sul sito per eventi, concerti, mercatini, laboratori e
+        attività in Villa.
       </Text>
 
       <ScrollView
@@ -199,9 +244,11 @@ export default function MediaGalleryView({
       {filteredVideos.length > 0 ? (
         <View style={styles.block}>
           <Text style={styles.sectionHead}>
-            {activeCategory === 'video' ? 'Tutti i Video' : 'Video in evidenza'}
+            {activeCategory === 'video'
+              ? `Tutti i Video (${filteredVideos.length})`
+              : `Video in evidenza (${Math.min(filteredVideos.length, 6)})`}
           </Text>
-          {filteredVideos.map((vid) => (
+          {(activeCategory === 'video' ? filteredVideos : filteredVideos.slice(0, 6)).map((vid) => (
             <View key={vid.id} style={styles.videoCard}>
               <Text style={styles.kicker}>{vid.kicker}</Text>
               <Text style={styles.videoTitle}>{vid.title}</Text>
@@ -221,26 +268,48 @@ export default function MediaGalleryView({
               </View>
             </View>
           ))}
+          {activeCategory !== 'video' && filteredVideos.length > 6 ? (
+            <Pressable style={styles.allVidBtn} onPress={() => onChangeCategory('video')}>
+              <Text style={styles.allVidBtnText}>
+                Vedi tutti i {filteredVideos.length} video dell’archivio →
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
       {activeCategory !== 'video' ? (
         <View style={styles.block}>
-          <Text style={styles.sectionHead}>
-            Foto degli eventi ({filteredPhotos.length})
-          </Text>
+          <Text style={styles.sectionHead}>Archivio Eventi e Foto ({filteredPhotos.length})</Text>
           <View style={styles.grid}>
             {filteredPhotos.map((p) => (
               <View key={p.id} style={styles.photoCard}>
-                <Pressable onPress={() => setZoomItem(p)}>
-                  <SmartImage uri={p.uri} defaultRatio={1.25} minRatio={0.85} maxRatio={1.5} bordered={false} />
+                <Pressable
+                  onPress={() => {
+                    if (p.isBandAlbum) setAlbumItem(p);
+                    else setZoomItem(p);
+                  }}
+                >
+                  <SmartImage
+                    uri={p.uri}
+                    defaultRatio={1.25}
+                    minRatio={0.85}
+                    maxRatio={1.5}
+                    bordered={false}
+                  />
                   {p.badge ? (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>{p.badge}</Text>
                     </View>
                   ) : null}
                 </Pressable>
-                <Pressable style={styles.photoMeta} onPress={() => onOpenArticle(p.slug)}>
+                <Pressable
+                  style={styles.photoMeta}
+                  onPress={() => {
+                    if (p.isBandAlbum) setAlbumItem(p);
+                    else onOpenArticle(p.slug);
+                  }}
+                >
                   {p.catLabel ? <Text style={styles.photoCat}>{p.catLabel}</Text> : null}
                   <Text style={styles.photoTitle} numberOfLines={2}>
                     {p.title}
@@ -252,7 +321,84 @@ export default function MediaGalleryView({
         </View>
       ) : null}
 
-      <Modal visible={Boolean(zoomItem)} transparent animationType="fade" onRequestClose={() => setZoomItem(null)}>
+      {/* Modal Album Evento (tutte le foto + tutti i video caricati in Admin) */}
+      <Modal
+        visible={Boolean(albumItem)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAlbumItem(null)}
+      >
+        <View style={styles.albumBackdrop}>
+          {albumItem ? (
+            <View style={styles.albumSheet}>
+              <View style={styles.albumHead}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.kicker}>{albumItem.catLabel || 'Archivio Evento'}</Text>
+                  <Text style={styles.albumTitle} numberOfLines={2}>
+                    {albumItem.title}
+                  </Text>
+                </View>
+                <Pressable style={styles.closeBtn} onPress={() => setAlbumItem(null)}>
+                  <Text style={styles.closeBtnText}>×</Text>
+                </Pressable>
+              </View>
+
+              <ScrollView contentContainerStyle={styles.albumScroll}>
+                {albumItem.allVideos?.length > 0 ? (
+                  <View style={{ marginBottom: 14 }}>
+                    <Text style={styles.sectionHead}>
+                      Video dell’evento ({albumItem.allVideos.length})
+                    </Text>
+                    {albumItem.allVideos.map((vUri, idx) => (
+                      <Pressable
+                        key={`${vUri}-${idx}`}
+                        style={[styles.playBtn, { marginBottom: 8, alignItems: 'center' }]}
+                        onPress={() => Linking.openURL(vUri).catch(() => {})}
+                      >
+                        <Text style={styles.playBtnText}>
+                          ▶ Riproduci video {idx + 1} di {albumItem.allVideos.length}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+
+                {albumItem.allPhotos?.length > 0 ? (
+                  <View>
+                    <Text style={styles.sectionHead}>
+                      Foto dell’evento ({albumItem.allPhotos.length})
+                    </Text>
+                    {albumItem.allPhotos.map((imgUri, idx) => (
+                      <View key={`${imgUri}-${idx}`} style={{ marginBottom: 12 }}>
+                        <SmartImage uri={imgUri} minRatio={0.6} maxRatio={2.4} />
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+
+                <Pressable
+                  style={[styles.playBtn, { marginTop: 8, alignItems: 'center' }]}
+                  onPress={() => {
+                    const slug = albumItem.slug;
+                    setAlbumItem(null);
+                    onOpenArticle(slug);
+                  }}
+                >
+                  <Text style={styles.playBtnText}>Vai alla scheda completa dell’evento →</Text>
+                </Pressable>
+              </ScrollView>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+
+      {/* Modal Zoom Singola Foto */}
+      <Modal
+        visible={Boolean(zoomItem)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setZoomItem(null)}
+      >
         <Pressable style={styles.modalBackdrop} onPress={() => setZoomItem(null)}>
           {zoomItem ? (
             <View style={styles.modalCard}>
@@ -392,6 +538,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  allVidBtn: {
+    borderWidth: 1,
+    borderColor: COLORS.ink,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  allVidBtnText: {
+    fontFamily: SANS,
+    fontSize: 11.5,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    color: COLORS.ink,
+  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -409,7 +568,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 6,
     bottom: 6,
-    backgroundColor: 'rgba(28, 25, 20, 0.82)',
+    backgroundColor: 'rgba(28, 25, 20, 0.85)',
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
@@ -436,6 +595,51 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.ink,
+  },
+  albumBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(18, 16, 13, 0.7)',
+    justifyContent: 'flex-end',
+  },
+  albumSheet: {
+    maxHeight: '90%',
+    backgroundColor: '#ffffff',
+    borderTopWidth: 2,
+    borderTopColor: COLORS.ink,
+  },
+  albumHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.ink,
+    backgroundColor: COLORS.paperSoft,
+  },
+  albumTitle: {
+    fontFamily: SERIF,
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.ink,
+  },
+  closeBtn: {
+    width: 34,
+    height: 34,
+    borderWidth: 1,
+    borderColor: COLORS.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ffffff',
+  },
+  closeBtnText: {
+    fontSize: 22,
+    lineHeight: 24,
+    color: COLORS.ink,
+  },
+  albumScroll: {
+    padding: 14,
+    paddingBottom: 34,
   },
   modalBackdrop: {
     flex: 1,

@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
+  AppState,
   Image,
   Linking,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -13,32 +15,68 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { API_BASE_URL, apiGet, fetchLecceWeather, resolveMediaUrl } from './src/api';
+import {
+  API_BASE_URL,
+  apiGet,
+  apiTrackAdEvent,
+  fetchLecceWeather,
+  resolveMediaUrl,
+} from './src/api';
 import {
   EVENT_CATEGORIES,
   categoryLabelOf,
   entryMatchesCategory,
   matchesEventCategory,
 } from './src/calendarData';
+import CollaborateModal from './src/components/CollaborateModal';
 import MobileSideMenu from './src/components/MobileSideMenu';
 import SmartImage from './src/components/SmartImage';
+import {
+  CONTACT_EMAIL,
+  COOKIE_POLICY_URL,
+  NATALE_SLUG,
+  PRIVACY_POLICY_URL,
+  PROJECT_ARTICLE_SLUG,
+  SIDEBAR_VIDEOS_SLUG,
+  SOCIALS,
+  allArticleVideos,
+  articleTypeLabel,
+  firstArticleImage,
+  isPublicArticle,
+  parseJsonArray,
+  sortArticlesByRecency,
+  sortEventsForListing,
+  todayIsoRome,
+} from './src/contentSort';
 import AccountView from './src/screens/AccountView';
 import ArticleDetailView from './src/screens/ArticleDetailView';
+import { AboutView, ContactsView } from './src/screens/InfoViews';
 import MediaGalleryView from './src/screens/MediaGalleryView';
 import ProjectView from './src/screens/ProjectView';
+import ReviewsView from './src/screens/ReviewsView';
 import { COLORS, SANS, SERIF } from './src/theme';
 
 const LOGO_IMG = require('./assets/logo-villa-comunale.png');
-const NATALE_SLUG = 'un-natale-in-villa';
 
 const TOP_NAV_ITEMS = [
   { id: 'home', label: 'Home' },
-  { id: 'progetto', label: 'Il progetto' },
-  { id: 'foto', label: 'Foto' },
+  { id: 'avvisi', label: 'Avvisi' },
+  { id: 'eventi', label: 'Appuntamenti' },
   { id: 'cronaca', label: 'Notizie' },
-  { id: 'eventi', label: 'Eventi' },
+  { id: 'foto', label: 'Archivio' },
+  { id: 'recensioni', label: 'Recensioni' },
+  { id: 'progetto', label: 'Il progetto' },
+  { id: 'chi-siamo', label: 'Chi siamo' },
+  { id: 'contatti', label: 'Contatti' },
   { id: 'partner', label: 'Partner' },
 ];
+
+const DEAD_LEGACY_VIDEO_URLS = new Set([
+  '/eventi/spettacolo-falchi/video-falchi.mp4',
+  '/eventi/villa-lab/video-villa-lab.mp4',
+  '/eventi/villa-lab/video-laboratori-creativi.mp4',
+  '/eventi/yoga-cristiana-vergari/video-yoga.mp4',
+]);
 
 function formatDate(value) {
   if (!value) return '';
@@ -50,6 +88,20 @@ function formatDate(value) {
     });
   } catch {
     return String(value).slice(0, 10);
+  }
+}
+
+function formatShortIsoDate(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`);
+    return d.toLocaleDateString('it-IT', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+  } catch {
+    return String(iso).slice(0, 10);
   }
 }
 
@@ -83,58 +135,138 @@ function VillaAppContent() {
   const [mediaCategory, setMediaCategory] = useState('tutti');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [collabOpen, setCollabOpen] = useState(false);
+  const [collabCategory, setCollabCategory] = useState('Richiesta Informazioni');
+  const [upcomingExpanded, setUpcomingExpanded] = useState(false);
+  const [zoomPosterUri, setZoomPosterUri] = useState(null);
+
   const [articles, setArticles] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [calendars, setCalendars] = useState([]);
+  const [calendarPoster, setCalendarPoster] = useState({
+    posterUrl: '/eventi/natale-in-villa/calendario-natale-ufficiale.jpg',
+    extraUrls: [],
+    title: 'Natale in Villa · Il Calendario Completo (Dicembre 2026 – Gennaio 2027)',
+    subtitle:
+      'Mercatini di Natale, musica dal vivo, jam session, passeggiate con i pony, spettacolo con i falchi, laboratori e Holistic Yoga Walking',
+  });
+  const [homeAds, setHomeAds] = useState([]);
+  const [adIdx, setAdIdx] = useState(0);
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [session, setSession] = useState(null);
 
-  const loadData = useCallback(async (isRefresh = false) => {
+  const lastSyncRef = useRef(0);
+  const trackedImpressionsRef = useRef(new Set());
+
+  const loadData = useCallback(async ({ isRefresh = false, silent = false } = {}) => {
     if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-    setError('');
+    else if (!silent) setLoading(true);
+    if (!silent) setError('');
+
     try {
-      const [artRows, compRows, calRows] = await Promise.all([
-        apiGet('/api/articles?limit=50'),
+      const [artRows, compRows, calRows, adRows, posterCfg] = await Promise.all([
+        apiGet('/api/articles?limit=100'),
         apiGet('/api/companies').catch(() => []),
         apiGet('/api/calendar').catch(() => []),
+        apiGet('/api/ads/serve/sidebar-home').catch(() => []),
+        apiGet('/api/calendar/poster').catch(() => null),
       ]);
       setArticles(Array.isArray(artRows) ? artRows : []);
       setCompanies(Array.isArray(compRows) ? compRows.filter((c) => c.logo_url) : []);
       setCalendars(Array.isArray(calRows) ? calRows : []);
+      setHomeAds(Array.isArray(adRows) ? adRows : []);
+      if (posterCfg && posterCfg.posterUrl) {
+        setCalendarPoster((prev) => ({ ...prev, ...posterCfg }));
+      }
+      setError('');
+      lastSyncRef.current = Date.now();
     } catch (e) {
-      setError(`${e.message} (${API_BASE_URL})`);
+      if (!silent) {
+        setError(`${e.message} (${API_BASE_URL})`);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
+  // Caricamento iniziale + sincronizzazione automatica in tempo reale col sito web
   useEffect(() => {
-    loadData(false);
+    loadData({ isRefresh: false, silent: false });
     fetchLecceWeather()
       .then(setWeather)
       .catch(() => {});
+
+    // Quando l'utente riapre l'app dal background aggiorna subito i dati dal sito
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        loadData({ silent: true });
+      }
+    });
+
+    // Polling leggero ogni 45 secondi mentre l'app è aperta così ogni pubblicazione sul sito compare da sola
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') {
+        loadData({ silent: true });
+      }
+    }, 45000);
+
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
   }, [loadData]);
 
+  // Rotazione banner pubblicitario sidebar-home come sul sito
+  useEffect(() => {
+    if (homeAds.length <= 1) return undefined;
+    const t = setInterval(() => {
+      setAdIdx((i) => (i + 1) % homeAds.length);
+    }, 6500);
+    return () => clearInterval(t);
+  }, [homeAds]);
+
+  const activeHomeAd = homeAds.length > 0 ? homeAds[adIdx % homeAds.length] : null;
+  useEffect(() => {
+    if (activeHomeAd?.id && !trackedImpressionsRef.current.has(activeHomeAd.id)) {
+      trackedImpressionsRef.current.add(activeHomeAd.id);
+      apiTrackAdEvent(activeHomeAd.id, 'impression');
+    }
+  }, [activeHomeAd]);
+
   const openArticle = useCallback((slug) => {
-    if (slug) setSelectedSlug(slug);
+    if (slug) {
+      setUpcomingExpanded(false);
+      setSelectedSlug(slug);
+    }
   }, []);
 
-  const switchTab = useCallback((tabId) => {
-    setSelectedSlug(null);
-    setSearchOpen(false);
-    setActiveTab(tabId);
-  }, []);
+  const switchTab = useCallback(
+    (tabId) => {
+      setSelectedSlug(null);
+      setSearchOpen(false);
+      setUpcomingExpanded(false);
+      setActiveTab(tabId);
+      if (Date.now() - lastSyncRef.current > 15000) {
+        loadData({ silent: true });
+      }
+    },
+    [loadData]
+  );
 
   const openAccount = useCallback((mode = 'login') => {
     setAccountMode(mode);
     setSelectedSlug(null);
     setSearchOpen(false);
     setActiveTab('account');
+  }, []);
+
+  const openCollaborate = useCallback((defaultCat = 'Richiesta Informazioni') => {
+    setCollabCategory(defaultCat || 'Richiesta Informazioni');
+    setCollabOpen(true);
   }, []);
 
   const selectCategoryFromMenu = useCallback((catId) => {
@@ -158,25 +290,176 @@ function VillaAppContent() {
     setActiveTab('foto');
   }, []);
 
-  const spotlight = useMemo(
-    () => articles.find((a) => a.slug === NATALE_SLUG),
-    [articles]
+  const todayIso = useMemo(() => todayIsoRome(), [articles, calendars]);
+
+  // Articoli pubblici (esclude record tecnici come video-sidebar-home)
+  const publicArticles = useMemo(() => articles.filter(isPublicArticle), [articles]);
+
+  const avvisiList = useMemo(
+    () => sortArticlesByRecency(publicArticles.filter((a) => a.type === 'avviso')),
+    [publicArticles]
   );
-  const newsHero = useMemo(
-    () => articles.find((a) => a.type === 'notizia') || articles.find((a) => a.slug !== NATALE_SLUG),
-    [articles]
-  );
+
   const cronacaList = useMemo(
-    () => articles.filter((a) => a.type === 'notizia'),
-    [articles]
+    () => sortArticlesByRecency(publicArticles.filter((a) => a.type === 'notizia')),
+    [publicArticles]
   );
+
+  const allSortedEvents = useMemo(
+    () => sortEventsForListing(publicArticles.filter((a) => a.type === 'evento')),
+    [publicArticles]
+  );
+
   const eventsList = useMemo(
-    () =>
-      articles
-        .filter((a) => a.type === 'evento')
-        .filter((a) => matchesEventCategory(a.slug, eventCategory)),
-    [articles, eventCategory]
+    () => allSortedEvents.filter((a) => matchesEventCategory(a, eventCategory)),
+    [allSortedEvents, eventCategory]
   );
+
+  const spotlight = useMemo(
+    () => publicArticles.find((a) => a.slug === NATALE_SLUG),
+    [publicArticles]
+  );
+
+  const newsHero = useMemo(
+    () => cronacaList[0] || allSortedEvents.find((a) => a.slug !== NATALE_SLUG),
+    [cronacaList, allSortedEvents]
+  );
+
+  // Video in evidenza su Home: identico a HomePage.jsx (legge video-sidebar-home da Admin + fallback automatico)
+  const homeSidebarVideos = useMemo(() => {
+    const sidebarArt = articles.find((a) => a.slug === SIDEBAR_VIDEOS_SLUG);
+    const customUrls = sidebarArt ? allArticleVideos(sidebarArt) : [];
+
+    const titleFromUrl = (url, idx) => {
+      const parts = String(url).split('/').filter(Boolean);
+      const eventiIdx = parts.indexOf('eventi');
+      if (eventiIdx >= 0 && parts[eventiIdx + 1]) {
+        return parts[eventiIdx + 1]
+          .replace(/-/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+      const file = (parts[parts.length - 1] || '')
+        .replace(/\.[^.]+$/, '')
+        .replace(/[-_]+/g, ' ')
+        .trim();
+      if (file) return file.replace(/\b\w/g, (c) => c.toUpperCase());
+      return `Video ${idx + 1}`;
+    };
+
+    if (customUrls.length > 0) {
+      return customUrls.map((url, idx) => ({
+        id: `home-sidebar-vid-${idx}`,
+        title: titleFromUrl(url, idx),
+        videoUrl: resolveMediaUrl(url),
+        slug: null,
+      }));
+    }
+
+    const prioritySlugs = [
+      'un-natale-in-villa',
+      'mercatini-di-natale-in-villa',
+      'musica-live-e-jam-session',
+      'nitecity',
+      'the-dytt',
+    ];
+    const sortedForVideos = [...publicArticles]
+      .filter((a) => a.slug !== PROJECT_ARTICLE_SLUG)
+      .sort((a, b) => {
+        const ia = prioritySlugs.indexOf(a.slug);
+        const ib = prioritySlugs.indexOf(b.slug);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return 0;
+      });
+
+    const fallback = [];
+    const seen = new Set();
+
+    for (const ev of sortedForVideos) {
+      const evUrls = allArticleVideos(ev).filter(
+        (u) => !DEAD_LEGACY_VIDEO_URLS.has(u) && !/^https?:\/\/(www\.)?facebook\.com/i.test(u)
+      );
+      if (!evUrls.length) continue;
+      const maxPerEvent = ev.slug === 'mercatini-di-natale-in-villa' ? 2 : 1;
+      for (const url of evUrls.slice(0, maxPerEvent)) {
+        if (seen.has(url)) continue;
+        seen.add(url);
+        fallback.push({
+          id: `home-fb-${ev.slug}-${fallback.length}`,
+          title: ev.title,
+          videoUrl: resolveMediaUrl(url),
+          slug: ev.slug,
+        });
+        if (fallback.length >= 5) break;
+      }
+      if (fallback.length >= 5) break;
+    }
+
+    const momentsUrl = '/video/villa-27-novembre.mp4';
+    if (!seen.has(momentsUrl) && fallback.length < 6) {
+      fallback.push({
+        id: 'home-fb-moments',
+        title: 'Villa Comunale · Momenti dalla Villa',
+        videoUrl: resolveMediaUrl(momentsUrl),
+        slug: null,
+      });
+    }
+
+    return fallback;
+  }, [articles, publicArticles]);
+
+  // Prossimi appuntamenti (Oggi in Villa + prossimi giorni dal calendario dinamico + nuovi eventi da Admin)
+  const upcomingItems = useMemo(() => {
+    const items = [];
+    const seenKeys = new Set();
+
+    for (const block of calendars) {
+      for (const entry of block.entries || []) {
+        const iso = String(entry.isoDate || '').slice(0, 10);
+        if (!iso || iso < todayIso) continue;
+        const key = `${iso}::${entry.title}`;
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        items.push({
+          id: `cal-${entry.id || key}`,
+          isoDate: iso,
+          isToday: iso === todayIso,
+          dateLabel: entry.dates || formatShortIsoDate(iso),
+          timeBadge: entry.timeBadge || '',
+          title: entry.title,
+          detail: entry.detail || '',
+          slug: entry.slug || NATALE_SLUG,
+        });
+      }
+    }
+
+    for (const ev of allSortedEvents) {
+      if (!ev.event_start || ev.slug === NATALE_SLUG) continue;
+      const startIso = String(ev.event_start).slice(0, 10);
+      const endIso = ev.event_end ? String(ev.event_end).slice(0, 10) : startIso;
+      if (endIso < todayIso) continue;
+      const effectiveIso = startIso < todayIso ? todayIso : startIso;
+      const alreadyInCal = items.some((it) => it.slug === ev.slug && it.isoDate === effectiveIso);
+      if (alreadyInCal) continue;
+      items.push({
+        id: `ev-${ev.id}`,
+        isoDate: effectiveIso,
+        isToday: effectiveIso === todayIso,
+        dateLabel: formatShortIsoDate(effectiveIso),
+        timeBadge: '',
+        title: ev.title,
+        detail: ev.subtitle || '',
+        slug: ev.slug,
+      });
+    }
+
+    items.sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+    return items.slice(0, 10);
+  }, [calendars, allSortedEvents, todayIso]);
+
+  const leadUpcoming = upcomingItems[0] || null;
+
   const filteredCalendars = useMemo(
     () =>
       calendars
@@ -189,16 +472,18 @@ function VillaAppContent() {
         .filter((b) => b.entries.length > 0),
     [calendars, eventCategory]
   );
+
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
-    return articles.filter(
+    return publicArticles.filter(
       (a) =>
         (a.title || '').toLowerCase().includes(q) ||
         (a.subtitle || '').toLowerCase().includes(q) ||
+        (a.body || '').toLowerCase().includes(q) ||
         (a.location || '').toLowerCase().includes(q)
     );
-  }, [articles, searchQuery]);
+  }, [publicArticles, searchQuery]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -223,9 +508,14 @@ function VillaAppContent() {
 
         <View style={styles.topBarActions}>
           <Pressable
-            onPress={() => setSearchOpen((v) => !v)}
-            style={styles.topBarBtn}
+            onPress={() => openCollaborate('Richiesta Informazioni')}
+            style={styles.topBarCollabBtn}
           >
+            <Text style={styles.topBarCollabText} maxFontSizeMultiplier={1.05}>
+              Collabora
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => setSearchOpen((v) => !v)} style={styles.topBarBtn}>
             <Text style={styles.topBarBtnText} maxFontSizeMultiplier={1.1}>
               {searchOpen ? 'Chiudi' : '🔍'}
             </Text>
@@ -245,7 +535,7 @@ function VillaAppContent() {
             style={styles.searchInput}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Cerca eventi, mercatini, yoga, concerti..."
+            placeholder="Cerca avvisi, eventi, mercatini, yoga, notizie..."
             placeholderTextColor={COLORS.muted}
             autoFocus
           />
@@ -304,29 +594,106 @@ function VillaAppContent() {
         >
           {TOP_NAV_ITEMS.map((item) => {
             const active = !selectedSlug && activeTab === item.id;
+            const showAvvisiCount = item.id === 'avvisi' && avvisiList.length > 0;
             return (
               <Pressable
                 key={item.id}
                 style={[styles.topNavItem, active && styles.topNavItemActive]}
                 onPress={() => switchTab(item.id)}
               >
-                <Text
-                  style={[styles.topNavLabel, active && styles.topNavLabelActive]}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.12}
-                >
-                  {item.label}
-                </Text>
+                <View style={styles.topNavLabelWrap}>
+                  <Text
+                    style={[styles.topNavLabel, active && styles.topNavLabelActive]}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.12}
+                  >
+                    {item.label}
+                  </Text>
+                  {showAvvisiCount ? (
+                    <View style={styles.navBadgeDot}>
+                      <Text style={styles.navBadgeDotText}>{avvisiList.length}</Text>
+                    </View>
+                  ) : null}
+                </View>
               </Pressable>
             );
           })}
         </ScrollView>
       </View>
 
+      {/* Striscia Live "Oggi in Villa / Prossimo Evento" (come sul sito web) */}
+      {!selectedSlug && leadUpcoming ? (
+        <View style={styles.upcomingStrip}>
+          <View style={styles.upcomingMainRow}>
+            <Pressable
+              style={{ flex: 1, minWidth: 0 }}
+              onPress={() => openArticle(leadUpcoming.slug)}
+            >
+              <View style={styles.upcomingBadgeRow}>
+                <Text
+                  style={[
+                    styles.upcomingPill,
+                    leadUpcoming.isToday && styles.upcomingPillToday,
+                  ]}
+                >
+                  {leadUpcoming.isToday ? '● OGGI IN VILLA' : `PROSSIMO · ${leadUpcoming.dateLabel}`}
+                </Text>
+                {leadUpcoming.timeBadge ? (
+                  <Text style={styles.upcomingTime}>⏰ {leadUpcoming.timeBadge}</Text>
+                ) : null}
+              </View>
+              <Text style={styles.upcomingLeadTitle} numberOfLines={1}>
+                {leadUpcoming.title}
+              </Text>
+            </Pressable>
+            {upcomingItems.length > 1 ? (
+              <Pressable
+                style={styles.upcomingExpandBtn}
+                onPress={() => setUpcomingExpanded((v) => !v)}
+              >
+                <Text style={styles.upcomingExpandText}>
+                  {upcomingExpanded ? 'Chiudi ▴' : `Date (${upcomingItems.length}) ▾`}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+          {upcomingExpanded ? (
+            <View style={styles.upcomingDrawer}>
+              {upcomingItems.slice(0, 6).map((u) => (
+                <Pressable
+                  key={u.id}
+                  style={styles.upcomingDrawerRow}
+                  onPress={() => openArticle(u.slug)}
+                >
+                  <Text style={styles.upcomingDrawerDate}>
+                    {u.isToday ? 'OGGI' : u.dateLabel}
+                    {u.timeBadge ? ` · ${u.timeBadge}` : ''}
+                  </Text>
+                  <Text style={styles.upcomingDrawerTitle} numberOfLines={2}>
+                    {u.title}
+                  </Text>
+                </Pressable>
+              ))}
+              <Pressable
+                style={styles.upcomingAllCalBtn}
+                onPress={() => {
+                  setUpcomingExpanded(false);
+                  switchTab('eventi');
+                }}
+              >
+                <Text style={styles.upcomingAllCalText}>Apri il calendario completo →</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* Slide-out Hamburger Menu */}
       <MobileSideMenu
         open={menuOpen}
         activeTab={activeTab}
+        avvisiCount={avvisiList.length}
         session={session}
         onClose={() => setMenuOpen(false)}
         onSelectTab={switchTab}
@@ -334,7 +701,38 @@ function VillaAppContent() {
         onSelectMediaCategory={selectMediaCategoryFromMenu}
         onSelectEventCategory={selectCategoryFromMenu}
         onOpenAccount={openAccount}
+        onOpenCollaborate={openCollaborate}
       />
+
+      {/* Modal Collabora / Richiedi Informazioni */}
+      <CollaborateModal
+        open={collabOpen}
+        initialCategory={collabCategory}
+        onClose={() => setCollabOpen(false)}
+      />
+
+      {/* Modal Zoom Locandina Calendario */}
+      <Modal
+        visible={Boolean(zoomPosterUri)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setZoomPosterUri(null)}
+      >
+        <Pressable style={styles.posterModalBackdrop} onPress={() => setZoomPosterUri(null)}>
+          {zoomPosterUri ? (
+            <View style={styles.posterModalCard}>
+              <Image
+                source={{ uri: zoomPosterUri }}
+                style={styles.posterModalImg}
+                resizeMode="contain"
+              />
+              <Pressable style={styles.posterModalClose} onPress={() => setZoomPosterUri(null)}>
+                <Text style={styles.posterModalCloseText}>Chiudi locandina</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </Pressable>
+      </Modal>
 
       {/* Main Content */}
       <View style={styles.bodyFrame}>
@@ -342,6 +740,8 @@ function VillaAppContent() {
           <ArticleDetailView
             slug={selectedSlug}
             onBack={() => setSelectedSlug(null)}
+            onOpenArticle={openArticle}
+            session={session}
           />
         ) : searchOpen && searchQuery.trim().length > 0 ? (
           <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -357,13 +757,31 @@ function VillaAppContent() {
             )}
           </ScrollView>
         ) : activeTab === 'progetto' ? (
-          <ProjectView onOpenArticle={openArticle} initialSubView={projectSubView} />
+          <ProjectView
+            onOpenArticle={openArticle}
+            onOpenCollaborate={openCollaborate}
+            onSwitchTab={switchTab}
+            initialSubView={projectSubView}
+          />
+        ) : activeTab === 'chi-siamo' ? (
+          <AboutView onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
+        ) : activeTab === 'contatti' ? (
+          <ContactsView onOpenCollaborate={openCollaborate} onOpenArticle={openArticle} />
+        ) : activeTab === 'recensioni' ? (
+          <ReviewsView
+            onOpenArticle={openArticle}
+            session={session}
+            refreshing={refreshing}
+            onRefresh={() => loadData({ isRefresh: true })}
+          />
         ) : activeTab === 'foto' ? (
           <MediaGalleryView
             articles={articles}
             activeCategory={mediaCategory}
             onChangeCategory={setMediaCategory}
             onOpenArticle={openArticle}
+            refreshing={refreshing}
+            onRefresh={() => loadData({ isRefresh: true })}
           />
         ) : activeTab === 'account' ? (
           <AccountView
@@ -378,35 +796,72 @@ function VillaAppContent() {
           </View>
         ) : error ? (
           <View style={styles.centered}>
-            <Text style={styles.errorText}>Connessione API non riuscita: {error}</Text>
+            <Text style={styles.errorText}>Connessione al sito non riuscita: {error}</Text>
             <Text style={styles.mutedText}>
-              Assicurati che il backend sia avviato (`npm run dev`).
+              Verifica la connessione internet del telefono e riprova.
             </Text>
-            <Pressable style={styles.retryBtn} onPress={() => loadData(false)}>
-              <Text style={styles.retryBtnText}>Riprova</Text>
+            <Pressable style={styles.retryBtn} onPress={() => loadData({ isRefresh: false })}>
+              <Text style={styles.retryBtnText}>Riprova sincronizzazione</Text>
             </Pressable>
           </View>
+        ) : activeTab === 'avvisi' ? (
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => loadData({ isRefresh: true })}
+              />
+            }
+          >
+            <Text style={styles.kicker}>Comunicazioni ufficiali · Villa Comunale</Text>
+            <Text style={styles.sectionHead}>Avvisi ({avvisiList.length})</Text>
+            {avvisiList.length === 0 ? (
+              <Text style={styles.mutedText}>
+                Nessun avviso pubblicato al momento. Quando pubblichi un avviso sul sito comparirà
+                automaticamente qui e sulla Home.
+              </Text>
+            ) : (
+              avvisiList.map((item) => (
+                <AvvisoAlertCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+              ))
+            )}
+            <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
+          </ScrollView>
         ) : activeTab === 'partner' ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={() => loadData(true)} />
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => loadData({ isRefresh: true })}
+              />
             }
           >
             <Text style={styles.sectionHead}>Partner e Attività Locali</Text>
             <Text style={[styles.mutedText, { textAlign: 'left', marginBottom: 14 }]}>
-              Spazi pubblicitari e collaborazioni con aziende del territorio.
+              Spazi pubblicitari e collaborazioni con aziende e realtà del territorio.
             </Text>
             <SponsorGrid companies={companies} onOpenArticle={openArticle} showName />
+            <Pressable
+              style={[styles.allEventsBtn, { marginTop: 16 }]}
+              onPress={() => openCollaborate('Partner & Sponsorizzazioni')}
+            >
+              <Text style={styles.allEventsBtnText}>Diventa Partner o Sponsor della Villa →</Text>
+            </Pressable>
+            <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
           </ScrollView>
         ) : activeTab === 'eventi' ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={() => loadData(true)} />
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => loadData({ isRefresh: true })}
+              />
             }
           >
-            <Text style={styles.sectionHead}>Eventi e Calendari</Text>
+            <Text style={styles.sectionHead}>Appuntamenti e Calendario</Text>
 
             {/* Category filter chips */}
             <ScrollView
@@ -430,69 +885,141 @@ function VillaAppContent() {
               })}
             </ScrollView>
 
-            {/* Official Calendars */}
-            <Text style={styles.kicker}>Il calendario ufficiale · Dic 2026 – Feb 2027</Text>
+            {/* Pulsante locandina calendario ufficiale (sincronizzata da Admin) */}
+            <Pressable
+              style={[styles.allEventsBtn, { marginBottom: 12 }]}
+              onPress={() => setZoomPosterUri(resolveMediaUrl(calendarPoster.posterUrl))}
+            >
+              <Text style={styles.allEventsBtnText}>📅 Apri Foto Calendario Ufficiale</Text>
+            </Pressable>
+            {(calendarPoster.extraUrls || []).map((extraUrl, idx) => (
+              <Pressable
+                key={`extra-cal-${idx}`}
+                style={[styles.allEventsBtn, { marginBottom: 12 }]}
+                onPress={() => setZoomPosterUri(resolveMediaUrl(extraUrl))}
+              >
+                <Text style={styles.allEventsBtnText}>
+                  📅 Apri Foto Calendario · Pagina {idx + 2}
+                </Text>
+              </Pressable>
+            ))}
+
+            {/* Official Dynamic Calendars from /api/calendar */}
+            <Text style={styles.kicker}>Il calendario ufficiale aggiornato in tempo reale</Text>
             {filteredCalendars.map((block) => (
               <View key={block.id} style={styles.calCard}>
                 <View style={styles.calHeader}>
                   <Text style={styles.calHeaderTitle}>{block.period}</Text>
+                  {block.subtitle ? (
+                    <Text style={styles.calHeaderSub}>{block.subtitle}</Text>
+                  ) : null}
                 </View>
-                {block.entries.map((entry, idx) => (
-                  <Pressable
-                    key={`${block.id}-${idx}`}
-                    style={[
-                      styles.calRow,
-                      idx === block.entries.length - 1 && { borderBottomWidth: 0 },
-                    ]}
-                    onPress={() => entry.slug && openArticle(entry.slug)}
-                  >
-                    <View style={styles.calTopLine}>
-                      <Text style={styles.calDates}>{entry.dates}</Text>
-                      <Text style={styles.calPill}>{categoryLabelOf(entry.category)}</Text>
-                    </View>
-                    <Text style={styles.calTitle}>{entry.title}</Text>
-                    {entry.detail ? <Text style={styles.calDetail}>{entry.detail}</Text> : null}
-                  </Pressable>
-                ))}
+                {block.entries.map((entry, idx) => {
+                  const isTodayEntry = String(entry.isoDate || '').slice(0, 10) === todayIso;
+                  const posterUri = entry.poster ? resolveMediaUrl(entry.poster) : null;
+                  return (
+                    <Pressable
+                      key={`${block.id}-${entry.id || idx}`}
+                      style={[
+                        styles.calRow,
+                        isTodayEntry && styles.calRowToday,
+                        idx === block.entries.length - 1 && { borderBottomWidth: 0 },
+                      ]}
+                      onPress={() => entry.slug && openArticle(entry.slug)}
+                    >
+                      <View style={styles.calRowInner}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <View style={styles.calTopLine}>
+                            <View style={styles.calDateGroup}>
+                              {isTodayEntry ? (
+                                <Text style={styles.todayTag}>OGGI</Text>
+                              ) : null}
+                              <Text style={styles.calDates}>{entry.dates}</Text>
+                              {entry.timeBadge ? (
+                                <Text style={styles.calTimeBadge}>⏰ {entry.timeBadge}</Text>
+                              ) : null}
+                            </View>
+                            <Text style={styles.calPill}>{categoryLabelOf(entry.category)}</Text>
+                          </View>
+                          <Text style={styles.calTitle}>{entry.title}</Text>
+                          {entry.detail ? (
+                            <Text style={styles.calDetail}>{entry.detail}</Text>
+                          ) : null}
+                        </View>
+                        {posterUri ? (
+                          <Pressable
+                            onPress={() => setZoomPosterUri(posterUri)}
+                            style={styles.calThumbWrap}
+                          >
+                            <Image source={{ uri: posterUri }} style={styles.calThumbImg} />
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
               </View>
             ))}
 
             <Text style={styles.sectionHead}>
               {eventCategory === 'tutti'
-                ? 'Tutte le schede eventi'
-                : `Schede · ${categoryLabelOf(eventCategory)}`}
+                ? `Tutte le schede eventi (${eventsList.length})`
+                : `Schede · ${categoryLabelOf(eventCategory)} (${eventsList.length})`}
             </Text>
             {eventsList.map((item) => (
               <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
             ))}
+            <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
           </ScrollView>
         ) : activeTab === 'cronaca' ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={() => loadData(true)} />
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => loadData({ isRefresh: true })}
+              />
             }
           >
-            <Text style={styles.sectionHead}>News e Notizie</Text>
+            <Text style={styles.sectionHead}>Comunicati e Notizie ({cronacaList.length})</Text>
             {cronacaList.map((item) => (
               <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
             ))}
+            <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
           </ScrollView>
         ) : (
-          /* HOME TAB */
+          /* HOME TAB — Sincronizzata 1:1 con il sito web */
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={() => loadData(true)} />
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => loadData({ isRefresh: true })}
+              />
             }
           >
-            {/* Natale in Villa Spotlight — full-width poster, zero white space, wrapped buttons */}
+            {/* 1. AVVISI URGENTI IN CIMA ALLA HOME (identico a HomePage.jsx) */}
+            {avvisiList.length > 0 ? (
+              <View style={styles.homeAvvisiBlock}>
+                <View style={styles.homeAvvisiHead}>
+                  <Text style={styles.homeAvvisiHeadText}>⚠ Avvisi dalla Villa Comunale</Text>
+                  <Pressable onPress={() => switchTab('avvisi')}>
+                    <Text style={styles.homeAvvisiAllLink}>Tutti →</Text>
+                  </Pressable>
+                </View>
+                {avvisiList.slice(0, 3).map((avv) => (
+                  <AvvisoAlertCard key={avv.id} item={avv} onPress={() => openArticle(avv.slug)} />
+                ))}
+              </View>
+            ) : null}
+
+            {/* 2. Natale in Villa Spotlight */}
             {spotlight ? (
               <View style={styles.spotlightCard}>
-                {spotlight.cover_url ? (
+                {firstArticleImage(spotlight) ? (
                   <Pressable onPress={() => openArticle(spotlight.slug)}>
                     <SmartImage
-                      uri={resolveMediaUrl(spotlight.cover_url)}
+                      uri={resolveMediaUrl(firstArticleImage(spotlight))}
                       defaultRatio={1322 / 1868}
                       minRatio={0.68}
                       maxRatio={1.2}
@@ -502,13 +1029,13 @@ function VillaAppContent() {
                   </Pressable>
                 ) : null}
                 <View style={styles.spotlightCopy}>
-                  <Text style={styles.kicker}>In evidenza · Dicembre 2026 – Gennaio 2027</Text>
+                  <Text style={styles.kicker}>In evidenza · Villa Comunale di Lecce</Text>
                   <Pressable onPress={() => openArticle(spotlight.slug)}>
                     <Text style={styles.spotlightTitle}>{spotlight.title}</Text>
                   </Pressable>
                   <Text style={styles.spotlightText}>
-                    Il Villaggio di Babbo Natale, Mercatini dell’artigianato salentino, Villa Lab per
-                    bambini, concerti, rapaci e Yoga con Cristiana Vergari.
+                    {spotlight.subtitle ||
+                      'Il Villaggio di Babbo Natale, Mercatini dell’artigianato salentino, Villa Lab per bambini, concerti, rapaci e Yoga con Cristiana Vergari.'}
                   </Text>
                   <View style={styles.spotlightLinks}>
                     <Pressable
@@ -528,27 +1055,27 @@ function VillaAppContent() {
               </View>
             ) : null}
 
-            {/* Main News Hero */}
+            {/* 3. Main News Hero */}
             {newsHero ? (
-              <Pressable
-                style={styles.heroCard}
-                onPress={() => openArticle(newsHero.slug)}
-              >
-                <Text style={styles.kicker}>{newsHero.type}</Text>
+              <Pressable style={styles.heroCard} onPress={() => openArticle(newsHero.slug)}>
+                <Text style={styles.kicker}>{articleTypeLabel(newsHero.type)}</Text>
                 <Text style={styles.heroTitle}>{newsHero.title}</Text>
                 {newsHero.subtitle ? (
                   <Text style={styles.heroDeck}>{newsHero.subtitle}</Text>
                 ) : null}
-                {newsHero.cover_url ? (
+                {firstArticleImage(newsHero) ? (
                   <SmartImage
-                    uri={resolveMediaUrl(newsHero.cover_url)}
+                    uri={resolveMediaUrl(firstArticleImage(newsHero))}
                     style={{ marginBottom: 10 }}
                   />
                 ) : null}
-                {newsHero.video_url ? (
+                {allArticleVideos(newsHero)[0] ? (
                   <Pressable
                     style={styles.videoStripBtn}
-                    onPress={() => Linking.openURL(newsHero.video_url).catch(() => {})}
+                    onPress={() => {
+                      const target = resolveMediaUrl(allArticleVideos(newsHero)[0]);
+                      if (target) Linking.openURL(target).catch(() => {});
+                    }}
                   >
                     <Text style={styles.videoStripText}>▶ Guarda il servizio video</Text>
                   </Pressable>
@@ -556,7 +1083,29 @@ function VillaAppContent() {
               </Pressable>
             ) : null}
 
-            {/* Sponsor Banners — 2-column full-bleed logos without white padding */}
+            {/* 4. Campagna Display Attiva (slot sidebar-home) + Partner */}
+            {activeHomeAd && activeHomeAd.image_url ? (
+              <View style={styles.adSlotBox}>
+                <Text style={styles.adSlotLabel}>
+                  Spazio Partner · {activeHomeAd.company_name || activeHomeAd.title}
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    apiTrackAdEvent(activeHomeAd.id, 'click');
+                    if (activeHomeAd.click_url) {
+                      Linking.openURL(activeHomeAd.click_url).catch(() => {});
+                    }
+                  }}
+                >
+                  <SmartImage
+                    uri={resolveMediaUrl(activeHomeAd.image_url)}
+                    minRatio={0.75}
+                    maxRatio={2.2}
+                  />
+                </Pressable>
+              </View>
+            ) : null}
+
             {companies.length > 0 ? (
               <View style={styles.sponsorsSection}>
                 <Text style={styles.sectionHead}>Pubblicità e Partner</Text>
@@ -564,27 +1113,155 @@ function VillaAppContent() {
               </View>
             ) : null}
 
-            {/* Featured Events on Home */}
+            {/* 5. Video in Evidenza (sincronizzato con Admin "Video sidebar Home") */}
+            {homeSidebarVideos.length > 0 ? (
+              <View style={styles.homeVideosSection}>
+                <Text style={styles.sectionHead}>Video dalla Villa</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.homeVideosRow}
+                >
+                  {homeSidebarVideos.map((vid) => (
+                    <View key={vid.id} style={styles.homeVideoCard}>
+                      <Text style={styles.kicker}>Servizio Video</Text>
+                      <Text style={styles.homeVideoTitle} numberOfLines={2}>
+                        {vid.title}
+                      </Text>
+                      <View style={styles.homeVideoBtns}>
+                        <Pressable
+                          style={styles.spotlightActionBtn}
+                          onPress={() =>
+                            vid.videoUrl && Linking.openURL(vid.videoUrl).catch(() => {})
+                          }
+                        >
+                          <Text style={styles.spotlightActionText}>▶ Guarda</Text>
+                        </Pressable>
+                        {vid.slug ? (
+                          <Pressable
+                            style={styles.spotlightActionOutline}
+                            onPress={() => openArticle(vid.slug)}
+                          >
+                            <Text style={styles.spotlightActionOutlineText}>Scheda</Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+
+            {/* 6. Eventi in Villa (ordinati come sul sito: in programma e nuovi in cima) */}
             <Text style={styles.sectionHead}>Eventi in Villa</Text>
-            {articles
-              .filter((a) => a.type === 'evento' && a.slug !== NATALE_SLUG)
-              .slice(0, 6)
+
+            {/* Card Foto Calendario Ufficiale (aggiornabile da Admin → Calendario) */}
+            {calendarPoster?.posterUrl ? (
+              <View style={styles.articleCard}>
+                <Pressable onPress={() => setZoomPosterUri(resolveMediaUrl(calendarPoster.posterUrl))}>
+                  <SmartImage
+                    uri={resolveMediaUrl(calendarPoster.posterUrl)}
+                    minRatio={0.65}
+                    maxRatio={2.4}
+                    style={styles.cardImage}
+                  />
+                </Pressable>
+                {(calendarPoster.extraUrls || []).map((extraUrl, idx) => (
+                  <Pressable
+                    key={`home-cal-extra-${idx}`}
+                    onPress={() => setZoomPosterUri(resolveMediaUrl(extraUrl))}
+                  >
+                    <SmartImage
+                      uri={resolveMediaUrl(extraUrl)}
+                      minRatio={0.65}
+                      maxRatio={2.4}
+                      style={styles.cardImage}
+                    />
+                  </Pressable>
+                ))}
+                <View style={styles.cardBody}>
+                  <Text style={styles.badgeSmall}>Calendario Ufficiale</Text>
+                  <Pressable onPress={() => openArticle(NATALE_SLUG)}>
+                    <Text style={styles.cardTitle}>
+                      {calendarPoster.title ||
+                        'Natale in Villa · Il Calendario Completo'}
+                    </Text>
+                  </Pressable>
+                  {calendarPoster.subtitle ? (
+                    <Text style={styles.cardSubtitle}>{calendarPoster.subtitle}</Text>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
+            {allSortedEvents
+              .filter((a) => a.slug !== NATALE_SLUG)
+              .slice(0, 8)
               .map((item) => (
                 <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
               ))}
             <Pressable style={styles.allEventsBtn} onPress={() => switchTab('eventi')}>
-              <Text style={styles.allEventsBtnText}>Vedi tutti gli eventi e i calendari →</Text>
+              <Text style={styles.allEventsBtnText}>Vedi tutti gli appuntamenti e i calendari →</Text>
             </Pressable>
 
-            {/* Notizie on Home */}
-            <Text style={styles.sectionHead}>News e Notizie</Text>
-            {cronacaList.slice(0, 4).map((item) => (
+            {/* 7. Comunicati e Notizie */}
+            <Text style={styles.sectionHead}>Comunicati e Notizie</Text>
+            {cronacaList.slice(0, 5).map((item) => (
               <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
             ))}
+
+            {/* 8. Box Recensioni & Collabora */}
+            <View style={styles.communityBox}>
+              <Text style={styles.kicker}>Partecipa alla vita della Villa</Text>
+              <Text style={styles.communityTitle}>Recensioni, Info e Collaborazioni</Text>
+              <Text style={styles.communityText}>
+                Racconta la tua esperienza agli eventi o invia una proposta artistica, mercatino o
+                richiesta di informazioni alla redazione.
+              </Text>
+              <View style={styles.spotlightLinks}>
+                <Pressable
+                  style={styles.spotlightActionBtn}
+                  onPress={() => switchTab('recensioni')}
+                >
+                  <Text style={styles.spotlightActionText}>★ Recensioni Eventi →</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.spotlightActionOutline}
+                  onPress={() => openCollaborate('Richiesta Informazioni')}
+                >
+                  <Text style={styles.spotlightActionOutlineText}>✉ Collabora / Info →</Text>
+                </Pressable>
+              </View>
+            </View>
+
+            <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
           </ScrollView>
         )}
       </View>
     </SafeAreaView>
+  );
+}
+
+function AvvisoAlertCard({ item, onPress }) {
+  const thumbUri = resolveMediaUrl(firstArticleImage(item));
+  const dateStr = formatDate(item.published_at || item.updated_at);
+  return (
+    <Pressable style={styles.avvisoCard} onPress={onPress}>
+      <View style={styles.avvisoMetaRow}>
+        <Text style={styles.avvisoBadge}>AVVISO IMPORTANTE</Text>
+        {dateStr ? <Text style={styles.avvisoDate}>{dateStr}</Text> : null}
+      </View>
+      <Text style={styles.avvisoTitle}>{item.title}</Text>
+      {item.subtitle ? <Text style={styles.avvisoSubtitle}>{item.subtitle}</Text> : null}
+      {thumbUri ? (
+        <SmartImage uri={thumbUri} minRatio={0.68} maxRatio={2.2} style={{ marginVertical: 8 }} />
+      ) : null}
+      {item.body ? (
+        <Text style={styles.avvisoExcerpt} numberOfLines={4}>
+          {String(item.body).replace(/\s+/g, ' ').trim()}
+        </Text>
+      ) : null}
+      <Text style={styles.avvisoReadMore}>Leggi comunicazione completa →</Text>
+    </Pressable>
   );
 }
 
@@ -627,24 +1304,21 @@ function SponsorGrid({ companies, onOpenArticle, showName = false }) {
 }
 
 function ArticleCard({ item, onPress }) {
-  const thumbUri = resolveMediaUrl(item.cover_url);
+  const thumbUri = resolveMediaUrl(firstArticleImage(item));
   const subDate =
     item.type === 'evento'
       ? formatDate(item.event_start) || item.location || ''
-      : formatDate(item.published_at);
+      : formatDate(item.published_at || item.updated_at);
 
   return (
     <Pressable style={styles.articleCard} onPress={onPress}>
       {thumbUri ? (
-        <SmartImage
-          uri={thumbUri}
-          minRatio={0.68}
-          maxRatio={2.4}
-          style={styles.cardImage}
-        />
+        <SmartImage uri={thumbUri} minRatio={0.68} maxRatio={2.4} style={styles.cardImage} />
       ) : null}
       <View style={styles.cardBody}>
-        <Text style={styles.badgeSmall}>{item.type}</Text>
+        <Text style={[styles.badgeSmall, item.type === 'avviso' && styles.badgeSmallAvviso]}>
+          {articleTypeLabel(item.type)}
+        </Text>
         <Text style={styles.cardTitle}>{item.title}</Text>
         {item.subtitle ? <Text style={styles.cardSubtitle}>{item.subtitle}</Text> : null}
         {item.body ? (
@@ -655,6 +1329,61 @@ function ArticleCard({ item, onPress }) {
         {subDate ? <Text style={styles.cardMeta}>{subDate}</Text> : null}
       </View>
     </Pressable>
+  );
+}
+
+function EditorialFooter({ onSwitchTab, onOpenCollaborate }) {
+  return (
+    <View style={styles.footerWrap}>
+      <Text style={styles.footerTitle}>La Villa Comunale di Lecce</Text>
+      <Text style={styles.footerSub}>
+        Giardini pubblici Giuseppe Garibaldi · Gestione eventi Andiamo S.r.l.s.
+      </Text>
+
+      <View style={styles.footerNavRow}>
+        <Pressable onPress={() => onSwitchTab('chi-siamo')}>
+          <Text style={styles.footerNavLink}>Chi siamo</Text>
+        </Pressable>
+        <Text style={styles.footerDot}>·</Text>
+        <Pressable onPress={() => onSwitchTab('contatti')}>
+          <Text style={styles.footerNavLink}>Contatti</Text>
+        </Pressable>
+        <Text style={styles.footerDot}>·</Text>
+        <Pressable onPress={() => onSwitchTab('recensioni')}>
+          <Text style={styles.footerNavLink}>Recensioni</Text>
+        </Pressable>
+        <Text style={styles.footerDot}>·</Text>
+        <Pressable onPress={() => onOpenCollaborate('Richiesta Informazioni')}>
+          <Text style={styles.footerNavLink}>Collabora</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.footerSocialRow}>
+        {SOCIALS.map((s) => (
+          <Pressable
+            key={s.id}
+            style={styles.footerSocialBtn}
+            onPress={() => Linking.openURL(s.href).catch(() => {})}
+          >
+            <Text style={styles.footerSocialText}>{s.name}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Pressable onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => {})}>
+        <Text style={styles.footerEmail}>{CONTACT_EMAIL}</Text>
+      </Pressable>
+
+      <View style={styles.footerLegalRow}>
+        <Pressable onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}>
+          <Text style={styles.footerLegalLink}>Privacy Policy</Text>
+        </Pressable>
+        <Text style={styles.footerDot}>·</Text>
+        <Pressable onPress={() => Linking.openURL(COOKIE_POLICY_URL).catch(() => {})}>
+          <Text style={styles.footerLegalLink}>Cookie Policy</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -706,8 +1435,21 @@ const styles = StyleSheet.create({
   topBarActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 9,
     flexShrink: 0,
+  },
+  topBarCollabBtn: {
+    backgroundColor: COLORS.red,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  topBarCollabText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   topBarBtn: {
     paddingVertical: 2,
@@ -814,7 +1556,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   topNavItem: {
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -823,6 +1565,11 @@ const styles = StyleSheet.create({
     borderColor: COLORS.rule,
     borderBottomWidth: 2,
     borderBottomColor: COLORS.red,
+  },
+  topNavLabelWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   topNavLabel: {
     fontFamily: SERIF,
@@ -833,6 +1580,114 @@ const styles = StyleSheet.create({
   topNavLabelActive: {
     color: COLORS.red,
     fontWeight: '700',
+  },
+  navBadgeDot: {
+    backgroundColor: COLORS.red,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    minWidth: 17,
+    alignItems: 'center',
+  },
+  navBadgeDotText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 9.5,
+    fontWeight: '700',
+  },
+  upcomingStrip: {
+    marginHorizontal: 8,
+    marginTop: 5,
+    borderWidth: 1,
+    borderColor: COLORS.ink,
+    backgroundColor: COLORS.paperSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  upcomingMainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  upcomingBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 1,
+  },
+  upcomingPill: {
+    fontFamily: SANS,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: COLORS.ink,
+  },
+  upcomingPillToday: {
+    color: COLORS.red,
+  },
+  upcomingTime: {
+    fontFamily: SANS,
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: COLORS.muted,
+  },
+  upcomingLeadTitle: {
+    fontFamily: SERIF,
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.ink,
+  },
+  upcomingExpandBtn: {
+    borderWidth: 1,
+    borderColor: COLORS.ink,
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  upcomingExpandText: {
+    fontFamily: SANS,
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.ink,
+    textTransform: 'uppercase',
+  },
+  upcomingDrawer: {
+    marginTop: 8,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.rule,
+  },
+  upcomingDrawerRow: {
+    paddingVertical: 5,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.rule,
+  },
+  upcomingDrawerDate: {
+    fontFamily: SANS,
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.red,
+    textTransform: 'uppercase',
+  },
+  upcomingDrawerTitle: {
+    fontFamily: SERIF,
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.ink,
+  },
+  upcomingAllCalBtn: {
+    marginTop: 7,
+    alignItems: 'center',
+    paddingVertical: 5,
+  },
+  upcomingAllCalText: {
+    fontFamily: SANS,
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.ink,
+    textTransform: 'uppercase',
+    textDecorationLine: 'underline',
   },
   bodyFrame: {
     flex: 1,
@@ -898,6 +1753,89 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 12,
   },
+  homeAvvisiBlock: {
+    marginBottom: 14,
+  },
+  homeAvvisiHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.red,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  homeAvvisiHeadText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+  },
+  homeAvvisiAllLink: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 11,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  avvisoCard: {
+    borderWidth: 1.5,
+    borderColor: COLORS.red,
+    backgroundColor: '#fff9f8',
+    padding: 12,
+    marginBottom: 10,
+  },
+  avvisoMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 5,
+  },
+  avvisoBadge: {
+    backgroundColor: COLORS.red,
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  avvisoDate: {
+    fontFamily: SANS,
+    fontSize: 11,
+    color: COLORS.muted,
+  },
+  avvisoTitle: {
+    fontFamily: SERIF,
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.ink,
+    lineHeight: 25,
+  },
+  avvisoSubtitle: {
+    fontFamily: SERIF,
+    fontStyle: 'italic',
+    fontSize: 14.5,
+    color: COLORS.red,
+    marginTop: 3,
+  },
+  avvisoExcerpt: {
+    fontFamily: SERIF,
+    fontSize: 14.5,
+    lineHeight: 21,
+    color: COLORS.ink,
+    marginTop: 6,
+  },
+  avvisoReadMore: {
+    fontFamily: SANS,
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    color: COLORS.red,
+    marginTop: 8,
+  },
   spotlightCard: {
     borderWidth: 1,
     borderColor: COLORS.ink,
@@ -951,6 +1889,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.ink,
     paddingVertical: 8,
     paddingHorizontal: 12,
+    backgroundColor: '#ffffff',
   },
   spotlightActionOutlineText: {
     fontFamily: SANS,
@@ -996,8 +1935,51 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     textAlign: 'center',
   },
+  adSlotBox: {
+    borderWidth: 1,
+    borderColor: COLORS.rule,
+    backgroundColor: COLORS.paperSoft,
+    padding: 8,
+    marginBottom: 14,
+  },
+  adSlotLabel: {
+    fontFamily: SANS,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+    color: COLORS.muted,
+    marginBottom: 6,
+  },
   sponsorsSection: {
     marginBottom: 12,
+  },
+  homeVideosSection: {
+    marginBottom: 12,
+  },
+  homeVideosRow: {
+    gap: 10,
+    paddingBottom: 4,
+  },
+  homeVideoCard: {
+    width: 245,
+    borderWidth: 1,
+    borderColor: COLORS.ink,
+    backgroundColor: COLORS.paperSoft,
+    padding: 11,
+    justifyContent: 'space-between',
+  },
+  homeVideoTitle: {
+    fontFamily: SERIF,
+    fontSize: 15.5,
+    fontWeight: '700',
+    color: COLORS.ink,
+    marginBottom: 10,
+    lineHeight: 20,
+  },
+  homeVideoBtns: {
+    flexDirection: 'row',
+    gap: 6,
   },
   partnerGrid: {
     flexDirection: 'row',
@@ -1058,6 +2040,10 @@ const styles = StyleSheet.create({
     paddingVertical: 1.5,
     marginBottom: 5,
   },
+  badgeSmallAvviso: {
+    backgroundColor: COLORS.red,
+    color: '#ffffff',
+  },
   cardTitle: {
     fontFamily: SERIF,
     fontSize: 18,
@@ -1094,6 +2080,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     alignItems: 'center',
     marginBottom: 14,
+    backgroundColor: '#ffffff',
   },
   allEventsBtnText: {
     fontFamily: SANS,
@@ -1103,6 +2090,28 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     color: COLORS.ink,
     textAlign: 'center',
+  },
+  communityBox: {
+    borderWidth: 1,
+    borderColor: COLORS.ink,
+    backgroundColor: COLORS.paperSoft,
+    padding: 14,
+    marginTop: 6,
+    marginBottom: 12,
+  },
+  communityTitle: {
+    fontFamily: SERIF,
+    fontSize: 19,
+    fontWeight: '700',
+    color: COLORS.ink,
+    marginBottom: 4,
+  },
+  communityText: {
+    fontFamily: SERIF,
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: COLORS.muted,
+    marginBottom: 10,
   },
   catChipsRow: {
     gap: 7,
@@ -1147,11 +2156,27 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: '#ffffff',
   },
+  calHeaderSub: {
+    fontFamily: SANS,
+    fontSize: 11,
+    color: '#dcd4c8',
+    marginTop: 1,
+  },
   calRow: {
     padding: 10,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.rule,
     minWidth: 0,
+  },
+  calRowToday: {
+    backgroundColor: '#fff6f5',
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.red,
+  },
+  calRowInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   calTopLine: {
     flexDirection: 'row',
@@ -1161,12 +2186,33 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 4,
   },
+  calDateGroup: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
+  todayTag: {
+    backgroundColor: COLORS.red,
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 9,
+    fontWeight: '700',
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
   calDates: {
     fontFamily: SANS,
     fontSize: 11,
     fontWeight: '700',
     textTransform: 'uppercase',
     color: COLORS.red,
+  },
+  calTimeBadge: {
+    fontFamily: SANS,
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: COLORS.ink,
   },
   calPill: {
     borderWidth: 1,
@@ -1192,5 +2238,123 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     marginTop: 2,
     lineHeight: 17,
+  },
+  calThumbWrap: {
+    width: 52,
+    height: 52,
+    borderWidth: 1,
+    borderColor: COLORS.rule,
+    overflow: 'hidden',
+    flexShrink: 0,
+  },
+  calThumbImg: {
+    width: '100%',
+    height: '100%',
+  },
+  posterModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(18, 16, 13, 0.9)',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  posterModalCard: {
+    backgroundColor: '#ffffff',
+    borderWidth: 2,
+    borderColor: COLORS.ink,
+    overflow: 'hidden',
+  },
+  posterModalImg: {
+    width: '100%',
+    height: 430,
+    backgroundColor: '#141210',
+  },
+  posterModalClose: {
+    backgroundColor: COLORS.ink,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  posterModalCloseText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  footerWrap: {
+    marginTop: 20,
+    paddingTop: 16,
+    borderTopWidth: 2,
+    borderTopColor: COLORS.ink,
+    alignItems: 'center',
+  },
+  footerTitle: {
+    fontFamily: SERIF,
+    fontSize: 16,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    color: COLORS.ink,
+  },
+  footerSub: {
+    fontFamily: SANS,
+    fontSize: 11.5,
+    color: COLORS.muted,
+    textAlign: 'center',
+    marginTop: 2,
+    marginBottom: 10,
+  },
+  footerNavRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 10,
+  },
+  footerNavLink: {
+    fontFamily: SANS,
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: COLORS.ink,
+    textTransform: 'uppercase',
+  },
+  footerDot: {
+    color: COLORS.muted,
+  },
+  footerSocialRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 10,
+  },
+  footerSocialBtn: {
+    borderWidth: 1,
+    borderColor: COLORS.ink,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  footerSocialText: {
+    fontFamily: SANS,
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.ink,
+    textTransform: 'uppercase',
+  },
+  footerEmail: {
+    fontFamily: SERIF,
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.red,
+    marginBottom: 8,
+  },
+  footerLegalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  footerLegalLink: {
+    fontFamily: SANS,
+    fontSize: 11,
+    color: COLORS.muted,
+    textDecorationLine: 'underline',
   },
 });

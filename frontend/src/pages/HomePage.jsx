@@ -166,11 +166,23 @@ export default function HomePage() {
   const lastWidthRef = useRef(0);
 
   const [articles, setArticles] = useState([]);
+  const [calendarPoster, setCalendarPoster] = useState({
+    posterUrl: '/eventi/natale-in-villa/calendario-natale-ufficiale.jpg',
+    extraUrls: [],
+    title: 'Natale in Villa · Il Calendario Completo (Dicembre 2026 – Gennaio 2027)',
+    subtitle:
+      'Dal 5 dicembre al 9 gennaio · Mercatini di Natale, musica dal vivo, jam session, passeggiate con i pony, spettacolo con i falchi, laboratori e Holistic Yoga Walking',
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [packedEvents, setPackedEvents] = useState(null);
 
   useEffect(() => {
+    apiGet('/api/calendar/poster')
+      .then((cfg) => {
+        if (cfg && cfg.posterUrl) setCalendarPoster((prev) => ({ ...prev, ...cfg }));
+      })
+      .catch(() => {});
     apiGet('/api/articles?limit=45')
       .then(setArticles)
       .catch((e) => setError(e.message))
@@ -658,28 +670,42 @@ export default function HomePage() {
                     <Link to={`/articolo/${NATALE_SLUG}`} className="calendar-poster-frame">
                       <img
                         className="article-cover"
-                        src="/eventi/natale-in-villa/calendario-natale-ufficiale.jpg"
-                        alt="Calendario ufficiale Natale in Villa Dicembre 2026 – Gennaio 2027 – Eventi della Villa Comunale di Lecce"
+                        src={calendarPoster.posterUrl}
+                        alt={
+                          calendarPoster.title ||
+                          'Calendario ufficiale eventi della Villa Comunale di Lecce'
+                        }
                       />
                     </Link>
+                    {(calendarPoster.extraUrls || []).map((extraUrl, idx) => (
+                      <Link
+                        key={`${extraUrl}-${idx}`}
+                        to={`/articolo/${NATALE_SLUG}`}
+                        className="calendar-poster-frame mt-2 d-block"
+                      >
+                        <img
+                          className="article-cover"
+                          src={extraUrl}
+                          alt={`${calendarPoster.title || 'Calendario ufficiale'} – Pagina ${idx + 2}`}
+                        />
+                      </Link>
+                    ))}
                     <div className="article-card-copy">
-                      <span className="article-card-kicker">Calendario Ufficiale · Natale in Villa</span>
+                      <span className="article-card-kicker">Calendario Ufficiale · Villa Comunale</span>
                       <div className="meta mb-1">
                         <Badge className="badge-type me-2">evento</Badge>
                       </div>
                       <h3>
                         <Link to={`/articolo/${NATALE_SLUG}`}>
-                          Natale in Villa · Il Calendario Completo (Dicembre 2026 – Gennaio 2027)
+                          {calendarPoster.title ||
+                            'Natale in Villa · Il Calendario Completo (Dicembre 2026 – Gennaio 2027)'}
                         </Link>
                       </h3>
                       <p className="text-muted small mb-1">
-                        Dal 5 dicembre al 9 gennaio · Mercatini di Natale, musica dal vivo, jam
-                        session, passeggiate con i pony, spettacolo con i falchi, laboratori e
-                        Holistic Yoga Walking
+                        {calendarPoster.subtitle ||
+                          'Dal 5 dicembre al 9 gennaio · Mercatini di Natale, musica dal vivo, jam session, passeggiate con i pony, spettacolo con i falchi, laboratori e Holistic Yoga Walking'}
                       </p>
-                      <p className="text-muted small mb-0">
-                        5 dicembre 2026 – 9 gennaio 2027 · Villa Comunale di Lecce
-                      </p>
+                      <p className="text-muted small mb-0">Villa Comunale di Lecce</p>
                     </div>
                   </article>
                 )}

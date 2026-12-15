@@ -42,7 +42,12 @@ const PROJECT_PHOTOS = [
 
 const TOTAL_SLIDES = 40;
 
-export default function ProjectView({ onOpenArticle, initialSubView = 'info' }) {
+export default function ProjectView({
+  onOpenArticle,
+  onOpenCollaborate,
+  onSwitchTab,
+  initialSubView = 'info',
+}) {
   const [subView, setSubView] = useState(initialSubView);
   const [slideIdx, setSlideIdx] = useState(0);
 
@@ -145,11 +150,19 @@ export default function ProjectView({ onOpenArticle, initialSubView = 'info' }) 
           <View style={styles.linksBox}>
             <Pressable
               style={styles.linkRow}
-              onPress={() =>
-                Linking.openURL('https://www.instagram.com/villacomunalelecce/').catch(() => {})
-              }
+              onPress={() => {
+                if (onSwitchTab) onSwitchTab('contatti');
+              }}
             >
-              <Text style={styles.linkTitle}>Instagram · @villacomunalelecce</Text>
+              <Text style={styles.linkTitle}>Contatti e numeri dello staff →</Text>
+            </Pressable>
+            <Pressable
+              style={styles.linkRow}
+              onPress={() => {
+                if (onOpenCollaborate) onOpenCollaborate('Richiesta Informazioni');
+              }}
+            >
+              <Text style={styles.linkTitle}>Collabora o richiedi informazioni →</Text>
             </Pressable>
             <Pressable
               style={[styles.linkRow, { borderBottomWidth: 0 }]}

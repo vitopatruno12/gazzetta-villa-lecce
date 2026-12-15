@@ -107,6 +107,48 @@ async function loadGroupedCalendars() {
   }));
 }
 
+const DEFAULT_CALENDAR_POSTER_URL = '/eventi/natale-in-villa/calendario-natale-ufficiale.jpg';
+const DEFAULT_CALENDAR_POSTER_TITLE =
+  'Natale in Villa · Il Calendario Completo (Dicembre 2026 – Gennaio 2027)';
+const DEFAULT_CALENDAR_POSTER_SUBTITLE =
+  'Dal 5 dicembre al 9 gennaio · Mercatini di Natale, musica dal vivo, jam session, passeggiate con i pony, spettacolo con i falchi, laboratori e Holistic Yoga Walking';
+
+async function loadCalendarPosterConfig() {
+  const { rows } = await query(
+    `SELECT key, value, updated_at
+     FROM site_settings
+     WHERE key IN ('calendar_poster_url', 'calendar_poster_extra_urls', 'calendar_poster_title', 'calendar_poster_subtitle')`
+  );
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+  const posterUrl = (map.get('calendar_poster_url') || '').trim() || DEFAULT_CALENDAR_POSTER_URL;
+  let extraUrls = [];
+  try {
+    const parsed = JSON.parse(map.get('calendar_poster_extra_urls') || '[]');
+    if (Array.isArray(parsed)) extraUrls = parsed.map((u) => String(u || '').trim()).filter(Boolean);
+  } catch {
+    extraUrls = [];
+  }
+  return {
+    posterUrl,
+    extraUrls,
+    allUrls: [posterUrl, ...extraUrls.filter((u) => u !== posterUrl)],
+    title: (map.get('calendar_poster_title') || '').trim() || DEFAULT_CALENDAR_POSTER_TITLE,
+    subtitle:
+      (map.get('calendar_poster_subtitle') || '').trim() || DEFAULT_CALENDAR_POSTER_SUBTITLE,
+  };
+}
+
+async function upsertSetting(key, value) {
+  await query(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES ($1, $2, NOW())
+     ON CONFLICT (key) DO UPDATE
+       SET value = EXCLUDED.value,
+           updated_at = NOW()`,
+    [key, String(value ?? '')]
+  );
+}
+
 /** Pubblico: calendari raggruppati per periodo */
 router.get('/', async (_req, res) => {
   try {
@@ -114,6 +156,72 @@ router.get('/', async (_req, res) => {
     res.json(calendars);
   } catch (err) {
     res.status(500).json({ error: err.message || 'Errore calendario' });
+  }
+});
+
+/** Pubblico: foto/locandina ufficiale del calendario eventi */
+router.get('/poster', async (_req, res) => {
+  try {
+    const config = await loadCalendarPosterConfig();
+    res.json(config);
+  } catch (err) {
+    res.json({
+      posterUrl: DEFAULT_CALENDAR_POSTER_URL,
+      extraUrls: [],
+      allUrls: [DEFAULT_CALENDAR_POSTER_URL],
+      title: DEFAULT_CALENDAR_POSTER_TITLE,
+      subtitle: DEFAULT_CALENDAR_POSTER_SUBTITLE,
+    });
+  }
+});
+
+/** Admin: aggiorna la foto/locandina ufficiale del calendario eventi */
+router.put('/poster', requireStaff, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const posterUrl = String(b.posterUrl ?? b.poster_url ?? '').trim() || DEFAULT_CALENDAR_POSTER_URL;
+    const extraUrls = Array.isArray(b.extraUrls)
+      ? b.extraUrls.map((u) => String(u || '').trim()).filter(Boolean)
+      : null;
+
+    await upsertSetting('calendar_poster_url', posterUrl);
+    if (extraUrls !== null) {
+      await upsertSetting('calendar_poster_extra_urls', JSON.stringify(extraUrls));
+    }
+    if (b.title !== undefined) {
+      await upsertSetting('calendar_poster_title', String(b.title || '').trim());
+    }
+    if (b.subtitle !== undefined) {
+      await upsertSetting('calendar_poster_subtitle', String(b.subtitle || '').trim());
+    }
+
+    // Sincronizza anche la galleria della scheda principale "un-natale-in-villa"
+    const updatedConfig = await loadCalendarPosterConfig();
+    const { rows: nataleRows } = await query(
+      `SELECT id, cover_url, gallery_urls FROM articles WHERE slug = 'un-natale-in-villa' LIMIT 1`
+    );
+    if (nataleRows[0]) {
+      let currentGallery = [];
+      try {
+        const parsed = JSON.parse(nataleRows[0].gallery_urls || '[]');
+        if (Array.isArray(parsed)) currentGallery = parsed.filter(Boolean);
+      } catch {
+        currentGallery = [];
+      }
+      // Sostituisce la prima foto-calendario mantenendo eventuali altre foto extra non-calendario
+      const nonCalendarExtras = currentGallery.slice(1).filter(
+        (u) => !u.includes('calendario-natale-ufficiale') && !updatedConfig.allUrls.includes(u)
+      );
+      const nextGallery = [...updatedConfig.allUrls, ...nonCalendarExtras];
+      await query(
+        `UPDATE articles SET gallery_urls = $1, updated_at = NOW() WHERE id = $2`,
+        [JSON.stringify(nextGallery), nataleRows[0].id]
+      );
+    }
+
+    res.json(updatedConfig);
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Errore salvataggio foto calendario' });
   }
 });
 

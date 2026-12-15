@@ -1,84 +1,11 @@
-import Constants from 'expo-constants';
-import { NativeModules, Platform, TurboModuleRegistry } from 'react-native';
-
-const PROD_ORIGIN = 'https://www.villacomunalelecce.it';
-
-function extractHttpOrigin(candidate) {
-  if (!candidate || typeof candidate !== 'string') return null;
-  const trimmed = candidate.trim();
-  if (!trimmed) return null;
-
-  const withScheme = trimmed.match(/^([a-zA-Z0-9+.-]+):\/\/([^/?#]+)/);
-  if (withScheme) {
-    const scheme = withScheme[1].toLowerCase();
-    const host = withScheme[2];
-    if (!host || host === 'localhost' || host.startsWith('127.0.0.1') || host.startsWith('localhost:')) {
-      return null;
-    }
-    const useHttps =
-      scheme === 'https' ||
-      scheme === 'exps' ||
-      host.endsWith('.exp.direct') ||
-      host.includes('.ngrok');
-    return `${useHttps ? 'https' : 'http'}://${host}`;
-  }
-
-  const hostOnly = trimmed.split('/')[0];
-  if (
-    hostOnly &&
-    hostOnly !== 'localhost' &&
-    !hostOnly.startsWith('127.') &&
-    !hostOnly.startsWith('localhost:')
-  ) {
-    const useHttps = hostOnly.endsWith('.exp.direct') || hostOnly.includes('.ngrok');
-    return `${useHttps ? 'https' : 'http'}://${hostOnly}`;
-  }
-
-  return null;
-}
-
-function getScriptUrlFromRuntime() {
-  try {
-    const turbo = TurboModuleRegistry?.get?.('SourceCode');
-    const url = turbo?.getConstants?.()?.scriptURL;
-    if (url) return url;
-  } catch {
-    // ignore
-  }
-  return NativeModules?.SourceCode?.scriptURL || null;
-}
+export const PROD_ORIGIN = 'https://www.villacomunalelecce.it';
 
 function detectApiBaseUrl() {
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
   if (envUrl && envUrl.trim()) {
     return envUrl.trim().replace(/\/+$/, '');
   }
-
-  if (typeof __DEV__ !== 'undefined' && __DEV__) {
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin) {
-      return window.location.origin;
-    }
-
-    const candidates = [
-      getScriptUrlFromRuntime(),
-      Constants?.experienceUrl,
-      Constants?.expoConfig?.hostUri,
-      Constants?.manifest2?.extra?.expoGo?.debuggerHost,
-      Constants?.manifest?.debuggerHost,
-      Constants?.linkingUri,
-    ];
-
-    for (const candidate of candidates) {
-      const origin = extractHttpOrigin(candidate);
-      if (origin) return origin;
-    }
-
-    if (Platform.OS === 'android') {
-      return 'http://10.0.2.2:4000';
-    }
-    return 'http://localhost:4000';
-  }
-
+  // Sincronizzazione diretta in tempo reale con il sito ufficiale in produzione
   return PROD_ORIGIN;
 }
 
@@ -86,23 +13,54 @@ export const API_BASE_URL = detectApiBaseUrl();
 
 export function resolveMediaUrl(pathOrUrl) {
   if (!pathOrUrl) return null;
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-  const prefix = pathOrUrl.startsWith('/') ? '' : '/';
-  return `${API_BASE_URL}${prefix}${pathOrUrl}`;
+  const clean = String(pathOrUrl).trim();
+  if (!clean) return null;
+  if (/^https?:\/\//i.test(clean)) return clean;
+  const prefix = clean.startsWith('/') ? '' : '/';
+  return `${API_BASE_URL}${prefix}${clean}`;
+}
+
+function withNoCacheParam(path) {
+  const sep = path.includes('?') ? '&' : '?';
+  return `${path}${sep}_t=${Date.now()}`;
+}
+
+async function fetchJsonWithFallback(urlPath, options = {}) {
+  const primaryUrl = `${API_BASE_URL}${urlPath}`;
+  try {
+    const res = await fetch(primaryUrl, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Errore HTTP ${res.status}`);
+    }
+    return data;
+  } catch (err) {
+    // Se EXPO_PUBLIC_API_URL punta a un backend locale spento, usa automaticamente il sito live
+    if (API_BASE_URL !== PROD_ORIGIN) {
+      const fallbackRes = await fetch(`${PROD_ORIGIN}${urlPath}`, options);
+      const fallbackData = await fallbackRes.json().catch(() => ({}));
+      if (!fallbackRes.ok) {
+        throw new Error(fallbackData.error || `Errore HTTP ${fallbackRes.status}`);
+      }
+      return fallbackData;
+    }
+    throw err;
+  }
 }
 
 export async function apiGet(path, token = null) {
   const headers = {
     Accept: 'application/json',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    Pragma: 'no-cache',
     'ngrok-skip-browser-warning': '1',
   };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE_URL}${path}`, { headers });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Errore HTTP ${res.status}`);
-  }
-  return data;
+  return fetchJsonWithFallback(withNoCacheParam(path), {
+    method: 'GET',
+    headers,
+    cache: 'no-store',
+  });
 }
 
 export async function apiPost(path, body, token = null) {
@@ -112,16 +70,19 @@ export async function apiPost(path, body, token = null) {
     'ngrok-skip-browser-warning': '1',
   };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  return fetchJsonWithFallback(path, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Errore HTTP ${res.status}`);
-  }
-  return data;
+}
+
+export function apiTrackAdEvent(creativeId, eventType) {
+  if (!creativeId || !eventType) return Promise.resolve();
+  return apiPost('/api/ads/events', {
+    creative_id: creativeId,
+    event_type: eventType,
+  }).catch(() => {});
 }
 
 export async function fetchLecceWeather() {

@@ -235,6 +235,11 @@ export default function SectionPage() {
 
   const isEvents = type === 'evento';
   const [showCalendarPoster, setShowCalendarPoster] = useState(false);
+  const [calendarPoster, setCalendarPoster] = useState({
+    posterUrl: '/eventi/natale-in-villa/calendario-natale-ufficiale.jpg',
+    allUrls: ['/eventi/natale-in-villa/calendario-natale-ufficiale.jpg'],
+    title: 'Natale in Villa · Calendario Ufficiale',
+  });
   const [zoomEntryPoster, setZoomEntryPoster] = useState(null);
   const todayIso = localIsoToday();
   const rawCategory = searchParams.get('categoria') || 'tutti';
@@ -252,9 +257,16 @@ export default function SectionPage() {
       )
       .catch(() => setArticles([]));
     const calendarReq = isEvents
-      ? apiGet('/api/calendar')
-          .then((rows) => setCalendars(Array.isArray(rows) ? rows : []))
-          .catch(() => setCalendars([]))
+      ? Promise.all([
+          apiGet('/api/calendar')
+            .then((rows) => setCalendars(Array.isArray(rows) ? rows : []))
+            .catch(() => setCalendars([])),
+          apiGet('/api/calendar/poster')
+            .then((cfg) => {
+              if (cfg && cfg.posterUrl) setCalendarPoster((prev) => ({ ...prev, ...cfg }));
+            })
+            .catch(() => {}),
+        ])
       : Promise.resolve(setCalendars([]));
     Promise.all([articlesReq, calendarReq]).finally(() => setLoading(false));
   }, [type, isEvents]);
@@ -557,16 +569,22 @@ export default function SectionPage() {
       >
         <Modal.Header closeButton>
           <Modal.Title className="fs-6 fw-bold">
-            Natale in Villa · Calendario Ufficiale (Dicembre 2026 – Gennaio 2027)
+            {calendarPoster.title || 'Calendario Ufficiale Eventi'}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="p-2 text-center bg-dark">
-          <img
-            src="/eventi/natale-in-villa/calendario-natale-ufficiale.jpg"
-            alt="Calendario ufficiale Natale in Villa – Villa Comunale di Lecce (Dicembre 2026 – Gennaio 2027)"
-            className="img-fluid rounded"
-            style={{ maxHeight: '84vh', width: 'auto' }}
-          />
+          {(calendarPoster.allUrls && calendarPoster.allUrls.length > 0
+            ? calendarPoster.allUrls
+            : [calendarPoster.posterUrl]
+          ).map((imgUrl, idx) => (
+            <img
+              key={`${imgUrl}-${idx}`}
+              src={imgUrl}
+              alt={`${calendarPoster.title || 'Calendario ufficiale Villa Comunale di Lecce'} ${idx > 0 ? `– Pagina ${idx + 1}` : ''}`}
+              className={`img-fluid rounded${idx > 0 ? ' mt-3' : ''}`}
+              style={{ maxHeight: '84vh', width: 'auto' }}
+            />
+          ))}
         </Modal.Body>
       </Modal>
       <Modal

@@ -218,6 +218,19 @@ async function ensureCalendarTables() {
        ON calendar_entries (period_id, iso_date, sort_order)`
   );
 
+  await queryImpl(`
+    CREATE TABLE IF NOT EXISTS site_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await queryImpl(
+    `INSERT INTO site_settings (key, value)
+     VALUES ('calendar_poster_url', '/eventi/natale-in-villa/calendario-natale-ufficiale.jpg')
+     ON CONFLICT (key) DO NOTHING`
+  );
+
   const { rows } = await queryImpl('SELECT COUNT(*)::int AS n FROM calendar_periods');
   if ((rows[0]?.n || 0) > 0) return;
 
