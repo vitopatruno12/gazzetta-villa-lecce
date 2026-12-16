@@ -42,6 +42,7 @@ import {
   allArticleVideos,
   articleTypeLabel,
   firstArticleImage,
+  getOrderedSidebarVideoEntries,
   isPublicArticle,
   parseJsonArray,
   sortArticlesByRecency,
@@ -325,62 +326,15 @@ function VillaAppContent() {
     [cronacaList, allSortedEvents]
   );
 
-  // Video in evidenza su Home: identico a HomePage.jsx (dal più recente in testa a scalare)
+  // Video in evidenza su Home: identico a HomePage.jsx (ordinato per data secondo Admin)
   const homeSidebarVideos = useMemo(() => {
     const sidebarArt = articles.find((a) => a.slug === SIDEBAR_VIDEOS_SLUG);
-    const arrUrls = sidebarArt ? parseJsonArray(sidebarArt.video_urls) : [];
-    const mainUrl = sidebarArt?.video_url ? String(sidebarArt.video_url).trim() : '';
-    const customUrls = sidebarArt
-      ? [...new Set((mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(Boolean))]
-      : [];
+    const orderedEntries = getOrderedSidebarVideoEntries(sidebarArt, publicArticles);
 
-    let customTitles = {};
-    if (sidebarArt?.body) {
-      try {
-        const parsedBody = JSON.parse(sidebarArt.body);
-        if (parsedBody && typeof parsedBody.titles === 'object' && parsedBody.titles) {
-          customTitles = parsedBody.titles;
-        }
-      } catch {
-        /* ignore */
-      }
-    }
-
-    const titleFromUrl = (url, idx) => {
-      if (customTitles[url]) return customTitles[url];
-      const matchedEv = publicArticles.find(
-        (a) => a.video_url === url || parseJsonArray(a.video_urls).includes(url)
-      );
-      if (matchedEv?.title) {
-        return String(matchedEv.title).split(/[·|—]/)[0].trim();
-      }
-      const uploadMatch = String(url).match(/\/uploads\/(\d{10,15})-/);
-      if (uploadMatch) {
-        const d = new Date(Number(uploadMatch[1]));
-        if (!Number.isNaN(d.getTime())) {
-          return `In Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}`;
-        }
-        return 'In Villa';
-      }
-      const parts = String(url).split('/').filter(Boolean);
-      const eventiIdx = parts.indexOf('eventi');
-      if (eventiIdx >= 0 && parts[eventiIdx + 1]) {
-        return parts[eventiIdx + 1]
-          .replace(/-/g, ' ')
-          .replace(/\b\w/g, (c) => c.toUpperCase());
-      }
-      const file = (parts[parts.length - 1] || '')
-        .replace(/\.[^.]+$/, '')
-        .replace(/[-_]+/g, ' ')
-        .trim();
-      if (file) return file.replace(/\b\w/g, (c) => c.toUpperCase());
-      return `Video ${idx + 1}`;
-    };
-
-    if (customUrls.length > 0) {
-      return customUrls.map((url, idx) => ({
+    if (orderedEntries.length > 0) {
+      return orderedEntries.map(({ url, title }, idx) => ({
         id: `home-sidebar-vid-${idx}`,
-        title: titleFromUrl(url, idx),
+        title,
         videoUrl: resolveMediaUrl(url),
         slug: null,
       }));
@@ -535,7 +489,7 @@ function VillaAppContent() {
           <Text style={styles.topBarPlace} numberOfLines={1} maxFontSizeMultiplier={1.1}>
             {todayHeader()} · LECCE
           </Text>
-        </View>
+    </View>
 
         <View style={styles.topBarActions}>
           <Pressable

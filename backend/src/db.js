@@ -267,75 +267,115 @@ async function ensureCalendarTables() {
   }
 }
 
-const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
+export const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
 
-function uploadTimestampOf(url) {
-  const m = String(url || '').match(/\/uploads\/(\d{10,15})-/);
-  return m ? Number(m[1]) || 0 : 0;
+const KNOWN_STATIC_VIDEO_DATES = {
+  '/eventi/natale-in-villa/video-natale-in-villa.mp4': Date.parse('2026-12-05T18:00:00Z'),
+  '/video/sabati-in-villa.mp4': Date.parse('2026-12-05T17:00:00Z'),
+  '/video/villa-27-novembre.mp4': Date.parse('2026-11-27T18:00:00Z'),
+};
+
+export function parseSidebarVideoMeta(bodyRaw) {
+  const fallback = { sortMode: 'newest', titles: {}, dates: {} };
+  if (!bodyRaw) return fallback;
+  try {
+    const parsed = typeof bodyRaw === 'string' ? JSON.parse(bodyRaw) : bodyRaw;
+    if (parsed && typeof parsed === 'object') {
+      const sortMode =
+        parsed.sortMode === 'oldest' || parsed.sortMode === 'manual' || parsed.sortMode === 'newest'
+          ? parsed.sortMode
+          : 'newest';
+      const titles =
+        parsed.titles && typeof parsed.titles === 'object' && !Array.isArray(parsed.titles)
+          ? parsed.titles
+          : {};
+      const dates =
+        parsed.dates && typeof parsed.dates === 'object' && !Array.isArray(parsed.dates)
+          ? parsed.dates
+          : {};
+      return { sortMode, titles, dates };
+    }
+  } catch {
+    /* legacy plain-text body */
+  }
+  return fallback;
+}
+
+export function videoTimestampOf(url, customDates = {}) {
+  const clean = String(url || '').trim();
+  if (!clean) return 0;
+  if (customDates && customDates[clean]) {
+    const raw = String(customDates[clean]).trim();
+    const parsed = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T12:00:00Z` : raw);
+    if (!Number.isNaN(parsed) && parsed > 0) return parsed;
+  }
+  const m = clean.match(/\/uploads\/(\d{10,15})-/);
+  if (m) {
+    const ts = Number(m[1]);
+    if (ts > 0) return ts;
+  }
+  if (KNOWN_STATIC_VIDEO_DATES[clean]) {
+    return KNOWN_STATIC_VIDEO_DATES[clean];
+  }
+  return 0;
+}
+
+export function sortSidebarVideoUrls(urls, sortMode = 'newest', customDates = {}) {
+  const unique = [...new Set((urls || []).map((u) => String(u || '').trim()).filter(Boolean))];
+  if (unique.length <= 1 || sortMode === 'manual') return unique;
+
+  return unique
+    .map((u, idx) => ({ u, idx, ts: videoTimestampOf(u, customDates) }))
+    .sort((a, b) => {
+      if (sortMode === 'oldest') {
+        const ta = a.ts > 0 ? a.ts : Number.MAX_SAFE_INTEGER;
+        const tb = b.ts > 0 ? b.ts : Number.MAX_SAFE_INTEGER;
+        if (ta !== tb) return ta - tb;
+        return a.idx - b.idx;
+      }
+      if (b.ts !== a.ts) return b.ts - a.ts;
+      return a.idx - b.idx;
+    })
+    .map((item) => item.u);
 }
 
 async function ensureSidebarHomeVideos() {
   await queryImpl(
     `INSERT INTO articles
-       (slug, title, subtitle, body, type, status, location, cover_url, video_url, video_urls, gallery_urls, published_at)
+      (slug, title, subtitle, body, type, status, location, cover_url, video_url, video_urls, gallery_urls, published_at)
      VALUES ($1, $2, $3, $4, 'evento', 'published', $5, NULL, NULL, '[]', '[]', NOW())
      ON CONFLICT (slug) DO NOTHING`,
     [
       SIDEBAR_VIDEOS_SLUG,
       'Video sidebar Home',
       'Video in evidenza nella colonna destra della Home',
-      'Sezione tecnica per i video della sidebar Home. Gestisci i video dal pannello admin → Video sidebar Home.',
+      JSON.stringify({ sortMode: 'newest', titles: {}, dates: {} }),
       'Villa Comunale di Lecce',
     ]
   );
 
-  // Migrazione una tantum: porta in testa i video più recenti già caricati in /uploads/... mantenendo i vecchi a scalare sotto
-  await queryImpl(`
-    CREATE TABLE IF NOT EXISTS site_settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL DEFAULT '',
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `);
-  const { rows: migRows } = await queryImpl(
-    `SELECT value FROM site_settings WHERE key = 'sidebar_videos_newest_first_v1'`
+  // All'avvio riallinea i video della sidebar secondo la modalità attiva (default: dal più recente al meno recente)
+  const { rows: artRows } = await queryImpl(
+    `SELECT id, video_url, video_urls, body FROM articles WHERE slug = $1 LIMIT 1`,
+    [SIDEBAR_VIDEOS_SLUG]
   );
-  if (!migRows[0]) {
-    const { rows: artRows } = await queryImpl(
-      `SELECT id, video_url, video_urls FROM articles WHERE slug = $1 LIMIT 1`,
-      [SIDEBAR_VIDEOS_SLUG]
-    );
-    if (artRows[0]) {
-      let arr = [];
-      try {
-        const parsed = JSON.parse(artRows[0].video_urls || '[]');
-        if (Array.isArray(parsed)) arr = parsed;
-      } catch {
-        arr = [];
-      }
-      const unique = [
-        ...new Set(
-          [artRows[0].video_url, ...arr].map((u) => String(u || '').trim()).filter(Boolean)
-        ),
-      ];
-      if (unique.length > 1) {
-        const sorted = unique
-          .map((u, idx) => ({ u, idx, ts: uploadTimestampOf(u) }))
-          .sort((a, b) => {
-            if (b.ts !== a.ts) return b.ts - a.ts;
-            return a.idx - b.idx;
-          })
-          .map((item) => item.u);
-        await queryImpl(
-          `UPDATE articles SET video_url = $1, video_urls = $2, updated_at = NOW() WHERE id = $3`,
-          [sorted[0] || null, JSON.stringify(sorted), artRows[0].id]
-        );
-      }
+  if (artRows[0]) {
+    let arr = [];
+    try {
+      const parsed = JSON.parse(artRows[0].video_urls || '[]');
+      if (Array.isArray(parsed)) arr = parsed;
+    } catch {
+      arr = [];
     }
+    const meta = parseSidebarVideoMeta(artRows[0].body);
+    const unique = [
+      ...new Set([artRows[0].video_url, ...arr].map((u) => String(u || '').trim()).filter(Boolean)),
+    ];
+    const ordered = sortSidebarVideoUrls(unique, meta.sortMode, meta.dates);
+    const nextBody = JSON.stringify(meta);
     await queryImpl(
-      `INSERT INTO site_settings (key, value, updated_at)
-       VALUES ('sidebar_videos_newest_first_v1', '1', NOW())
-       ON CONFLICT (key) DO NOTHING`
+      `UPDATE articles SET video_url = $1, video_urls = $2, body = $3, updated_at = NOW() WHERE id = $4`,
+      [ordered[0] || null, JSON.stringify(ordered), nextBody, artRows[0].id]
     );
   }
 }

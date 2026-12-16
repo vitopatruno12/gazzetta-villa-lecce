@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Badge, Button, Spinner, Table } from 'react-bootstrap';
+import { useEffect, useMemo, useState } from 'react';
+import { Badge, Button, ButtonGroup, Spinner, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 
@@ -10,11 +10,28 @@ const TYPE_LABELS = {
   sponsorizzato: 'Sponsorizzato',
 };
 
+function rowTimestamp(r) {
+  const raw = r.event_start || r.published_at || r.updated_at || r.created_at || '';
+  const ts = Date.parse(raw);
+  return Number.isNaN(ts) ? 0 : ts;
+}
+
+function formatRowDate(r) {
+  const ts = rowTimestamp(r);
+  if (!ts) return '—';
+  return new Date(ts).toLocaleDateString('it-IT', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export default function ArticlesPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [publishingId, setPublishingId] = useState('');
   const [filterType, setFilterType] = useState('tutti');
+  const [sortOrder, setSortOrder] = useState('newest');
 
   const load = () =>
     api
@@ -42,11 +59,18 @@ export default function ArticlesPage() {
     load();
   };
 
-  if (loading) return <Spinner animation="border" />;
+  const visibleRows = useMemo(() => {
+    const filtered = rows
+      .filter((r) => r.slug !== 'video-sidebar-home')
+      .filter((r) => (filterType === 'tutti' ? true : r.type === filterType));
+    return [...filtered].sort((a, b) => {
+      const ta = rowTimestamp(a);
+      const tb = rowTimestamp(b);
+      return sortOrder === 'oldest' ? ta - tb : tb - ta;
+    });
+  }, [rows, filterType, sortOrder]);
 
-  const visibleRows = rows
-    .filter((r) => r.slug !== 'video-sidebar-home')
-    .filter((r) => (filterType === 'tutti' ? true : r.type === filterType));
+  if (loading) return <Spinner animation="border" />;
 
   return (
     <>
@@ -62,28 +86,46 @@ export default function ArticlesPage() {
         </div>
       </div>
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        {[
-          { id: 'tutti', label: 'Tutti' },
-          { id: 'avviso', label: 'Solo Avvisi' },
-          { id: 'notizia', label: 'Comunicati / Notizie' },
-          { id: 'evento', label: 'Eventi' },
-        ].map((tab) => (
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div className="d-flex flex-wrap gap-2">
+          {[
+            { id: 'tutti', label: 'Tutti' },
+            { id: 'avviso', label: 'Solo Avvisi' },
+            { id: 'notizia', label: 'Comunicati / Notizie' },
+            { id: 'evento', label: 'Eventi' },
+          ].map((tab) => (
+            <Button
+              key={tab.id}
+              size="sm"
+              variant={filterType === tab.id ? 'dark' : 'outline-secondary'}
+              onClick={() => setFilterType(tab.id)}
+            >
+              {tab.label}
+            </Button>
+          ))}
+        </div>
+
+        <ButtonGroup size="sm">
           <Button
-            key={tab.id}
-            size="sm"
-            variant={filterType === tab.id ? 'dark' : 'outline-secondary'}
-            onClick={() => setFilterType(tab.id)}
+            variant={sortOrder === 'newest' ? 'dark' : 'outline-dark'}
+            onClick={() => setSortOrder('newest')}
           >
-            {tab.label}
+            ⬇ Più recente → Meno recente
           </Button>
-        ))}
+          <Button
+            variant={sortOrder === 'oldest' ? 'dark' : 'outline-dark'}
+            onClick={() => setSortOrder('oldest')}
+          >
+            ⬆ Meno recente → Più recente
+          </Button>
+        </ButtonGroup>
       </div>
 
       <Table responsive hover className="bg-white align-middle">
         <thead>
           <tr>
             <th>Titolo</th>
+            <th style={{ width: 130 }}>Data</th>
             <th>Tipo</th>
             <th>Stato</th>
             <th className="text-end">Azioni</th>
@@ -100,6 +142,7 @@ export default function ArticlesPage() {
                   </Badge>
                 )}
               </td>
+              <td className="small text-muted text-nowrap">{formatRowDate(r)}</td>
               <td>
                 <Badge bg={r.type === 'avviso' ? 'danger' : 'secondary'}>
                   {TYPE_LABELS[r.type] || r.type}

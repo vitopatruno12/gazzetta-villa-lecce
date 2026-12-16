@@ -192,16 +192,19 @@ export default function ArticleEditPage() {
       if (!uploaded.length) {
         throw new Error('Nessun video caricato');
       }
-      let snapshot = { main: uploaded[0], list: uploaded };
-      setForm((f) => {
-        snapshot = {
-          main: f.video_url || uploaded[0],
-          list: [...f.videos_list],
-        };
-        return f;
-      });
+      const newestFirstUploaded = [...uploaded].reverse();
+      const deterministicList = [
+        ...newestFirstUploaded,
+        ...(form.videos_list || []).filter((u) => !newestFirstUploaded.includes(u)),
+      ];
+      const deterministicMain = deterministicList[0] || uploaded[uploaded.length - 1];
+      setForm((f) => ({
+        ...f,
+        video_url: deterministicMain,
+        videos_list: deterministicList,
+      }));
       try {
-        await persistVideoFields(snapshot.main, snapshot.list);
+        await persistVideoFields(deterministicMain, deterministicList);
         setVideoNotice(
           `${uploaded.length} video caricato/i e salvato/i. Li vedi nell’elenco qui sotto (✓).`
         );

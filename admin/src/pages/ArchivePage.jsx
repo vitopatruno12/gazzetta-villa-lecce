@@ -1,7 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Badge, Button, Card, Col, Form, Row, Spinner } from 'react-bootstrap';
+import { Alert, Badge, Button, ButtonGroup, Card, Col, Form, Row, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+
+function rowTimestamp(r) {
+  const raw = r.event_start || r.published_at || r.updated_at || r.created_at || '';
+  const ts = Date.parse(raw);
+  return Number.isNaN(ts) ? 0 : ts;
+}
+
+function formatRowDate(r) {
+  const ts = rowTimestamp(r);
+  if (!ts) return '';
+  return new Date(ts).toLocaleDateString('it-IT', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 function parseArrayField(raw) {
   if (!raw) return [];
@@ -31,6 +47,7 @@ export default function ArchivePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
+  const [sortOrder, setSortOrder] = useState('newest');
 
   const load = () =>
     api
@@ -46,17 +63,23 @@ export default function ArchivePage() {
   const events = useMemo(() => {
     const list = rows.filter((r) => r.type === 'evento' && r.slug !== 'video-sidebar-home');
     const needle = q.trim().toLowerCase();
-    if (!needle) return list;
-    return list.filter(
-      (r) =>
-        String(r.title || '')
-          .toLowerCase()
-          .includes(needle) ||
-        String(r.slug || '')
-          .toLowerCase()
-          .includes(needle)
-    );
-  }, [rows, q]);
+    const filtered = !needle
+      ? list
+      : list.filter(
+          (r) =>
+            String(r.title || '')
+              .toLowerCase()
+              .includes(needle) ||
+            String(r.slug || '')
+              .toLowerCase()
+              .includes(needle)
+        );
+    return [...filtered].sort((a, b) => {
+      const ta = rowTimestamp(a);
+      const tb = rowTimestamp(b);
+      return sortOrder === 'oldest' ? ta - tb : tb - ta;
+    });
+  }, [rows, q, sortOrder]);
 
   if (loading) return <Spinner animation="border" />;
 
@@ -82,12 +105,28 @@ export default function ArchivePage() {
 
       {error && <Alert variant="danger">{error}</Alert>}
 
-      <Form.Control
-        className="mb-3"
-        placeholder="Cerca sezione / evento…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <Form.Control
+          style={{ maxWidth: 420 }}
+          placeholder="Cerca sezione / evento…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <ButtonGroup size="sm">
+          <Button
+            variant={sortOrder === 'newest' ? 'dark' : 'outline-dark'}
+            onClick={() => setSortOrder('newest')}
+          >
+            ⬇ Più recente → Meno recente
+          </Button>
+          <Button
+            variant={sortOrder === 'oldest' ? 'dark' : 'outline-dark'}
+            onClick={() => setSortOrder('oldest')}
+          >
+            ⬆ Meno recente → Più recente
+          </Button>
+        </ButtonGroup>
+      </div>
 
       {!events.length ? (
         <Alert variant="light" className="border">
@@ -121,6 +160,11 @@ export default function ArchivePage() {
                       <Badge bg={ev.status === 'published' ? 'success' : 'secondary'}>
                         {ev.status}
                       </Badge>
+                      {formatRowDate(ev) && (
+                        <Badge bg="light" text="dark" className="border">
+                          {formatRowDate(ev)}
+                        </Badge>
+                      )}
                       <Badge bg="dark">{counts.photos} foto</Badge>
                       <Badge bg="dark">{counts.videos} video</Badge>
                     </div>

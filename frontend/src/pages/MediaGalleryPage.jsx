@@ -5,6 +5,7 @@ import { apiGet } from '../api/client';
 import FacebookVideo, { videoPosterOf } from '../components/FacebookVideo';
 import PageAside from '../components/PageAside';
 import SeoHead, { SITE_URL } from '../components/SeoHead';
+import { getOrderedSidebarVideoEntries } from '../data/contentSort';
 import {
   EVENT_CATEGORIES,
   SLUG_CATEGORIES,
@@ -229,23 +230,15 @@ export default function MediaGalleryPage() {
     });
 
     for (const art of sortedForVideo) {
+      const isSidebarList = art.slug === 'video-sidebar-home';
+      const orderedSidebarEntries = isSidebarList
+        ? getOrderedSidebarVideoEntries(art, articles, { galleryStyle: true })
+        : [];
       const arrUrls = parseJsonArray(art.video_urls);
       const mainUrl = art.video_url ? String(art.video_url).trim() : '';
-      const artVideoUrls = (mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(
-        Boolean
-      );
-      const isSidebarList = art.slug === 'video-sidebar-home';
-      let sidebarTitles = {};
-      if (isSidebarList && art.body) {
-        try {
-          const parsedBody = JSON.parse(art.body);
-          if (parsedBody && typeof parsedBody.titles === 'object' && parsedBody.titles) {
-            sidebarTitles = parsedBody.titles;
-          }
-        } catch {
-          /* ignore */
-        }
-      }
+      const artVideoUrls = isSidebarList
+        ? orderedSidebarEntries.map((e) => e.url)
+        : (mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(Boolean);
       const cats = SLUG_CATEGORIES[art.slug] || (art.type === 'evento' ? ['musica'] : []);
       const isNatale = art.slug === 'un-natale-in-villa';
       const isBandClip = !isSidebarList && isAlbumCardEvent(art, cats);
@@ -256,28 +249,7 @@ export default function MediaGalleryPage() {
         const hasCoverAndVideo = Boolean(art.cover_url && vUrl);
         let itemTitle = art.title;
         if (isSidebarList) {
-          if (sidebarTitles[vUrl]) {
-            itemTitle = sidebarTitles[vUrl];
-          } else {
-            const matchedEv = articles.find(
-              (a) =>
-                a.slug !== 'video-sidebar-home' &&
-                (a.video_url === vUrl || parseJsonArray(a.video_urls).includes(vUrl))
-            );
-            if (matchedEv?.title) {
-              itemTitle = matchedEv.title;
-            } else {
-              const uploadMatch = String(vUrl).match(/\/uploads\/(\d{10,15})-/);
-              if (uploadMatch) {
-                const d = new Date(Number(uploadMatch[1]));
-                itemTitle = !Number.isNaN(d.getTime())
-                  ? `Servizio dalla Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}`
-                  : 'Servizio dalla Villa Comunale';
-              } else {
-                itemTitle = `Video dalla Villa Comunale · ${vIdx + 1}`;
-              }
-            }
-          }
+          itemTitle = orderedSidebarEntries[vIdx]?.title || `Video dalla Villa Comunale · ${vIdx + 1}`;
         } else if (isNatale) {
           itemTitle = `${art.title} · Un mese pieno di spettacoli`;
         } else if (artVideoUrls.length > 1) {

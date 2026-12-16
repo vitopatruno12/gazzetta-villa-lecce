@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import slugify from 'slugify';
-import { query } from '../db.js';
+import {
+  query,
+  SIDEBAR_VIDEOS_SLUG,
+  parseSidebarVideoMeta,
+  sortSidebarVideoUrls,
+} from '../db.js';
 import { requireStaff } from '../middleware/auth.js';
 
 const router = Router();
@@ -105,12 +110,50 @@ router.get('/slug/:slug', async (req, res) => {
 /** Admin: tutti gli articoli */
 router.get('/admin/all', requireStaff, async (_req, res) => {
   const { rows } = await query(
-    `SELECT id, slug, title, type, status, is_sponsored, cover_url, gallery_urls,
-            video_url, video_urls, event_start, published_at, updated_at
+    `SELECT id, slug, title, subtitle, body, location, type, status, is_sponsored, cover_url, gallery_urls,
+            video_url, video_urls, event_start, event_end, published_at, created_at, updated_at
      FROM articles
      ORDER BY updated_at DESC`
   );
   res.json(rows);
+});
+
+/** Admin: comando rapido di riordino data per i video della sidebar Home */
+router.post('/sidebar-videos/sort', requireStaff, async (req, res) => {
+  const requestedMode = req.body?.mode;
+  const sortMode =
+    requestedMode === 'oldest' || requestedMode === 'manual' ? requestedMode : 'newest';
+
+  const { rows: existing } = await query(
+    `SELECT * FROM articles WHERE slug = $1 LIMIT 1`,
+    [SIDEBAR_VIDEOS_SLUG]
+  );
+  if (!existing[0]) {
+    return res.status(404).json({ error: 'Sezione video-sidebar-home non trovata' });
+  }
+  const prev = existing[0];
+  const prevMeta = parseSidebarVideoMeta(prev.body);
+  let arr = [];
+  try {
+    const parsed = JSON.parse(prev.video_urls || '[]');
+    if (Array.isArray(parsed)) arr = parsed;
+  } catch {
+    arr = [];
+  }
+  const combined = [
+    ...new Set([prev.video_url, ...arr].map((u) => String(u || '').trim()).filter(Boolean)),
+  ];
+  const ordered = sortSidebarVideoUrls(combined, sortMode, prevMeta.dates);
+  const nextMeta = { ...prevMeta, sortMode };
+
+  const { rows } = await query(
+    `UPDATE articles
+     SET video_url = $1, video_urls = $2, body = $3, updated_at = NOW()
+     WHERE id = $4
+     RETURNING *`,
+    [ordered[0] || null, JSON.stringify(ordered), JSON.stringify(nextMeta), prev.id]
+  );
+  res.json(rows[0]);
 });
 
 router.get('/admin/:id', requireStaff, async (req, res) => {
@@ -171,10 +214,61 @@ router.put('/:id', requireStaff, async (req, res) => {
     b.gallery_urls !== undefined
       ? normalizeJsonArrayField(b.gallery_urls, { allowEmpty: true })
       : prev.gallery_urls;
-  const videoUrls =
+  let videoUrls =
     b.video_urls !== undefined
       ? normalizeJsonArrayField(b.video_urls, { allowEmpty: true })
       : prev.video_urls;
+  let finalVideoUrl = b.video_url !== undefined ? b.video_url || null : prev.video_url;
+  let finalBody = b.body ?? prev.body;
+
+  if (prev.slug === SIDEBAR_VIDEOS_SLUG) {
+    const prevMeta = parseSidebarVideoMeta(prev.body);
+    let mergedMeta = prevMeta;
+    if (b.body !== undefined && String(b.body || '').trim().startsWith('{')) {
+      try {
+        const parsedIncoming = JSON.parse(b.body);
+        if (parsedIncoming && typeof parsedIncoming === 'object') {
+          mergedMeta = {
+            sortMode:
+              parsedIncoming.sortMode === 'oldest' ||
+              parsedIncoming.sortMode === 'manual' ||
+              parsedIncoming.sortMode === 'newest'
+                ? parsedIncoming.sortMode
+                : prevMeta.sortMode,
+            titles:
+              parsedIncoming.titles && typeof parsedIncoming.titles === 'object'
+                ? parsedIncoming.titles
+                : prevMeta.titles,
+            dates:
+              parsedIncoming.dates && typeof parsedIncoming.dates === 'object'
+                ? parsedIncoming.dates
+                : prevMeta.dates,
+          };
+        }
+      } catch {
+        mergedMeta = prevMeta;
+      }
+    }
+    let arr = [];
+    try {
+      const parsedArr = JSON.parse(videoUrls || '[]');
+      if (Array.isArray(parsedArr)) arr = parsedArr;
+    } catch {
+      arr = [];
+    }
+    const combined = [
+      ...new Set(
+        (finalVideoUrl && !arr.includes(finalVideoUrl) ? [finalVideoUrl, ...arr] : arr)
+          .map((u) => String(u || '').trim())
+          .filter(Boolean)
+      ),
+    ];
+    const ordered = sortSidebarVideoUrls(combined, mergedMeta.sortMode, mergedMeta.dates);
+    finalVideoUrl = ordered[0] || null;
+    videoUrls = JSON.stringify(ordered);
+    finalBody = JSON.stringify(mergedMeta);
+  }
+
   const coverUrl = coverOrGallery(
     b.cover_url !== undefined ? b.cover_url : prev.cover_url,
     galleryUrls
@@ -191,12 +285,12 @@ router.put('/:id', requireStaff, async (req, res) => {
     [
       b.title ?? prev.title,
       b.subtitle ?? prev.subtitle,
-      b.body ?? prev.body,
+      finalBody,
       b.type ?? prev.type,
       status,
       coverUrl,
       galleryUrls,
-      b.video_url !== undefined ? b.video_url || null : prev.video_url,
+      finalVideoUrl,
       videoUrls,
       b.location ?? prev.location,
       b.event_start ?? prev.event_start,

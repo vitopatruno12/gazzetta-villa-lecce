@@ -6,7 +6,11 @@ import AdSlot from '../components/AdSlot';
 import SeoHead, { SITE_URL } from '../components/SeoHead';
 import SponsorBanners from '../components/SponsorBanners';
 import FacebookVideo, { videoPosterOf } from '../components/FacebookVideo';
-import { sortArticlesByRecency, sortEventsForListing } from '../data/contentSort';
+import {
+  getOrderedSidebarVideoEntries,
+  sortArticlesByRecency,
+  sortEventsForListing,
+} from '../data/contentSort';
 import { PROJECT_ARTICLE_SLUG } from '../data/project';
 import { typeLabel } from '../data/typeLabels';
 
@@ -232,70 +236,18 @@ export default function HomePage() {
    */
   const homeSidebarVideos = useMemo(() => {
     const art = articles.find((a) => a.slug === SIDEBAR_VIDEOS_SLUG);
-    const arrUrls = art ? parseJsonArray(art.video_urls) : [];
-    const mainUrl = art?.video_url ? String(art.video_url).trim() : '';
-    const customUrls = art
-      ? [...new Set((mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(Boolean))]
-      : [];
+    const orderedEntries = getOrderedSidebarVideoEntries(art, articles);
 
-    let customTitles = {};
-    if (art?.body) {
-      try {
-        const parsedBody = JSON.parse(art.body);
-        if (parsedBody && typeof parsedBody.titles === 'object' && parsedBody.titles) {
-          customTitles = parsedBody.titles;
-        }
-      } catch {
-        /* plain text legacy body */
-      }
-    }
-
-    const titleFromUrl = (url, idx) => {
-      if (customTitles[url]) return customTitles[url];
-      const matchedEv = articles.find(
-        (a) =>
-          a.slug !== SIDEBAR_VIDEOS_SLUG &&
-          (a.video_url === url || parseJsonArray(a.video_urls).includes(url))
-      );
-      if (matchedEv?.title) {
-        return String(matchedEv.title).split(/[·|—]/)[0].trim();
-      }
-      const uploadMatch = String(url).match(/\/uploads\/(\d{10,15})-/);
-      if (uploadMatch) {
-        const d = new Date(Number(uploadMatch[1]));
-        if (!Number.isNaN(d.getTime())) {
-          return `In Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}`;
-        }
-        return 'In Villa';
-      }
-      const parts = String(url).split('/').filter(Boolean);
-      const eventiIdx = parts.indexOf('eventi');
-      if (eventiIdx >= 0 && parts[eventiIdx + 1]) {
-        return parts[eventiIdx + 1]
-          .replace(/-/g, ' ')
-          .replace(/\b\w/g, (c) => c.toUpperCase());
-      }
-      const file = (parts[parts.length - 1] || '')
-        .replace(/\.[^.]+$/, '')
-        .replace(/[-_]+/g, ' ')
-        .trim();
-      if (file) return file.replace(/\b\w/g, (c) => c.toUpperCase());
-      return `Video ${idx + 1}`;
-    };
-
-    // Elenco ufficiale da admin → Video sidebar Home
-    if (customUrls.length > 0) {
-      return customUrls.map((url, idx) => {
-        const title = titleFromUrl(url, idx);
-        return {
-          id: `home-sidebar-vid-${idx}`,
-          heading: `Video · ${title}`,
-          title,
-          videoUrl: url,
-          posterUrl: videoPosterOf(url),
-          to: '/foto?categoria=video',
-        };
-      });
+    // Elenco ufficiale da admin → Video sidebar Home (ordinato secondo il comando data scelto in Admin)
+    if (orderedEntries.length > 0) {
+      return orderedEntries.map(({ url, title }, idx) => ({
+        id: `home-sidebar-vid-${idx}`,
+        heading: `Video · ${title}`,
+        title,
+        videoUrl: url,
+        posterUrl: videoPosterOf(url),
+        to: '/foto?categoria=video',
+      }));
     }
 
     // Fallback automatico se l'elenco admin e' vuoto

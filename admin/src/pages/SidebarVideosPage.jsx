@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Form, ProgressBar, Spinner, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, ButtonGroup, Form, ProgressBar, Spinner, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { api, uploadFile } from '../api/client';
 
 export const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
+
+const KNOWN_STATIC_VIDEO_DATES = {
+  '/eventi/natale-in-villa/video-natale-in-villa.mp4': Date.parse('2026-12-05T18:00:00Z'),
+  '/video/sabati-in-villa.mp4': Date.parse('2026-12-05T17:00:00Z'),
+  '/video/villa-27-novembre.mp4': Date.parse('2026-11-27T18:00:00Z'),
+};
 
 const DEAD_LEGACY_URLS = new Set([
   '/eventi/spettacolo-falchi/video-falchi.mp4',
@@ -31,17 +37,31 @@ function parseArrayField(raw) {
   }
 }
 
-function parseCustomTitles(bodyRaw) {
-  if (!bodyRaw) return {};
+function parseSidebarMeta(bodyRaw) {
+  const fallback = { sortMode: 'newest', titles: {}, dates: {} };
+  if (!bodyRaw) return fallback;
   try {
     const parsed = JSON.parse(bodyRaw);
-    if (parsed && typeof parsed === 'object' && parsed.titles && typeof parsed.titles === 'object') {
-      return parsed.titles;
+    if (parsed && typeof parsed === 'object') {
+      return {
+        sortMode:
+          parsed.sortMode === 'oldest' || parsed.sortMode === 'manual' || parsed.sortMode === 'newest'
+            ? parsed.sortMode
+            : 'newest',
+        titles:
+          parsed.titles && typeof parsed.titles === 'object' && !Array.isArray(parsed.titles)
+            ? parsed.titles
+            : {},
+        dates:
+          parsed.dates && typeof parsed.dates === 'object' && !Array.isArray(parsed.dates)
+            ? parsed.dates
+            : {},
+      };
     }
   } catch {
     /* plain text legacy body */
   }
-  return {};
+  return fallback;
 }
 
 function uploadTimestampOf(url) {
@@ -49,18 +69,90 @@ function uploadTimestampOf(url) {
   return m ? Number(m[1]) || 0 : 0;
 }
 
-function videoEntriesOf(row) {
+function videoTimestampOf(url, customDates = {}, articles = []) {
+  const clean = String(url || '').trim();
+  if (!clean) return 0;
+  if (customDates && customDates[clean]) {
+    const raw = String(customDates[clean]).trim();
+    const parsed = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T12:00:00Z` : raw);
+    if (!Number.isNaN(parsed) && parsed > 0) return parsed;
+  }
+  const upTs = uploadTimestampOf(clean);
+  if (upTs > 0) return upTs;
+  if (KNOWN_STATIC_VIDEO_DATES[clean]) return KNOWN_STATIC_VIDEO_DATES[clean];
+
+  const matchedEvent = articles.find(
+    (a) =>
+      a.slug !== SIDEBAR_VIDEOS_SLUG &&
+      (a.video_url === clean || parseArrayField(a.video_urls).includes(clean))
+  );
+  if (matchedEvent) {
+    const evTs = Date.parse(
+      matchedEvent.event_start || matchedEvent.published_at || matchedEvent.created_at || ''
+    );
+    if (!Number.isNaN(evTs) && evTs > 0) return evTs;
+  }
+  return 0;
+}
+
+function sortVideoUrls(urls, sortMode = 'newest', customDates = {}, articles = []) {
+  const unique = [...new Set((urls || []).map((u) => String(u || '').trim()).filter(Boolean))];
+  if (unique.length <= 1 || sortMode === 'manual') return unique;
+
+  return unique
+    .map((u, idx) => ({ u, idx, ts: videoTimestampOf(u, customDates, articles) }))
+    .sort((a, b) => {
+      if (sortMode === 'oldest') {
+        const ta = a.ts > 0 ? a.ts : Number.MAX_SAFE_INTEGER;
+        const tb = b.ts > 0 ? b.ts : Number.MAX_SAFE_INTEGER;
+        if (ta !== tb) return ta - tb;
+        return a.idx - b.idx;
+      }
+      if (b.ts !== a.ts) return b.ts - a.ts;
+      return a.idx - b.idx;
+    })
+    .map((item) => item.u);
+}
+
+function formatVideoDateBadge(ts) {
+  if (!ts) return 'Data non definita';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return 'Data non definita';
+  const datePart = d.toLocaleDateString('it-IT', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString('it-IT', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${datePart} · ${timePart}`;
+}
+
+function toDateInputValue(ts, customDateStr) {
+  if (customDateStr && /^\d{4}-\d{2}-\d{2}$/.test(customDateStr)) return customDateStr;
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function videoEntriesOf(row, articles = []) {
   if (!row) return [];
-  // Priorità all'ordine esatto di video_urls; video_url solo se mancante
+  const meta = parseSidebarMeta(row.body);
   const arr = parseArrayField(row.video_urls)
     .map((u) => String(u || '').trim())
     .filter(Boolean);
   const main = String(row.video_url || '').trim();
   const combined = main && !arr.includes(main) ? [main, ...arr] : arr;
-  return [...new Set(combined)];
+  return sortVideoUrls(combined, meta.sortMode, meta.dates, articles);
 }
 
-function labelFromUrl(url, index, customTitles = {}, articles = []) {
+function labelFromUrl(url, index, customTitles = {}, customDates = {}, articles = []) {
   if (customTitles && customTitles[url]) {
     return customTitles[url];
   }
@@ -73,8 +165,8 @@ function labelFromUrl(url, index, customTitles = {}, articles = []) {
     return String(matchedEvent.title).split(/[·|—]/)[0].trim();
   }
   try {
-    const ts = uploadTimestampOf(url);
-    if (ts > 0) {
+    const ts = videoTimestampOf(url, customDates, articles);
+    if (ts > 0 && (uploadTimestampOf(url) > 0 || customDates[url])) {
       const d = new Date(ts);
       if (!Number.isNaN(d.getTime())) {
         return `In Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}`;
@@ -99,12 +191,12 @@ function labelFromUrl(url, index, customTitles = {}, articles = []) {
 
 /** Stessa logica della Home: elenco ufficiale oppure fallback dagli eventi. */
 function buildLiveSidebarVideos(articles, managedRow) {
-  const managedUrls = videoEntriesOf(managedRow);
-  const customTitles = parseCustomTitles(managedRow?.body);
+  const managedUrls = videoEntriesOf(managedRow, articles);
+  const meta = parseSidebarMeta(managedRow?.body);
   if (managedUrls.length) {
     return managedUrls.map((url, idx) => ({
       url,
-      title: labelFromUrl(url, idx, customTitles, articles),
+      title: labelFromUrl(url, idx, meta.titles, meta.dates, articles),
       source: 'elenco-ufficiale',
       articleId: managedRow?.id || null,
       slug: SIDEBAR_VIDEOS_SLUG,
@@ -138,7 +230,7 @@ function buildLiveSidebarVideos(articles, managedRow) {
       seen.add(url);
       out.push({
         url,
-        title: shortTitle || labelFromUrl(url, out.length, customTitles, articles),
+        title: shortTitle || labelFromUrl(url, out.length, meta.titles, meta.dates, articles),
         source: 'fallback-evento',
         articleId: ev.id,
         slug: ev.slug,
@@ -171,12 +263,26 @@ export default function SidebarVideosPage() {
   const [notice, setNotice] = useState('');
   const [row, setRow] = useState(null);
   const [videos, setVideos] = useState([]);
+  const [sortMode, setSortMode] = useState('newest');
   const [customTitles, setCustomTitles] = useState({});
+  const [customDates, setCustomDates] = useState({});
   const [liveVideos, setLiveVideos] = useState([]);
   const [newLink, setNewLink] = useState('');
   const [newLinkTitle, setNewLinkTitle] = useState('');
+  const [newLinkDate, setNewLinkDate] = useState('');
   const [creating, setCreating] = useState(false);
   const [allArticles, setAllArticles] = useState([]);
+
+  const applyRowState = (found, list) => {
+    const meta = parseSidebarMeta(found?.body);
+    const managed = videoEntriesOf(found, list);
+    setRow(found);
+    setSortMode(meta.sortMode);
+    setCustomTitles(meta.titles);
+    setCustomDates(meta.dates);
+    setVideos(managed);
+    setLiveVideos(buildLiveSidebarVideos(list, found));
+  };
 
   const load = () =>
     api
@@ -185,11 +291,7 @@ export default function SidebarVideosPage() {
         const list = Array.isArray(rows) ? rows : [];
         setAllArticles(list);
         const found = list.find((r) => r.slug === SIDEBAR_VIDEOS_SLUG) || null;
-        const managed = videoEntriesOf(found);
-        setRow(found);
-        setVideos(managed);
-        setCustomTitles(parseCustomTitles(found?.body));
-        setLiveVideos(buildLiveSidebarVideos(list, found));
+        applyRowState(found, list);
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
@@ -203,13 +305,19 @@ export default function SidebarVideosPage() {
 
   const previewRows = useMemo(
     () =>
-      videos.map((url, index) => ({
-        url,
-        index,
-        title: labelFromUrl(url, index, customTitles, allArticles),
-        customTitle: customTitles[url] || '',
-      })),
-    [videos, customTitles, allArticles]
+      videos.map((url, index) => {
+        const ts = videoTimestampOf(url, customDates, allArticles);
+        return {
+          url,
+          index,
+          ts,
+          dateBadge: formatVideoDateBadge(ts),
+          dateInputValue: toDateInputValue(ts, customDates[url]),
+          title: labelFromUrl(url, index, customTitles, customDates, allArticles),
+          customTitle: customTitles[url] || '',
+        };
+      }),
+    [videos, customTitles, customDates, allArticles]
   );
 
   async function createSection() {
@@ -220,7 +328,7 @@ export default function SidebarVideosPage() {
         slug: SIDEBAR_VIDEOS_SLUG,
         title: 'Video sidebar Home',
         subtitle: 'Video in evidenza nella colonna destra della Home',
-        body: JSON.stringify({ titles: {} }),
+        body: JSON.stringify({ sortMode: 'newest', titles: {}, dates: {} }),
         type: 'evento',
         status: 'published',
         location: 'Villa Comunale di Lecce',
@@ -241,7 +349,15 @@ export default function SidebarVideosPage() {
     }
   }
 
-  async function saveVideos(nextList, successMsg, nextTitlesOverride = null) {
+  async function saveVideos(
+    nextList,
+    successMsg,
+    {
+      nextTitles = customTitles,
+      nextDates = customDates,
+      nextMode = sortMode,
+    } = {}
+  ) {
     if (!row?.id) {
       setError('Sezione sidebar assente: creala prima.');
       return;
@@ -250,9 +366,12 @@ export default function SidebarVideosPage() {
     setError('');
     setNotice('');
     try {
-      const unique = [...new Set(nextList.map((u) => String(u || '').trim()).filter(Boolean))];
-      const titlesToSave = nextTitlesOverride !== null ? nextTitlesOverride : customTitles;
-      const bodyPayload = JSON.stringify({ titles: titlesToSave });
+      const ordered = sortVideoUrls(nextList, nextMode, nextDates, allArticles);
+      const bodyPayload = JSON.stringify({
+        sortMode: nextMode,
+        titles: nextTitles,
+        dates: nextDates,
+      });
 
       const updated = await api.put(`/api/articles/${row.id}`, {
         title: row.title || 'Video sidebar Home',
@@ -262,23 +381,47 @@ export default function SidebarVideosPage() {
         status: 'published',
         location: row.location || 'Villa Comunale di Lecce',
         cover_url: row.cover_url || '',
-        video_url: unique[0] || '',
-        video_urls: unique,
+        video_url: ordered[0] || '',
+        video_urls: ordered,
         gallery_urls: parseArrayField(row.gallery_urls),
       });
       const nextRow = updated || {
         ...row,
         body: bodyPayload,
-        video_url: unique[0] || '',
-        video_urls: JSON.stringify(unique),
+        video_url: ordered[0] || '',
+        video_urls: JSON.stringify(ordered),
       };
-      setRow(nextRow);
-      setVideos(unique);
-      setCustomTitles(titlesToSave);
-      setLiveVideos(buildLiveSidebarVideos(allArticles, nextRow));
-      setNotice(successMsg || `Elenco aggiornato: ${unique.length} video in sidebar.`);
+      applyRowState(nextRow, allArticles);
+      setNotice(successMsg || `Elenco aggiornato: ${ordered.length} video in sidebar.`);
     } catch (e) {
       setError(e.message || 'Salvataggio fallito');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function applySortCommand(targetMode) {
+    if (!row?.id) return;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const updated = await api.post('/api/articles/sidebar-videos/sort', { mode: targetMode });
+      applyRowState(updated, allArticles);
+      if (targetMode === 'newest') {
+        setNotice(
+          'Ordinamento applicato e salvato: DAL PIÙ RECENTE AL MENO RECENTE (i video più nuovi sono ora in cima).'
+        );
+      } else if (targetMode === 'oldest') {
+        setNotice(
+          'Ordinamento applicato e salvato: DAL MENO RECENTE AL PIÙ RECENTE (i video più vecchi sono ora in cima).'
+        );
+      } else {
+        setNotice('Modalità ordine manuale attivata: puoi spostare liberamente i video con le frecce.');
+      }
+    } catch (e) {
+      // Fallback via PUT se necessario
+      await saveVideos(videos, 'Ordinamento aggiornato.', { nextMode: targetMode });
     } finally {
       setSaving(false);
     }
@@ -298,26 +441,14 @@ export default function SidebarVideosPage() {
     const tmp = next[index];
     next[index] = next[j];
     next[j] = tmp;
-    saveVideos(next, 'Ordine aggiornato.');
+    saveVideos(next, 'Posizione manuale salvata.', { nextMode: 'manual' });
   }
 
   function moveToTop(index) {
     if (index <= 0 || index >= videos.length) return;
     const target = videos[index];
     const next = [target, ...videos.filter((_, i) => i !== index)];
-    saveVideos(next, 'Video portato in testa (1° posto nella sidebar).');
-  }
-
-  function sortNewestFirst() {
-    if (videos.length <= 1) return;
-    const sorted = videos
-      .map((u, idx) => ({ u, idx, ts: uploadTimestampOf(u) }))
-      .sort((a, b) => {
-        if (b.ts !== a.ts) return b.ts - a.ts;
-        return a.idx - b.idx;
-      })
-      .map((item) => item.u);
-    saveVideos(sorted, 'Video riordinati: i più recenti sono ora in testa e i vecchi a scalare.');
+    saveVideos(next, 'Video portato in testa (1° posto nella sidebar).', { nextMode: 'manual' });
   }
 
   function updateCustomTitleLocal(url, val) {
@@ -329,23 +460,44 @@ export default function SidebarVideosPage() {
     });
   }
 
+  function updateCustomDateAndSave(url, val) {
+    const nextDates = { ...customDates };
+    if (val) {
+      nextDates[url] = val;
+    } else {
+      delete nextDates[url];
+    }
+    setCustomDates(nextDates);
+    saveVideos(videos, 'Data del video aggiornata e ordine ricalcolato.', {
+      nextDates,
+    });
+  }
+
   function addLink() {
     const clean = newLink.trim();
     if (!clean) return;
-    // Se l'elenco ufficiale era vuoto, conserva i video già attivi così scendono sotto invece di sparire
     const baseList = videos.length > 0 ? videos : liveVideos.map((v) => v.url).filter(Boolean);
-    // Il nuovo video va SEMPRE IN TESTA (1° posto) e i precedenti scendono a scalare
     const next = [clean, ...baseList.filter((u) => u !== clean)];
     const nextTitles = { ...customTitles };
     if (newLinkTitle.trim()) {
       nextTitles[clean] = newLinkTitle.trim();
     }
+    const nextDates = { ...customDates };
+    if (newLinkDate) {
+      nextDates[clean] = newLinkDate;
+    } else if (!uploadTimestampOf(clean) && !nextDates[clean]) {
+      nextDates[clean] = new Date().toISOString();
+    }
     setNewLink('');
     setNewLinkTitle('');
+    setNewLinkDate('');
     saveVideos(
       next,
-      'Nuovo video inserito in testa alla sidebar! I precedenti sono scesi a scalare.',
-      nextTitles
+      'Nuovo video inserito e ordinato nella sidebar!',
+      {
+        nextTitles,
+        nextDates,
+      }
     );
   }
 
@@ -361,7 +513,7 @@ export default function SidebarVideosPage() {
     }
     await saveVideos(
       urls,
-      `Importati ${urls.length} video dalla sidebar pubblica. Ora puoi eliminarli o riordinarli qui.`
+      `Importati ${urls.length} video dalla sidebar pubblica.`
     );
   }
 
@@ -393,9 +545,7 @@ export default function SidebarVideosPage() {
       }
       if (!added.length) throw new Error('Nessun file caricato');
 
-      // Se l'elenco ufficiale era vuoto, preserva i video già visibili così scendono a scalare
       const baseList = videos.length > 0 ? videos : liveVideos.map((v) => v.url).filter(Boolean);
-      // I nuovi video caricati vanno IN TESTA (l'ultimo caricato al 1° posto) e i vecchi scendono sotto
       const newestFirstAdded = [...added].reverse();
       const next = [
         ...newestFirstAdded,
@@ -404,7 +554,7 @@ export default function SidebarVideosPage() {
 
       await saveVideos(
         next,
-        `${added.length} nuovo/i video caricato/i IN TESTA alla sidebar! I video precedenti sono rimasti a scalare sotto.`
+        `${added.length} nuovo/i video caricato/i e ordinato/i nella sidebar!`
       );
     } catch (err) {
       setError(err.message || 'Upload fallito');
@@ -423,8 +573,9 @@ export default function SidebarVideosPage() {
         <div>
           <h1 className="h3 mb-1">Video sidebar Home</h1>
           <p className="text-muted mb-0">
-            Ogni nuovo video caricato va automaticamente <strong>in testa (1° posto)</strong> nella
-            colonna destra della Home, mentre i video più vecchi restano e scendono a scalare.
+            Scegli se mostrare i video dal <strong>più recente al meno recente</strong> (in cima gli
+            ultimi caricati, es. 16 dicembre, e sotto i precedenti), dal{' '}
+            <strong>meno recente al più recente</strong> oppure in ordine manuale.
           </p>
         </div>
         <div className="d-flex flex-wrap gap-2">
@@ -479,30 +630,67 @@ export default function SidebarVideosPage() {
             </Alert>
           )}
 
+          {/* COMANDO DI ORDINAMENTO PER DATA */}
+          <div className="bg-white border rounded p-3 mb-3 shadow-sm">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+              <div>
+                <div className="d-flex align-items-center gap-2 mb-1">
+                  <strong>Comando ordine per data:</strong>
+                  {sortMode === 'newest' && (
+                    <Badge bg="success">Attivo: Dal più recente al meno recente</Badge>
+                  )}
+                  {sortMode === 'oldest' && (
+                    <Badge bg="primary">Attivo: Dal meno recente al più recente</Badge>
+                  )}
+                  {sortMode === 'manual' && (
+                    <Badge bg="secondary">Attivo: Ordine manuale</Badge>
+                  )}
+                </div>
+                <div className="small text-muted">
+                  Premi un pulsante per riordinare subito tutti i video sul sito e sull’app.
+                </div>
+              </div>
+
+              <ButtonGroup className="flex-wrap">
+                <Button
+                  variant={sortMode === 'newest' ? 'dark' : 'outline-dark'}
+                  disabled={saving || uploading}
+                  onClick={() => applySortCommand('newest')}
+                >
+                  ⬇ Più recente → Meno recente
+                </Button>
+                <Button
+                  variant={sortMode === 'oldest' ? 'dark' : 'outline-dark'}
+                  disabled={saving || uploading}
+                  onClick={() => applySortCommand('oldest')}
+                >
+                  ⬆ Meno recente → Più recente
+                </Button>
+                <Button
+                  variant={sortMode === 'manual' ? 'secondary' : 'outline-secondary'}
+                  disabled={saving || uploading}
+                  onClick={() => applySortCommand('manual')}
+                >
+                  ✋ Manuale
+                </Button>
+              </ButtonGroup>
+            </div>
+          </div>
+
           <Alert variant="light" className="border">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div>
-                <strong>Carica nuovo video in testa:</strong>{' '}
+                <strong>Carica nuovo video:</strong>{' '}
                 <span className="text-muted">
-                  il nuovo file andrà subito al 1° posto in alto nella sidebar e i precedenti
-                  scenderanno sotto senza cancellarsi ({publishedCount || liveVideos.length} video
-                  attivi).
+                  con l’ordine «Più recente → Meno recente» andrà automaticamente al 1° posto in
+                  cima ({publishedCount || liveVideos.length} video attivi).
                 </span>
               </div>
               <div className="d-flex flex-wrap gap-2">
-                {videos.length > 1 && (
-                  <Button
-                    variant="outline-dark"
-                    disabled={uploading || saving}
-                    onClick={sortNewestFirst}
-                  >
-                    Ordina più recenti in testa
-                  </Button>
-                )}
                 <Form.Label
                   className={`btn btn-danger mb-0${uploading || saving ? ' disabled' : ''}`}
                 >
-                  {uploading ? `Caricamento (${uploadProgress}%)…` : '+ Carica nuovo video (va in testa)'}
+                  {uploading ? `Caricamento (${uploadProgress}%)…` : '+ Carica nuovo video'}
                   <input
                     type="file"
                     accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
@@ -526,16 +714,16 @@ export default function SidebarVideosPage() {
           <div className="bg-white border rounded p-3 mb-3">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <h2 className="h5 mb-0">
-                Ordine nella sidebar dal 1° (più recente in testa) a scalare ({publishedCount})
+                Elenco video nella sidebar ({publishedCount})
               </h2>
               {videos.length > 0 && (
                 <Button
                   size="sm"
                   variant="dark"
                   disabled={saving}
-                  onClick={() => saveVideos(videos, 'Titoli e ordine della sidebar salvati.')}
+                  onClick={() => saveVideos(videos, 'Titoli, date e ordine della sidebar salvati.')}
                 >
-                  {saving ? 'Salvataggio…' : 'Salva titoli e ordine'}
+                  {saving ? 'Salvataggio…' : 'Salva modifiche'}
                 </Button>
               )}
             </div>
@@ -550,10 +738,11 @@ export default function SidebarVideosPage() {
                 <thead>
                   <tr>
                     <th style={{ width: 62 }}>Pos.</th>
-                    <th style={{ width: 110 }}>Anteprima</th>
+                    <th style={{ width: 106 }}>Anteprima</th>
+                    <th style={{ width: 175 }}>Data video</th>
                     <th>Titolo in Sidebar (opzionale)</th>
                     <th>File / URL</th>
-                    <th style={{ width: 250 }}></th>
+                    <th style={{ width: 235 }}></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -561,7 +750,7 @@ export default function SidebarVideosPage() {
                     <tr key={item.url}>
                       <td>
                         {item.index === 0 ? (
-                          <span className="badge text-bg-danger">1° IN TESTA</span>
+                          <span className="badge text-bg-danger">1° IN CIMA</span>
                         ) : (
                           <span className="text-muted fw-semibold">#{item.index + 1}</span>
                         )}
@@ -589,6 +778,17 @@ export default function SidebarVideosPage() {
                         )}
                       </td>
                       <td>
+                        <div className="small fw-semibold mb-1">{item.dateBadge}</div>
+                        <Form.Control
+                          type="date"
+                          size="sm"
+                          value={item.dateInputValue}
+                          disabled={saving}
+                          title="Modifica data del video per cambiarne la posizione cronologica"
+                          onChange={(e) => updateCustomDateAndSave(item.url, e.target.value)}
+                        />
+                      </td>
+                      <td>
                         <Form.Control
                           size="sm"
                           value={item.customTitle}
@@ -599,7 +799,7 @@ export default function SidebarVideosPage() {
                           Mostrato come: <strong>Video · {item.title}</strong>
                         </div>
                       </td>
-                      <td className="small text-break" style={{ maxWidth: 240 }}>
+                      <td className="small text-break" style={{ maxWidth: 210 }}>
                         <a href={item.url} target="_blank" rel="noreferrer">
                           {item.url}
                         </a>
@@ -610,11 +810,11 @@ export default function SidebarVideosPage() {
                             size="sm"
                             variant="outline-dark"
                             className="me-1"
-                            title="Porta subito al 1° posto in testa"
+                            title="Porta subito al 1° posto in cima (attiva ordine manuale)"
                             disabled={saving}
                             onClick={() => moveToTop(item.index)}
                           >
-                            ⇈ In testa
+                            ⇈ In cima
                           </Button>
                         )}
                         <Button
@@ -655,7 +855,7 @@ export default function SidebarVideosPage() {
             )}
 
             <div className="row g-2 mt-3 pt-2 border-top align-items-center">
-              <div className="col-md-5">
+              <div className="col-md-4">
                 <Form.Control
                   value={newLink}
                   onChange={(e) => setNewLink(e.target.value)}
@@ -663,11 +863,20 @@ export default function SidebarVideosPage() {
                   disabled={saving}
                 />
               </div>
-              <div className="col-md-4">
+              <div className="col-md-3">
                 <Form.Control
                   value={newLinkTitle}
                   onChange={(e) => setNewLinkTitle(e.target.value)}
                   placeholder="Titolo video (opzionale)"
+                  disabled={saving}
+                />
+              </div>
+              <div className="col-md-2">
+                <Form.Control
+                  type="date"
+                  value={newLinkDate}
+                  onChange={(e) => setNewLinkDate(e.target.value)}
+                  title="Data del video (opzionale, default: oggi)"
                   disabled={saving}
                 />
               </div>
@@ -677,7 +886,7 @@ export default function SidebarVideosPage() {
                   disabled={saving || !newLink.trim()}
                   onClick={addLink}
                 >
-                  + Aggiungi in testa
+                  + Aggiungi video
                 </Button>
               </div>
             </div>

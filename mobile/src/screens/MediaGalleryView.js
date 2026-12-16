@@ -21,6 +21,7 @@ import SmartImage from '../components/SmartImage';
 import {
   allArticleVideos,
   firstArticleImage,
+  getOrderedSidebarVideoEntries,
   isPublicArticle,
   parseJsonArray,
   sortEventsForListing,
@@ -58,40 +59,15 @@ export default function MediaGalleryView({
     const list = [];
     const seen = new Set();
 
-    // 1. Prima i video caricati nella Sidebar Home (dal più recente in testa a scalare)
+    // 1. Prima i video caricati nella Sidebar Home (ordinati secondo il comando data in Admin)
     const sidebarArt = articles.find((a) => a.slug === 'video-sidebar-home');
     if (sidebarArt) {
-      let customTitles = {};
-      if (sidebarArt.body) {
-        try {
-          const parsedBody = JSON.parse(sidebarArt.body);
-          if (parsedBody && typeof parsedBody.titles === 'object' && parsedBody.titles) {
-            customTitles = parsedBody.titles;
-          }
-        } catch {
-          /* ignore */
-        }
-      }
-      const arrUrls = parseJsonArray(sidebarArt.video_urls);
-      const mainUrl = sidebarArt.video_url ? String(sidebarArt.video_url).trim() : '';
-      const sbUrls = (mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(
-        (u) => u && !DEAD_LEGACY_VIDEO_URLS.has(u)
-      );
-      sbUrls.forEach((rawUrl, idx) => {
+      const orderedEntries = getOrderedSidebarVideoEntries(sidebarArt, publicArticles, {
+        galleryStyle: true,
+      }).filter((e) => e.url && !DEAD_LEGACY_VIDEO_URLS.has(e.url));
+      orderedEntries.forEach(({ url: rawUrl, title: sbTitle }, idx) => {
         if (seen.has(rawUrl)) return;
         seen.add(rawUrl);
-        let sbTitle = customTitles[rawUrl] || '';
-        if (!sbTitle) {
-          const uploadMatch = String(rawUrl).match(/\/uploads\/(\d{10,15})-/);
-          if (uploadMatch) {
-            const d = new Date(Number(uploadMatch[1]));
-            sbTitle = !Number.isNaN(d.getTime())
-              ? `Servizio dalla Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}`
-              : 'Servizio dalla Villa Comunale';
-          } else {
-            sbTitle = `Video dalla Villa ${idx + 1}`;
-          }
-        }
         list.push({
           id: `vid-sb-${idx}`,
           title: sbTitle,
