@@ -86,7 +86,9 @@ export function EventReviewsBlock({
       const data = await apiGet(`/api/reviews${qs}`);
       setReviews(Array.isArray(data.reviews) ? data.reviews : []);
       setSummary(data.summary || { total: 0, average: 0 });
-      const evList = Array.isArray(data.events) ? data.events : [];
+      const evList = (Array.isArray(data.events) ? data.events : []).filter(
+        (ev) => ev?.slug && ev.slug !== 'video-sidebar-home' && ev.slug !== 'trh-this'
+      );
       setEvents(evList);
       if (!fixedSlug && !selectedSlug && evList.length > 0) {
         setFormSlug((curr) => curr || evList[0].slug);

@@ -44,6 +44,7 @@ const DEAD_LEGACY_VIDEO_URLS = new Set([
 
 export default function MediaGalleryView({
   articles = [],
+  calendarPoster = null,
   activeCategory = 'tutti',
   onChangeCategory,
   onOpenArticle,
@@ -138,12 +139,33 @@ export default function MediaGalleryView({
     }
 
     return list;
-  }, [publicArticles]);
+  }, [articles, publicArticles]);
 
   const photos = useMemo(() => {
     const items = [];
     const seen = new Set();
     const events = sortEventsForListing(publicArticles.filter((a) => a.type === 'evento'));
+
+    // Locandina/foto ufficiale del calendario (sincronizzata da Admin → Calendario)
+    const dynamicCalUrls = [
+      calendarPoster?.posterUrl,
+      ...(Array.isArray(calendarPoster?.extraUrls) ? calendarPoster.extraUrls : []),
+    ].filter(Boolean);
+    dynamicCalUrls.forEach((calSrc, cIdx) => {
+      seen.add(`un-natale-in-villa::${calSrc}`);
+      items.push({
+        id: `dynamic-cal-poster-${cIdx}`,
+        uri: resolveMediaUrl(calSrc),
+        slug: 'un-natale-in-villa',
+        title:
+          calendarPoster?.title ||
+          'Natale in Villa · Il Calendario Completo',
+        isBandAlbum: false,
+        categories: ['mercatini', 'laboratori', 'musica', 'famiglie', 'yoga', 'villaggio'],
+        catLabel: 'Calendario',
+        badge: dynamicCalUrls.length > 1 ? `${cIdx + 1}/${dynamicCalUrls.length}` : null,
+      });
+    });
 
     const customAlbumThumbs = {
       'cristiana-vergari-yoga-villa-comunale': '/eventi/yoga-cristiana-vergari/holistic-walking.jpg',
@@ -193,6 +215,7 @@ export default function MediaGalleryView({
       }
 
       allImgs.forEach((src, idx) => {
+        if (dynamicCalUrls.length > 0 && src.includes('calendario-natale-ufficiale')) return;
         const key = `${ev.slug}::${src}`;
         if (seen.has(key)) return;
         seen.add(key);
@@ -217,7 +240,7 @@ export default function MediaGalleryView({
       });
     }
     return items;
-  }, [publicArticles]);
+  }, [publicArticles, calendarPoster]);
 
   const filteredVideos = useMemo(() => {
     if (activeCategory === 'tutti' || activeCategory === 'video') return videos;

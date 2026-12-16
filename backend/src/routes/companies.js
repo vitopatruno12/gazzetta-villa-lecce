@@ -6,6 +6,7 @@ import { requireStaff } from '../middleware/auth.js';
 const router = Router();
 
 router.get('/', async (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   const { rows } = await query(
     `SELECT id, name, slug, logo_url, website, city, active
      FROM companies WHERE active = TRUE ORDER BY name`

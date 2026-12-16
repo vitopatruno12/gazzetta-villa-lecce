@@ -151,6 +151,7 @@ async function upsertSetting(key, value) {
 
 /** Pubblico: calendari raggruppati per periodo */
 router.get('/', async (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   try {
     const calendars = await loadGroupedCalendars();
     res.json(calendars);
@@ -161,6 +162,7 @@ router.get('/', async (_req, res) => {
 
 /** Pubblico: foto/locandina ufficiale del calendario eventi */
 router.get('/poster', async (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   try {
     const config = await loadCalendarPosterConfig();
     res.json(config);

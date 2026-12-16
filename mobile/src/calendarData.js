@@ -13,6 +13,7 @@ export const SLUG_CATEGORIES = {
   'un-natale-in-villa': ['mercatini', 'laboratori', 'musica', 'famiglie', 'yoga', 'villaggio'],
   'stefania-quarta-casa-quarta': ['presepe-contemporaneo'],
   'cristiana-vergari-yoga-villa-comunale': ['yoga', 'famiglie'],
+  'elevation-coach-mxpyf80q': ['yoga', 'famiglie'],
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
   'villaggio-di-babbo-natale': ['villaggio', 'famiglie'],
@@ -26,6 +27,10 @@ export const SLUG_CATEGORIES = {
   'nitecity': ['musica'],
   'metropolitan-trio-christmas': ['musica'],
   'le-circostanze': ['musica'],
+  'disco-piazza-live-mxpxourg': ['musica'],
+  'live-violin-speciale-natale-mxoj0bhj': ['musica'],
+  'flamingo-and-rockets-band-mxk3zenr': ['musica'],
+  'live-violino-speciale-natale-con-antonio-bellucci-mxiqp76g': ['musica'],
   'jem-section-giardini-garibaldi': ['musica'],
 };
 
@@ -42,13 +47,13 @@ export function inferCategoriesForArticle(articleOrSlug) {
       : String(slug || '').toLowerCase();
 
   const inferred = [];
-  if (/presepe|quarta/.test(hay)) inferred.push('presepe-contemporaneo');
+  if (/presepe|quarta store|casa quarta|stefania quarta/.test(hay)) inferred.push('presepe-contemporaneo');
   if (/babbo natale|villaggio/.test(hay)) inferred.push('villaggio');
-  if (/yoga|pilates|benessere|olist/.test(hay)) inferred.push('yoga');
+  if (/yoga|pilates|benessere|olist|elevation|coach|simona quarta|meditaz|respir/.test(hay)) inferred.push('yoga');
   if (/mercatin|artigianat/.test(hay)) inferred.push('mercatini');
   if (/laborator|villa lab|cartapesta|argilla|bambini/.test(hay)) inferred.push('laboratori');
   if (/pony|falch|rapac|famigli|corsa|run/.test(hay)) inferred.push('famiglie');
-  if (/music|concert|band|live|jam|violin|trio|dj/.test(hay)) inferred.push('musica');
+  if (/music|concert|band|live|jam|violin|trio|dj|disco|rocket|show/.test(hay)) inferred.push('musica');
 
   return inferred.length > 0 ? inferred : ['musica'];
 }

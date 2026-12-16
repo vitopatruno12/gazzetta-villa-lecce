@@ -145,11 +145,11 @@ function VillaAppContent() {
   const [companies, setCompanies] = useState([]);
   const [calendars, setCalendars] = useState([]);
   const [calendarPoster, setCalendarPoster] = useState({
-    posterUrl: '/eventi/natale-in-villa/calendario-natale-ufficiale.jpg',
+    posterUrl: '/uploads/1797330808999-29idyf.webp',
     extraUrls: [],
     title: 'Natale in Villa · Il Calendario Completo (Dicembre 2026 – Gennaio 2027)',
     subtitle:
-      'Mercatini di Natale, musica dal vivo, jam session, passeggiate con i pony, spettacolo con i falchi, laboratori e Holistic Yoga Walking',
+      'Dal 5 dicembre al 9 gennaio · Mercatini di Natale, musica dal vivo, jam session, passeggiate con i pony, spettacolo con i falchi, laboratori e Holistic Yoga Walking',
   });
   const [homeAds, setHomeAds] = useState([]);
   const [adIdx, setAdIdx] = useState(0);
@@ -168,14 +168,19 @@ function VillaAppContent() {
     if (!silent) setError('');
 
     try {
-      const [artRows, compRows, calRows, adRows, posterCfg] = await Promise.all([
-        apiGet('/api/articles?limit=100'),
+      const [artRows, sidebarRow, compRows, calRows, adRows, posterCfg] = await Promise.all([
+        apiGet('/api/articles?limit=200'),
+        apiGet('/api/articles/slug/video-sidebar-home').catch(() => null),
         apiGet('/api/companies').catch(() => []),
         apiGet('/api/calendar').catch(() => []),
         apiGet('/api/ads/serve/sidebar-home').catch(() => []),
         apiGet('/api/calendar/poster').catch(() => null),
       ]);
-      setArticles(Array.isArray(artRows) ? artRows : []);
+      const baseArticles = Array.isArray(artRows) ? artRows : [];
+      const mergedArticles = sidebarRow?.slug
+        ? [sidebarRow, ...baseArticles.filter((a) => a.slug !== sidebarRow.slug)]
+        : baseArticles;
+      setArticles(mergedArticles);
       setCompanies(Array.isArray(compRows) ? compRows.filter((c) => c.logo_url) : []);
       setCalendars(Array.isArray(calRows) ? calRows : []);
       setHomeAds(Array.isArray(adRows) ? adRows : []);
@@ -194,7 +199,7 @@ function VillaAppContent() {
     }
   }, []);
 
-  // Caricamento iniziale + sincronizzazione automatica in tempo reale col sito web
+  // Caricamento iniziale + sincronizzazione automatica continua col sito web
   useEffect(() => {
     loadData({ isRefresh: false, silent: false });
     fetchLecceWeather()
@@ -208,12 +213,12 @@ function VillaAppContent() {
       }
     });
 
-    // Polling leggero ogni 45 secondi mentre l'app è aperta così ogni pubblicazione sul sito compare da sola
+    // Polling leggero ogni 15 secondi mentre l'app è aperta così ogni modifica in Admin compare subito
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') {
         loadData({ silent: true });
       }
-    }, 45000);
+    }, 15000);
 
     return () => {
       sub.remove();
@@ -251,7 +256,7 @@ function VillaAppContent() {
       setSearchOpen(false);
       setUpcomingExpanded(false);
       setActiveTab(tabId);
-      if (Date.now() - lastSyncRef.current > 15000) {
+      if (Date.now() - lastSyncRef.current > 5000) {
         loadData({ silent: true });
       }
     },
@@ -498,6 +503,15 @@ function VillaAppContent() {
           >
             <Text style={styles.topBarCollabText} maxFontSizeMultiplier={1.05}>
               Collabora
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => loadData({ isRefresh: true })}
+            style={styles.topBarBtn}
+            accessibilityLabel="Sincronizza dati col sito"
+          >
+            <Text style={styles.topBarBtnText} maxFontSizeMultiplier={1.1}>
+              {refreshing ? '…' : '↻'}
             </Text>
           </Pressable>
           <Pressable onPress={() => setSearchOpen((v) => !v)} style={styles.topBarBtn}>
@@ -762,6 +776,7 @@ function VillaAppContent() {
         ) : activeTab === 'foto' ? (
           <MediaGalleryView
             articles={articles}
+            calendarPoster={calendarPoster}
             activeCategory={mediaCategory}
             onChangeCategory={setMediaCategory}
             onOpenArticle={openArticle}

@@ -13,6 +13,7 @@ export const SLUG_CATEGORIES = {
   'un-natale-in-villa': ['mercatini', 'laboratori', 'musica', 'famiglie', 'yoga', 'villaggio'],
   'stefania-quarta-casa-quarta': ['presepe-contemporaneo'],
   'cristiana-vergari-yoga-villa-comunale': ['yoga', 'famiglie'],
+  'elevation-coach-mxpyf80q': ['yoga', 'famiglie'],
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
   'villaggio-di-babbo-natale': ['villaggio', 'famiglie'],
@@ -26,6 +27,10 @@ export const SLUG_CATEGORIES = {
   'nitecity': ['musica'],
   'metropolitan-trio-christmas': ['musica'],
   'le-circostanze': ['musica'],
+  'disco-piazza-live-mxpxourg': ['musica'],
+  'live-violin-speciale-natale-mxoj0bhj': ['musica'],
+  'flamingo-and-rockets-band-mxk3zenr': ['musica'],
+  'live-violino-speciale-natale-con-antonio-bellucci-mxiqp76g': ['musica'],
   'jem-section-giardini-garibaldi': ['musica'],
 };
 

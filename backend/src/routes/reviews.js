@@ -7,6 +7,7 @@ const router = Router();
 
 router.get('/', async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     const slug = typeof req.query.slug === 'string' ? req.query.slug.trim() : '';
     const limit = Math.min(Math.max(Number(req.query.limit) || 60, 1), 200);
 
@@ -64,7 +65,7 @@ router.get('/', async (req, res, next) => {
            ON r.article_slug = a.slug AND r.status = 'approved'
         WHERE a.type = 'evento'
           AND a.status = 'published'
-          AND a.slug <> 'trh-this'
+          AND a.slug NOT IN ('trh-this', 'video-sidebar-home')
         GROUP BY a.id, a.slug, a.title, a.subtitle, a.cover_url, a.event_start
         ORDER BY review_count DESC, a.published_at DESC`
     );
