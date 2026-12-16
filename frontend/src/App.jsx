@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import HomePage from './pages/HomePage';
 import ArticlePage from './pages/ArticlePage';
@@ -16,27 +17,55 @@ import SearchPage from './pages/SearchPage';
 import ContactsPage from './pages/ContactsPage';
 import AboutPage from './pages/AboutPage';
 import ReviewsPage from './pages/ReviewsPage';
+
+function AnalyticsRouteTracker() {
+  const location = useLocation();
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: 'page_view',
+        page_path: `${location.pathname}${location.search}`,
+        page_location: window.location.href,
+        page_title: document.title,
+      });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname, location.search]);
+
+  return null;
+}
+
 export default function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<HomePage />} />
-        <Route path="articolo/:slug" element={<ArticlePage />} />
-        <Route path="sezione/:type" element={<SectionPage />} />
-        <Route path="recensioni" element={<ReviewsPage />} />
-        <Route path="sponsor" element={<SponsorsPage />} />
-        <Route path="progetto" element={<ProjectPage />} />
-        <Route path="progetto/foto" element={<ProjectPhotosPage />} />
-        <Route path="foto" element={<MediaGalleryPage />} />
-        <Route path="chi-siamo" element={<AboutPage />} />
-        <Route path="contatti" element={<ContactsPage />} />
-        <Route path="fai-pubblicita" element={<AdvertisePage />} />
-        <Route path="lavora-con-noi" element={<JobsPage />} />
-        <Route path="accedi" element={<LoginPage />} />
-        <Route path="adesione" element={<JoinPage />} />
-        <Route path="profilo" element={<ProfilePage />} />
-        <Route path="cerca" element={<SearchPage />} />
-      </Route>
-    </Routes>
+    <>
+      <AnalyticsRouteTracker />
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<HomePage />} />
+          <Route path="articolo/:slug" element={<ArticlePage />} />
+          <Route path="sezione/:type" element={<SectionPage />} />
+          <Route path="recensioni" element={<ReviewsPage />} />
+          <Route path="sponsor" element={<SponsorsPage />} />
+          <Route path="progetto" element={<ProjectPage />} />
+          <Route path="progetto/foto" element={<ProjectPhotosPage />} />
+          <Route path="foto" element={<MediaGalleryPage />} />
+          <Route path="chi-siamo" element={<AboutPage />} />
+          <Route path="contatti" element={<ContactsPage />} />
+          <Route path="fai-pubblicita" element={<AdvertisePage />} />
+          <Route path="lavora-con-noi" element={<JobsPage />} />
+          <Route path="accedi" element={<LoginPage />} />
+          <Route path="adesione" element={<JoinPage />} />
+          <Route path="profilo" element={<ProfilePage />} />
+          <Route path="cerca" element={<SearchPage />} />
+        </Route>
+      </Routes>
+    </>
   );
 }
