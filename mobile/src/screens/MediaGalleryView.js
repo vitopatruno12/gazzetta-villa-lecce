@@ -58,6 +58,52 @@ export default function MediaGalleryView({
     const list = [];
     const seen = new Set();
 
+    // 1. Prima i video caricati nella Sidebar Home (dal più recente in testa a scalare)
+    const sidebarArt = articles.find((a) => a.slug === 'video-sidebar-home');
+    if (sidebarArt) {
+      let customTitles = {};
+      if (sidebarArt.body) {
+        try {
+          const parsedBody = JSON.parse(sidebarArt.body);
+          if (parsedBody && typeof parsedBody.titles === 'object' && parsedBody.titles) {
+            customTitles = parsedBody.titles;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      const arrUrls = parseJsonArray(sidebarArt.video_urls);
+      const mainUrl = sidebarArt.video_url ? String(sidebarArt.video_url).trim() : '';
+      const sbUrls = (mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(
+        (u) => u && !DEAD_LEGACY_VIDEO_URLS.has(u)
+      );
+      sbUrls.forEach((rawUrl, idx) => {
+        if (seen.has(rawUrl)) return;
+        seen.add(rawUrl);
+        let sbTitle = customTitles[rawUrl] || '';
+        if (!sbTitle) {
+          const uploadMatch = String(rawUrl).match(/\/uploads\/(\d{10,15})-/);
+          if (uploadMatch) {
+            const d = new Date(Number(uploadMatch[1]));
+            sbTitle = !Number.isNaN(d.getTime())
+              ? `Servizio dalla Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}`
+              : 'Servizio dalla Villa Comunale';
+          } else {
+            sbTitle = `Video dalla Villa ${idx + 1}`;
+          }
+        }
+        list.push({
+          id: `vid-sb-${idx}`,
+          title: sbTitle,
+          subtitle: 'Video dalla Villa Comunale di Lecce',
+          videoUrl: resolveMediaUrl(rawUrl),
+          slug: null,
+          kicker: 'Video in Evidenza · La Villa',
+          categories: ['musica'],
+        });
+      });
+    }
+
     for (const art of publicArticles) {
       const artVideos = allArticleVideos(art).filter((u) => !DEAD_LEGACY_VIDEO_URLS.has(u));
       if (!artVideos.length) continue;
@@ -105,10 +151,10 @@ export default function MediaGalleryView({
       },
     ];
 
-    for (const clip of extraClips.reverse()) {
+    for (const clip of extraClips) {
       if (!seen.has(clip.raw)) {
         seen.add(clip.raw);
-        list.unshift({
+        list.push({
           ...clip,
           videoUrl: resolveMediaUrl(clip.raw),
         });

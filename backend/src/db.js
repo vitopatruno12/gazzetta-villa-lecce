@@ -269,6 +269,11 @@ async function ensureCalendarTables() {
 
 const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
 
+function uploadTimestampOf(url) {
+  const m = String(url || '').match(/\/uploads\/(\d{10,15})-/);
+  return m ? Number(m[1]) || 0 : 0;
+}
+
 async function ensureSidebarHomeVideos() {
   await queryImpl(
     `INSERT INTO articles
@@ -283,6 +288,56 @@ async function ensureSidebarHomeVideos() {
       'Villa Comunale di Lecce',
     ]
   );
+
+  // Migrazione una tantum: porta in testa i video più recenti già caricati in /uploads/... mantenendo i vecchi a scalare sotto
+  await queryImpl(`
+    CREATE TABLE IF NOT EXISTS site_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  const { rows: migRows } = await queryImpl(
+    `SELECT value FROM site_settings WHERE key = 'sidebar_videos_newest_first_v1'`
+  );
+  if (!migRows[0]) {
+    const { rows: artRows } = await queryImpl(
+      `SELECT id, video_url, video_urls FROM articles WHERE slug = $1 LIMIT 1`,
+      [SIDEBAR_VIDEOS_SLUG]
+    );
+    if (artRows[0]) {
+      let arr = [];
+      try {
+        const parsed = JSON.parse(artRows[0].video_urls || '[]');
+        if (Array.isArray(parsed)) arr = parsed;
+      } catch {
+        arr = [];
+      }
+      const unique = [
+        ...new Set(
+          [artRows[0].video_url, ...arr].map((u) => String(u || '').trim()).filter(Boolean)
+        ),
+      ];
+      if (unique.length > 1) {
+        const sorted = unique
+          .map((u, idx) => ({ u, idx, ts: uploadTimestampOf(u) }))
+          .sort((a, b) => {
+            if (b.ts !== a.ts) return b.ts - a.ts;
+            return a.idx - b.idx;
+          })
+          .map((item) => item.u);
+        await queryImpl(
+          `UPDATE articles SET video_url = $1, video_urls = $2, updated_at = NOW() WHERE id = $3`,
+          [sorted[0] || null, JSON.stringify(sorted), artRows[0].id]
+        );
+      }
+    }
+    await queryImpl(
+      `INSERT INTO site_settings (key, value, updated_at)
+       VALUES ('sidebar_videos_newest_first_v1', '1', NOW())
+       ON CONFLICT (key) DO NOTHING`
+    );
+  }
 }
 
 async function ensureAdminFromEnv() {

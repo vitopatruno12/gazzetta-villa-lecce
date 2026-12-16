@@ -226,16 +226,48 @@ export default function HomePage() {
     .slice(0, 6);
 
   /**
-   * Video sidebar Home: legge prima dalla sezione admin `video-sidebar-home`;
+   * Video sidebar Home: legge prima dalla sezione admin `video-sidebar-home`
+   * (dal 1° più recente in testa a scalare verso i più vecchi sotto);
    * se quella sezione e' vuota, mostra automaticamente i video attivi degli eventi della Villa.
    */
   const homeSidebarVideos = useMemo(() => {
     const art = articles.find((a) => a.slug === SIDEBAR_VIDEOS_SLUG);
+    const arrUrls = art ? parseJsonArray(art.video_urls) : [];
+    const mainUrl = art?.video_url ? String(art.video_url).trim() : '';
     const customUrls = art
-      ? [...new Set([art.video_url, ...parseJsonArray(art.video_urls)].filter(Boolean))]
+      ? [...new Set((mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(Boolean))]
       : [];
 
+    let customTitles = {};
+    if (art?.body) {
+      try {
+        const parsedBody = JSON.parse(art.body);
+        if (parsedBody && typeof parsedBody.titles === 'object' && parsedBody.titles) {
+          customTitles = parsedBody.titles;
+        }
+      } catch {
+        /* plain text legacy body */
+      }
+    }
+
     const titleFromUrl = (url, idx) => {
+      if (customTitles[url]) return customTitles[url];
+      const matchedEv = articles.find(
+        (a) =>
+          a.slug !== SIDEBAR_VIDEOS_SLUG &&
+          (a.video_url === url || parseJsonArray(a.video_urls).includes(url))
+      );
+      if (matchedEv?.title) {
+        return String(matchedEv.title).split(/[·|—]/)[0].trim();
+      }
+      const uploadMatch = String(url).match(/\/uploads\/(\d{10,15})-/);
+      if (uploadMatch) {
+        const d = new Date(Number(uploadMatch[1]));
+        if (!Number.isNaN(d.getTime())) {
+          return `In Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}`;
+        }
+        return 'In Villa';
+      }
       const parts = String(url).split('/').filter(Boolean);
       const eventiIdx = parts.indexOf('eventi');
       if (eventiIdx >= 0 && parts[eventiIdx + 1]) {

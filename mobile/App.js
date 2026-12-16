@@ -60,13 +60,13 @@ const LOGO_IMG = require('./assets/logo-villa-comunale.png');
 
 const TOP_NAV_ITEMS = [
   { id: 'home', label: 'Home' },
-  { id: 'avvisi', label: 'Avvisi' },
-  { id: 'eventi', label: 'Appuntamenti' },
-  { id: 'cronaca', label: 'Notizie' },
-  { id: 'foto', label: 'Archivio' },
-  { id: 'recensioni', label: 'Recensioni' },
-  { id: 'progetto', label: 'Il progetto' },
   { id: 'chi-siamo', label: 'Chi siamo' },
+  { id: 'progetto', label: 'Il progetto' },
+  { id: 'foto', label: 'Archivio' },
+  { id: 'cronaca', label: 'Notizie' },
+  { id: 'eventi', label: 'Appuntamenti' },
+  { id: 'avvisi', label: 'Avvisi' },
+  { id: 'recensioni', label: 'Recensioni' },
   { id: 'contatti', label: 'Contatti' },
   { id: 'partner', label: 'Partner' },
 ];
@@ -325,12 +325,43 @@ function VillaAppContent() {
     [cronacaList, allSortedEvents]
   );
 
-  // Video in evidenza su Home: identico a HomePage.jsx (legge video-sidebar-home da Admin + fallback automatico)
+  // Video in evidenza su Home: identico a HomePage.jsx (dal più recente in testa a scalare)
   const homeSidebarVideos = useMemo(() => {
     const sidebarArt = articles.find((a) => a.slug === SIDEBAR_VIDEOS_SLUG);
-    const customUrls = sidebarArt ? allArticleVideos(sidebarArt) : [];
+    const arrUrls = sidebarArt ? parseJsonArray(sidebarArt.video_urls) : [];
+    const mainUrl = sidebarArt?.video_url ? String(sidebarArt.video_url).trim() : '';
+    const customUrls = sidebarArt
+      ? [...new Set((mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(Boolean))]
+      : [];
+
+    let customTitles = {};
+    if (sidebarArt?.body) {
+      try {
+        const parsedBody = JSON.parse(sidebarArt.body);
+        if (parsedBody && typeof parsedBody.titles === 'object' && parsedBody.titles) {
+          customTitles = parsedBody.titles;
+        }
+      } catch {
+        /* ignore */
+      }
+    }
 
     const titleFromUrl = (url, idx) => {
+      if (customTitles[url]) return customTitles[url];
+      const matchedEv = publicArticles.find(
+        (a) => a.video_url === url || parseJsonArray(a.video_urls).includes(url)
+      );
+      if (matchedEv?.title) {
+        return String(matchedEv.title).split(/[·|—]/)[0].trim();
+      }
+      const uploadMatch = String(url).match(/\/uploads\/(\d{10,15})-/);
+      if (uploadMatch) {
+        const d = new Date(Number(uploadMatch[1]));
+        if (!Number.isNaN(d.getTime())) {
+          return `In Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}`;
+        }
+        return 'In Villa';
+      }
       const parts = String(url).split('/').filter(Boolean);
       const eventiIdx = parts.indexOf('eventi');
       if (eventiIdx >= 0 && parts[eventiIdx + 1]) {
@@ -1152,8 +1183,18 @@ function VillaAppContent() {
               </View>
             ) : null}
 
-            {/* 6. Eventi in Villa (ordinati come sul sito: in programma e nuovi in cima) */}
-            <Text style={styles.sectionHead}>Eventi in Villa</Text>
+            {/* 6. News e Notizie (prima degli Eventi, identico all'ordine della Home sul sito) */}
+            {cronacaList.length > 0 ? (
+              <>
+                <Text style={styles.sectionHead}>News e Notizie</Text>
+                {cronacaList.slice(0, 4).map((item) => (
+                  <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+                ))}
+              </>
+            ) : null}
+
+            {/* 7. Eventi (ordinati come sul sito: in programma e nuovi in cima) */}
+            <Text style={styles.sectionHead}>Eventi</Text>
 
             {/* Card Foto Calendario Ufficiale (aggiornabile da Admin → Calendario) */}
             {calendarPoster?.posterUrl ? (
@@ -1202,12 +1243,6 @@ function VillaAppContent() {
             <Pressable style={styles.allEventsBtn} onPress={() => switchTab('eventi')}>
               <Text style={styles.allEventsBtnText}>Vedi tutti gli appuntamenti e i calendari →</Text>
             </Pressable>
-
-            {/* 7. Comunicati e Notizie */}
-            <Text style={styles.sectionHead}>Comunicati e Notizie</Text>
-            {cronacaList.slice(0, 5).map((item) => (
-              <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
-            ))}
 
             {/* 8. Box Recensioni & Collabora */}
             <View style={styles.communityBox}>

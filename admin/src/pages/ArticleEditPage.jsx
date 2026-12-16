@@ -183,11 +183,10 @@ export default function ArticleEditPage() {
         setUploadLabel(`${file.name} (${mb} MB) · ${i + 1}/${files.length}`);
         const url = await uploadSingleFile(file, i, files.length);
         uploaded.push(url);
-        // Aggiorna subito la lista (anche a metà, se poi un file fallisce)
+        // Aggiorna subito la lista (i nuovi video vanno in testa così i più recenti restano primi e i vecchi scendono)
         setForm((f) => {
-          const nextList = [...f.videos_list, url];
-          const nextMain = f.video_url || url;
-          return { ...f, video_url: nextMain, videos_list: nextList };
+          const nextList = [url, ...f.videos_list.filter((u) => u !== url)];
+          return { ...f, video_url: url, videos_list: nextList };
         });
       }
       if (!uploaded.length) {
@@ -233,8 +232,8 @@ export default function ArticleEditPage() {
     if (!clean) return;
     setForm((f) => ({
       ...f,
-      video_url: f.video_url || clean,
-      videos_list: [...f.videos_list, clean],
+      video_url: clean,
+      videos_list: [clean, ...f.videos_list.filter((u) => u !== clean)],
     }));
     setNewVideoLink('');
   }

@@ -165,25 +165,60 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
     const list = [];
     const seen = new Set();
 
-    // Priorità: elenco gestito da admin → Video sidebar Home
+    // Priorità: elenco gestito da admin → Video sidebar Home (dal più recente in testa a scalare)
     const sidebarArt = articles.find((a) => a.slug === 'video-sidebar-home');
     if (sidebarArt) {
-      const urls = [sidebarArt.video_url, ...parseGallery(sidebarArt.video_urls)].filter(Boolean);
+      let customTitles = {};
+      if (sidebarArt.body) {
+        try {
+          const parsedBody = JSON.parse(sidebarArt.body);
+          if (parsedBody && typeof parsedBody.titles === 'object' && parsedBody.titles) {
+            customTitles = parsedBody.titles;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      const arrUrls = parseGallery(sidebarArt.video_urls);
+      const mainUrl = sidebarArt.video_url ? String(sidebarArt.video_url).trim() : '';
+      const urls = (mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(
+        Boolean
+      );
       urls.forEach((url, idx) => {
         if (seen.has(url)) return;
         seen.add(url);
-        const parts = String(url).split('/').filter(Boolean);
-        const eventiIdx = parts.indexOf('eventi');
-        let title = `Video ${idx + 1}`;
-        if (eventiIdx >= 0 && parts[eventiIdx + 1]) {
-          title = parts[eventiIdx + 1]
-            .replace(/-/g, ' ')
-            .replace(/\b\w/g, (c) => c.toUpperCase());
+        let title = customTitles[url] || '';
+        if (!title) {
+          const matchedEv = others.find(
+            (a) => a.video_url === url || parseGallery(a.video_urls).includes(url)
+          );
+          if (matchedEv?.title) {
+            title = String(matchedEv.title).split(/[·|—]/)[0].trim();
+          }
+        }
+        if (!title) {
+          const uploadMatch = String(url).match(/\/uploads\/(\d{10,15})-/);
+          if (uploadMatch) {
+            const d = new Date(Number(uploadMatch[1]));
+            title = !Number.isNaN(d.getTime())
+              ? `In Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}`
+              : 'In Villa';
+          } else {
+            const parts = String(url).split('/').filter(Boolean);
+            const eventiIdx = parts.indexOf('eventi');
+            if (eventiIdx >= 0 && parts[eventiIdx + 1]) {
+              title = parts[eventiIdx + 1]
+                .replace(/-/g, ' ')
+                .replace(/\b\w/g, (c) => c.toUpperCase());
+            } else {
+              title = `Video ${idx + 1}`;
+            }
+          }
         }
         list.push({
           id: `sidebar-home-vid-${idx}`,
           title,
-          subtitle: 'Sidebar Home',
+          subtitle: 'Dalla Villa Comunale',
           videoUrl: url,
           posterUrl: undefined,
           to: '/foto?categoria=video',

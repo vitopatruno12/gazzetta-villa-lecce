@@ -218,7 +218,7 @@ export default function MediaGalleryPage() {
   const allVideos = useMemo(() => {
     const list = [];
     const seenUrls = new Set();
-    const VIDEO_ORDER = ['un-natale-in-villa', 'laboratorio-cartapesta-e-argilla'];
+    const VIDEO_ORDER = ['video-sidebar-home', 'un-natale-in-villa', 'laboratorio-cartapesta-e-argilla'];
     const sortedForVideo = [...articles].sort((a, b) => {
       const ia = VIDEO_ORDER.indexOf(a.slug);
       const ib = VIDEO_ORDER.indexOf(b.slug);
@@ -229,34 +229,88 @@ export default function MediaGalleryPage() {
     });
 
     for (const art of sortedForVideo) {
-      const artVideoUrls = [art.video_url, ...parseJsonArray(art.video_urls)].filter(Boolean);
+      const arrUrls = parseJsonArray(art.video_urls);
+      const mainUrl = art.video_url ? String(art.video_url).trim() : '';
+      const artVideoUrls = (mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(
+        Boolean
+      );
+      const isSidebarList = art.slug === 'video-sidebar-home';
+      let sidebarTitles = {};
+      if (isSidebarList && art.body) {
+        try {
+          const parsedBody = JSON.parse(art.body);
+          if (parsedBody && typeof parsedBody.titles === 'object' && parsedBody.titles) {
+            sidebarTitles = parsedBody.titles;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
       const cats = SLUG_CATEGORIES[art.slug] || (art.type === 'evento' ? ['musica'] : []);
       const isNatale = art.slug === 'un-natale-in-villa';
-      const isBandClip = isAlbumCardEvent(art, cats);
+      const isBandClip = !isSidebarList && isAlbumCardEvent(art, cats);
 
       artVideoUrls.forEach((vUrl, vIdx) => {
         if (seenUrls.has(vUrl)) return;
         seenUrls.add(vUrl);
         const hasCoverAndVideo = Boolean(art.cover_url && vUrl);
+        let itemTitle = art.title;
+        if (isSidebarList) {
+          if (sidebarTitles[vUrl]) {
+            itemTitle = sidebarTitles[vUrl];
+          } else {
+            const matchedEv = articles.find(
+              (a) =>
+                a.slug !== 'video-sidebar-home' &&
+                (a.video_url === vUrl || parseJsonArray(a.video_urls).includes(vUrl))
+            );
+            if (matchedEv?.title) {
+              itemTitle = matchedEv.title;
+            } else {
+              const uploadMatch = String(vUrl).match(/\/uploads\/(\d{10,15})-/);
+              if (uploadMatch) {
+                const d = new Date(Number(uploadMatch[1]));
+                itemTitle = !Number.isNaN(d.getTime())
+                  ? `Servizio dalla Villa · ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}`
+                  : 'Servizio dalla Villa Comunale';
+              } else {
+                itemTitle = `Video dalla Villa Comunale · ${vIdx + 1}`;
+              }
+            }
+          }
+        } else if (isNatale) {
+          itemTitle = `${art.title} · Un mese pieno di spettacoli`;
+        } else if (artVideoUrls.length > 1) {
+          itemTitle = `${art.title} · Video serata ${vIdx + 1}`;
+        }
+
         list.push({
           id: `art-video-${art.id}-${vIdx}`,
           isBandClip,
-          title: isNatale
-            ? `${art.title} · Un mese pieno di spettacoli`
-            : artVideoUrls.length > 1
-              ? `${art.title} · Video serata ${vIdx + 1}`
-              : art.title,
-          subtitle: isNatale
-            ? 'Dal 5 dicembre al 6 gennaio in Villa Comunale: musica dal vivo, mercatini, spettacoli e attività per famiglie.'
-            : art.subtitle || 'Servizio video e approfondimento dalla Villa Comunale di Lecce',
+          title: itemTitle,
+          subtitle: isSidebarList
+            ? 'Video pubblicato dalla Villa Comunale di Lecce.'
+            : isNatale
+              ? 'Dal 5 dicembre al 6 gennaio in Villa Comunale: musica dal vivo, mercatini, spettacoli e attività per famiglie.'
+              : art.subtitle || 'Servizio video e approfondimento dalla Villa Comunale di Lecce',
           videoUrl: vUrl,
-          to: hasCoverAndVideo ? `/articolo/${art.slug}#video` : `/articolo/${art.slug}`,
-          linkLabel: art.type === 'evento' ? 'Vai all’evento →' : 'Leggi l’articolo →',
-          kicker: isNatale
-            ? 'Video Promo · Natale in Villa'
+          to: isSidebarList
+            ? '/foto?categoria=video'
+            : hasCoverAndVideo
+              ? `/articolo/${art.slug}#video`
+              : `/articolo/${art.slug}`,
+          linkLabel: isSidebarList
+            ? 'Archivio Video →'
             : art.type === 'evento'
-              ? 'Video Evento · La Villa'
-              : 'Servizio Video · La Villa',
+              ? 'Vai all’evento →'
+              : 'Leggi l’articolo →',
+          kicker: isSidebarList
+            ? 'Video in Evidenza · La Villa'
+            : isNatale
+              ? 'Video Promo · Natale in Villa'
+              : art.type === 'evento'
+                ? 'Video Evento · La Villa'
+                : 'Servizio Video · La Villa',
           categories: cats,
         });
       });
