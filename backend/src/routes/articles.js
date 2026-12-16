@@ -65,6 +65,7 @@ function normalizeJsonArrayField(val, { allowEmpty = false } = {}) {
 
 /** Pubblico: elenco articoli pubblicati */
 router.get('/', async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   const { type, q, limit = 20, offset = 0 } = req.query;
   const params = [];
   const where = ["status = 'published'"];
@@ -96,6 +97,7 @@ router.get('/', async (req, res) => {
 });
 
 router.get('/slug/:slug', async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   const { rows } = await query(
     `SELECT a.*, c.name AS company_name, c.logo_url AS company_logo
      FROM articles a
@@ -109,6 +111,7 @@ router.get('/slug/:slug', async (req, res) => {
 
 /** Admin: tutti gli articoli */
 router.get('/admin/all', requireStaff, async (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   const { rows } = await query(
     `SELECT id, slug, title, subtitle, body, location, type, status, is_sponsored, cover_url, gallery_urls,
             video_url, video_urls, event_start, event_end, published_at, created_at, updated_at
@@ -223,18 +226,13 @@ router.put('/:id', requireStaff, async (req, res) => {
 
   if (prev.slug === SIDEBAR_VIDEOS_SLUG) {
     const prevMeta = parseSidebarVideoMeta(prev.body);
-    let mergedMeta = prevMeta;
+    let mergedMeta = { ...prevMeta, sortMode: 'manual' };
     if (b.body !== undefined && String(b.body || '').trim().startsWith('{')) {
       try {
         const parsedIncoming = JSON.parse(b.body);
         if (parsedIncoming && typeof parsedIncoming === 'object') {
           mergedMeta = {
-            sortMode:
-              parsedIncoming.sortMode === 'oldest' ||
-              parsedIncoming.sortMode === 'manual' ||
-              parsedIncoming.sortMode === 'newest'
-                ? parsedIncoming.sortMode
-                : prevMeta.sortMode,
+            sortMode: 'manual',
             titles:
               parsedIncoming.titles && typeof parsedIncoming.titles === 'object'
                 ? parsedIncoming.titles
@@ -246,7 +244,7 @@ router.put('/:id', requireStaff, async (req, res) => {
           };
         }
       } catch {
-        mergedMeta = prevMeta;
+        mergedMeta = { ...prevMeta, sortMode: 'manual' };
       }
     }
     let arr = [];
@@ -256,16 +254,21 @@ router.put('/:id', requireStaff, async (req, res) => {
     } catch {
       arr = [];
     }
-    const combined = [
+    // Rispetta SEMPRE al 100% l'ordine esatto salvato dall'utente tramite frecce o Salva
+    const exactOrder = [
       ...new Set(
-        (finalVideoUrl && !arr.includes(finalVideoUrl) ? [finalVideoUrl, ...arr] : arr)
+        (b.video_urls !== undefined
+          ? arr
+          : finalVideoUrl && !arr.includes(finalVideoUrl)
+            ? [finalVideoUrl, ...arr]
+            : arr
+        )
           .map((u) => String(u || '').trim())
           .filter(Boolean)
       ),
     ];
-    const ordered = sortSidebarVideoUrls(combined, mergedMeta.sortMode, mergedMeta.dates);
-    finalVideoUrl = ordered[0] || null;
-    videoUrls = JSON.stringify(ordered);
+    finalVideoUrl = exactOrder[0] || null;
+    videoUrls = JSON.stringify(exactOrder);
     finalBody = JSON.stringify(mergedMeta);
   }
 

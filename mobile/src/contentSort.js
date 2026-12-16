@@ -250,29 +250,15 @@ export function sidebarVideoTimestamp(url, customDates = {}, articles = []) {
 export function getOrderedSidebarVideoEntries(sidebarArt, articles = [], { galleryStyle = false } = {}) {
   if (!sidebarArt) return [];
   const meta = parseSidebarVideoMeta(sidebarArt.body);
-  const arrUrls = parseJsonArray(sidebarArt.video_urls);
+  const arrUrls = parseJsonArray(sidebarArt.video_urls)
+    .map((u) => String(u || '').trim())
+    .filter(Boolean);
   const mainUrl = sidebarArt.video_url ? String(sidebarArt.video_url).trim() : '';
-  const unique = [
-    ...new Set((mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(Boolean)),
+  // Rispetta sempre al 100% l'ordine esatto salvato in video_urls da Admin (frecce o pulsanti ordine)
+  const orderedUrls = [
+    ...new Set(arrUrls.length > 0 ? arrUrls : mainUrl ? [mainUrl] : []),
   ];
-  if (!unique.length) return [];
-
-  const orderedUrls =
-    meta.sortMode === 'manual' || unique.length <= 1
-      ? unique
-      : unique
-          .map((u, idx) => ({ u, idx, ts: sidebarVideoTimestamp(u, meta.dates, articles) }))
-          .sort((a, b) => {
-            if (meta.sortMode === 'oldest') {
-              const ta = a.ts > 0 ? a.ts : Number.MAX_SAFE_INTEGER;
-              const tb = b.ts > 0 ? b.ts : Number.MAX_SAFE_INTEGER;
-              if (ta !== tb) return ta - tb;
-              return a.idx - b.idx;
-            }
-            if (b.ts !== a.ts) return b.ts - a.ts;
-            return a.idx - b.idx;
-          })
-          .map((item) => item.u);
+  if (!orderedUrls.length) return [];
 
   return orderedUrls.map((url, idx) => {
     let title = meta.titles[url] || '';

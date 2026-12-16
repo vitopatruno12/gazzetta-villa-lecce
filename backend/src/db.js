@@ -349,35 +349,11 @@ async function ensureSidebarHomeVideos() {
       SIDEBAR_VIDEOS_SLUG,
       'Video sidebar Home',
       'Video in evidenza nella colonna destra della Home',
-      JSON.stringify({ sortMode: 'newest', titles: {}, dates: {} }),
+      JSON.stringify({ sortMode: 'manual', titles: {}, dates: {} }),
       'Villa Comunale di Lecce',
     ]
   );
-
-  // All'avvio riallinea i video della sidebar secondo la modalità attiva (default: dal più recente al meno recente)
-  const { rows: artRows } = await queryImpl(
-    `SELECT id, video_url, video_urls, body FROM articles WHERE slug = $1 LIMIT 1`,
-    [SIDEBAR_VIDEOS_SLUG]
-  );
-  if (artRows[0]) {
-    let arr = [];
-    try {
-      const parsed = JSON.parse(artRows[0].video_urls || '[]');
-      if (Array.isArray(parsed)) arr = parsed;
-    } catch {
-      arr = [];
-    }
-    const meta = parseSidebarVideoMeta(artRows[0].body);
-    const unique = [
-      ...new Set([artRows[0].video_url, ...arr].map((u) => String(u || '').trim()).filter(Boolean)),
-    ];
-    const ordered = sortSidebarVideoUrls(unique, meta.sortMode, meta.dates);
-    const nextBody = JSON.stringify(meta);
-    await queryImpl(
-      `UPDATE articles SET video_url = $1, video_urls = $2, body = $3, updated_at = NOW() WHERE id = $4`,
-      [ordered[0] || null, JSON.stringify(ordered), nextBody, artRows[0].id]
-    );
-  }
+  // Non sovrascrivere mai l'ordine salvato dall'utente tramite frecce o pulsanti in Admin.
 }
 
 async function ensureAdminFromEnv() {

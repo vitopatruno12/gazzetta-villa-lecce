@@ -141,15 +141,14 @@ function toDateInputValue(ts, customDateStr) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-function videoEntriesOf(row, articles = []) {
+function videoEntriesOf(row) {
   if (!row) return [];
-  const meta = parseSidebarMeta(row.body);
   const arr = parseArrayField(row.video_urls)
     .map((u) => String(u || '').trim())
     .filter(Boolean);
   const main = String(row.video_url || '').trim();
-  const combined = main && !arr.includes(main) ? [main, ...arr] : arr;
-  return sortVideoUrls(combined, meta.sortMode, meta.dates, articles);
+  // Rispetta sempre al 100% l'ordine esatto salvato dall'utente in video_urls
+  return [...new Set(arr.length > 0 ? arr : main ? [main] : [])];
 }
 
 function labelFromUrl(url, index, customTitles = {}, customDates = {}, articles = []) {
@@ -263,7 +262,7 @@ export default function SidebarVideosPage() {
   const [notice, setNotice] = useState('');
   const [row, setRow] = useState(null);
   const [videos, setVideos] = useState([]);
-  const [sortMode, setSortMode] = useState('newest');
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [customTitles, setCustomTitles] = useState({});
   const [customDates, setCustomDates] = useState({});
   const [liveVideos, setLiveVideos] = useState([]);
@@ -275,12 +274,12 @@ export default function SidebarVideosPage() {
 
   const applyRowState = (found, list) => {
     const meta = parseSidebarMeta(found?.body);
-    const managed = videoEntriesOf(found, list);
+    const managed = videoEntriesOf(found);
     setRow(found);
-    setSortMode(meta.sortMode);
     setCustomTitles(meta.titles);
     setCustomDates(meta.dates);
     setVideos(managed);
+    setHasUnsavedChanges(false);
     setLiveVideos(buildLiveSidebarVideos(list, found));
   };
 
@@ -355,7 +354,6 @@ export default function SidebarVideosPage() {
     {
       nextTitles = customTitles,
       nextDates = customDates,
-      nextMode = sortMode,
     } = {}
   ) {
     if (!row?.id) {
@@ -366,9 +364,12 @@ export default function SidebarVideosPage() {
     setError('');
     setNotice('');
     try {
-      const ordered = sortVideoUrls(nextList, nextMode, nextDates, allArticles);
+      // Salva ESATTAMENTE l'ordine visualizzato in elenco (frecce ↑ ↓ o comando data)
+      const exactOrder = [
+        ...new Set((nextList || []).map((u) => String(u || '').trim()).filter(Boolean)),
+      ];
       const bodyPayload = JSON.stringify({
-        sortMode: nextMode,
+        sortMode: 'manual',
         titles: nextTitles,
         dates: nextDates,
       });
@@ -381,18 +382,21 @@ export default function SidebarVideosPage() {
         status: 'published',
         location: row.location || 'Villa Comunale di Lecce',
         cover_url: row.cover_url || '',
-        video_url: ordered[0] || '',
-        video_urls: ordered,
+        video_url: exactOrder[0] || '',
+        video_urls: exactOrder,
         gallery_urls: parseArrayField(row.gallery_urls),
       });
       const nextRow = updated || {
         ...row,
         body: bodyPayload,
-        video_url: ordered[0] || '',
-        video_urls: JSON.stringify(ordered),
+        video_url: exactOrder[0] || '',
+        video_urls: JSON.stringify(exactOrder),
       };
       applyRowState(nextRow, allArticles);
-      setNotice(successMsg || `Elenco aggiornato: ${ordered.length} video in sidebar.`);
+      setNotice(
+        successMsg ||
+          `Posizionamento salvato! Sul sito e sull’app i ${exactOrder.length} video sono ora esattamente in questo ordine.`
+      );
     } catch (e) {
       setError(e.message || 'Salvataggio fallito');
     } finally {
@@ -401,30 +405,13 @@ export default function SidebarVideosPage() {
   }
 
   async function applySortCommand(targetMode) {
-    if (!row?.id) return;
-    setSaving(true);
-    setError('');
-    setNotice('');
-    try {
-      const updated = await api.post('/api/articles/sidebar-videos/sort', { mode: targetMode });
-      applyRowState(updated, allArticles);
-      if (targetMode === 'newest') {
-        setNotice(
-          'Ordinamento applicato e salvato: DAL PIÙ RECENTE AL MENO RECENTE (i video più nuovi sono ora in cima).'
-        );
-      } else if (targetMode === 'oldest') {
-        setNotice(
-          'Ordinamento applicato e salvato: DAL MENO RECENTE AL PIÙ RECENTE (i video più vecchi sono ora in cima).'
-        );
-      } else {
-        setNotice('Modalità ordine manuale attivata: puoi spostare liberamente i video con le frecce.');
-      }
-    } catch (e) {
-      // Fallback via PUT se necessario
-      await saveVideos(videos, 'Ordinamento aggiornato.', { nextMode: targetMode });
-    } finally {
-      setSaving(false);
-    }
+    if (!row?.id || videos.length <= 1) return;
+    const reordered = sortVideoUrls(videos, targetMode, customDates, allArticles);
+    const msg =
+      targetMode === 'newest'
+        ? 'Ordinati e salvati dal più recente al meno recente!'
+        : 'Ordinati e salvati dal meno recente al più recente!';
+    await saveVideos(reordered, msg);
   }
 
   function removeAt(index) {
@@ -441,14 +428,18 @@ export default function SidebarVideosPage() {
     const tmp = next[index];
     next[index] = next[j];
     next[j] = tmp;
-    saveVideos(next, 'Posizione manuale salvata.', { nextMode: 'manual' });
+    setVideos(next);
+    setHasUnsavedChanges(true);
+    setNotice('');
   }
 
   function moveToTop(index) {
     if (index <= 0 || index >= videos.length) return;
     const target = videos[index];
     const next = [target, ...videos.filter((_, i) => i !== index)];
-    saveVideos(next, 'Video portato in testa (1° posto nella sidebar).', { nextMode: 'manual' });
+    setVideos(next);
+    setHasUnsavedChanges(true);
+    setNotice('');
   }
 
   function updateCustomTitleLocal(url, val) {
@@ -458,19 +449,17 @@ export default function SidebarVideosPage() {
       else delete next[url];
       return next;
     });
+    setHasUnsavedChanges(true);
   }
 
-  function updateCustomDateAndSave(url, val) {
-    const nextDates = { ...customDates };
-    if (val) {
-      nextDates[url] = val;
-    } else {
-      delete nextDates[url];
-    }
-    setCustomDates(nextDates);
-    saveVideos(videos, 'Data del video aggiornata e ordine ricalcolato.', {
-      nextDates,
+  function updateCustomDateLocal(url, val) {
+    setCustomDates((prev) => {
+      const next = { ...prev };
+      if (val) next[url] = val;
+      else delete next[url];
+      return next;
     });
+    setHasUnsavedChanges(true);
   }
 
   function addLink() {
@@ -634,44 +623,27 @@ export default function SidebarVideosPage() {
           <div className="bg-white border rounded p-3 mb-3 shadow-sm">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
               <div>
-                <div className="d-flex align-items-center gap-2 mb-1">
-                  <strong>Comando ordine per data:</strong>
-                  {sortMode === 'newest' && (
-                    <Badge bg="success">Attivo: Dal più recente al meno recente</Badge>
-                  )}
-                  {sortMode === 'oldest' && (
-                    <Badge bg="primary">Attivo: Dal meno recente al più recente</Badge>
-                  )}
-                  {sortMode === 'manual' && (
-                    <Badge bg="secondary">Attivo: Ordine manuale</Badge>
-                  )}
-                </div>
+                <div className="fw-semibold mb-1">Ordina rapidamente per data:</div>
                 <div className="small text-muted">
-                  Premi un pulsante per riordinare subito tutti i video sul sito e sull’app.
+                  Oppure sposta qualsiasi video con le frecce <strong>↑ ↓</strong> nella tabella qui
+                  sotto e premi <strong>Salva elenco</strong>.
                 </div>
               </div>
 
               <ButtonGroup className="flex-wrap">
                 <Button
-                  variant={sortMode === 'newest' ? 'dark' : 'outline-dark'}
-                  disabled={saving || uploading}
+                  variant="outline-dark"
+                  disabled={saving || uploading || videos.length <= 1}
                   onClick={() => applySortCommand('newest')}
                 >
                   ⬇ Più recente → Meno recente
                 </Button>
                 <Button
-                  variant={sortMode === 'oldest' ? 'dark' : 'outline-dark'}
-                  disabled={saving || uploading}
+                  variant="outline-dark"
+                  disabled={saving || uploading || videos.length <= 1}
                   onClick={() => applySortCommand('oldest')}
                 >
                   ⬆ Meno recente → Più recente
-                </Button>
-                <Button
-                  variant={sortMode === 'manual' ? 'secondary' : 'outline-secondary'}
-                  disabled={saving || uploading}
-                  onClick={() => applySortCommand('manual')}
-                >
-                  ✋ Manuale
                 </Button>
               </ButtonGroup>
             </div>
@@ -682,8 +654,7 @@ export default function SidebarVideosPage() {
               <div>
                 <strong>Carica nuovo video:</strong>{' '}
                 <span className="text-muted">
-                  con l’ordine «Più recente → Meno recente» andrà automaticamente al 1° posto in
-                  cima ({publishedCount || liveVideos.length} video attivi).
+                  il nuovo file andrà automaticamente al 1° posto in cima ({publishedCount || liveVideos.length} video attivi).
                 </span>
               </div>
               <div className="d-flex flex-wrap gap-2">
@@ -713,17 +684,23 @@ export default function SidebarVideosPage() {
 
           <div className="bg-white border rounded p-3 mb-3">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <h2 className="h5 mb-0">
-                Elenco video nella sidebar ({publishedCount})
-              </h2>
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <h2 className="h5 mb-0">
+                  Elenco video nella sidebar ({publishedCount})
+                </h2>
+                {hasUnsavedChanges && (
+                  <Badge bg="warning" text="dark">
+                    Posizioni modificate — premi Salva elenco
+                  </Badge>
+                )}
+              </div>
               {videos.length > 0 && (
                 <Button
-                  size="sm"
-                  variant="dark"
+                  variant={hasUnsavedChanges ? 'success' : 'dark'}
                   disabled={saving}
-                  onClick={() => saveVideos(videos, 'Titoli, date e ordine della sidebar salvati.')}
+                  onClick={() => saveVideos(videos)}
                 >
-                  {saving ? 'Salvataggio…' : 'Salva modifiche'}
+                  {saving ? 'Salvataggio…' : 'Salva elenco'}
                 </Button>
               )}
             </div>
@@ -784,8 +761,8 @@ export default function SidebarVideosPage() {
                           size="sm"
                           value={item.dateInputValue}
                           disabled={saving}
-                          title="Modifica data del video per cambiarne la posizione cronologica"
-                          onChange={(e) => updateCustomDateAndSave(item.url, e.target.value)}
+                          title="Modifica data del video"
+                          onChange={(e) => updateCustomDateLocal(item.url, e.target.value)}
                         />
                       </td>
                       <td>
@@ -810,7 +787,7 @@ export default function SidebarVideosPage() {
                             size="sm"
                             variant="outline-dark"
                             className="me-1"
-                            title="Porta subito al 1° posto in cima (attiva ordine manuale)"
+                            title="Porta al 1° posto in cima"
                             disabled={saving}
                             onClick={() => moveToTop(item.index)}
                           >
@@ -880,13 +857,22 @@ export default function SidebarVideosPage() {
                   disabled={saving}
                 />
               </div>
-              <div className="col-md-3 d-grid">
+              <div className="col-md-3 d-flex gap-2">
                 <Button
                   variant="outline-dark"
+                  className="flex-grow-1"
                   disabled={saving || !newLink.trim()}
                   onClick={addLink}
                 >
-                  + Aggiungi video
+                  Aggiungi link
+                </Button>
+                <Button
+                  variant={hasUnsavedChanges ? 'success' : 'dark'}
+                  className="flex-grow-1"
+                  disabled={saving || !videos.length}
+                  onClick={() => saveVideos(videos)}
+                >
+                  {saving ? 'Salvataggio…' : 'Salva elenco'}
                 </Button>
               </div>
             </div>
