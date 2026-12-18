@@ -28,6 +28,7 @@ const empty = {
   is_sponsored: false,
   company_id: '',
   cover_url: '',
+  covers_list: [],
   video_url: '',
   gallery_list: [],
   videos_list: [],
@@ -57,6 +58,8 @@ export default function ArticleEditPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadLabel, setUploadLabel] = useState('');
+  const [posterNotice, setPosterNotice] = useState('');
+  const [newPosterLink, setNewPosterLink] = useState('');
   const [newVideoLink, setNewVideoLink] = useState('');
   const [loading, setLoading] = useState(!isNew);
 
@@ -65,17 +68,25 @@ export default function ArticleEditPage() {
     if (!isNew) {
       api
         .get(`/api/articles/admin/${id}`)
-        .then((a) =>
+        .then((a) => {
+          const parsedCovers = [
+            ...new Set([a.cover_url, ...parseArrayField(a.cover_urls)].filter(Boolean)),
+          ];
+          const parsedGallery = parseArrayField(a.gallery_urls).filter(
+            (u) => !parsedCovers.includes(u)
+          );
           setForm({
             ...empty,
             ...a,
             company_id: a.company_id || '',
             event_start: a.event_start ? String(a.event_start).slice(0, 10) : '',
             event_end: a.event_end ? String(a.event_end).slice(0, 10) : '',
-            gallery_list: parseArrayField(a.gallery_urls),
+            cover_url: parsedCovers[0] || a.cover_url || '',
+            covers_list: parsedCovers,
+            gallery_list: parsedGallery,
             videos_list: parseArrayField(a.video_urls),
-          })
-        )
+          });
+        })
         .catch((e) => setError(e.message))
         .finally(() => setLoading(false));
     }
@@ -99,22 +110,118 @@ export default function ArticleEditPage() {
     return res.url;
   }
 
-  async function onUploadCover(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function persistCoverFields(nextCovers) {
+    if (isNew || !id) return;
+    const cleanCovers = [...new Set((nextCovers || []).map((u) => String(u || '').trim()).filter(Boolean))];
+    const uniqueVideos = [
+      ...new Set([form.video_url, ...form.videos_list].map((v) => String(v || '').trim()).filter(Boolean)),
+    ];
+    await api.put(`/api/articles/${id}`, {
+      title: form.title,
+      subtitle: form.subtitle,
+      body: form.body,
+      type: form.type,
+      status: form.status,
+      location: form.location,
+      event_start: form.event_start || null,
+      event_end: form.event_end || null,
+      cover_url: cleanCovers[0] || form.gallery_list[0] || '',
+      cover_urls: cleanCovers,
+      gallery_urls: form.gallery_list,
+      video_url: uniqueVideos[0] || '',
+      video_urls: uniqueVideos,
+      is_sponsored: form.is_sponsored,
+      company_id: form.company_id || null,
+    });
+  }
+
+  async function onUploadPosters(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
     setUploading(true);
     setUploadProgress(0);
     setError('');
+    setPosterNotice('');
     try {
-      const url = await uploadSingleFile(file);
-      setForm((f) => ({ ...f, cover_url: url }));
+      const uploaded = [];
+      for (let i = 0; i < files.length; i += 1) {
+        setUploadLabel(`Locandina ${i + 1}/${files.length}: ${files[i].name}`);
+        const url = await uploadSingleFile(files[i], i, files.length);
+        uploaded.push(url);
+      }
+      const nextCovers = [
+        ...uploaded,
+        ...(form.covers_list || []).filter((u) => !uploaded.includes(u)),
+      ];
+      setForm((f) => ({
+        ...f,
+        cover_url: nextCovers[0] || '',
+        covers_list: nextCovers,
+      }));
+      if (!isNew && id) {
+        await persistCoverFields(nextCovers);
+        setPosterNotice(
+          uploaded.length > 1
+            ? `${uploaded.length} locandine aggiunte al carosello e salvate subito sul sito!`
+            : 'Nuova locandina aggiunta in 1ª posizione nel carosello e salvata subito sul sito!'
+        );
+      } else {
+        setPosterNotice('Locandina caricata nel carosello! Premi «Salva e pubblica» in fondo.');
+      }
     } catch (err) {
       setError(err.message);
     } finally {
       setUploading(false);
+      setUploadLabel('');
       setUploadProgress(0);
       e.target.value = '';
     }
+  }
+
+  async function updateCoversOrder(nextCovers, feedbackMsg) {
+    const clean = [...new Set((nextCovers || []).map((u) => String(u || '').trim()).filter(Boolean))];
+    setForm((f) => ({
+      ...f,
+      cover_url: clean[0] || '',
+      covers_list: clean,
+    }));
+    if (!isNew && id) {
+      try {
+        await persistCoverFields(clean);
+        if (feedbackMsg) setPosterNotice(feedbackMsg);
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+  }
+
+  function movePoster(idx, dir) {
+    const targetIdx = idx + dir;
+    if (targetIdx < 0 || targetIdx >= form.covers_list.length) return;
+    const copy = [...form.covers_list];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(targetIdx, 0, moved);
+    updateCoversOrder(copy, 'Ordine delle locandine nel carosello aggiornato!');
+  }
+
+  function makePosterPrimary(idx) {
+    if (idx <= 0 || idx >= form.covers_list.length) return;
+    const chosen = form.covers_list[idx];
+    const next = [chosen, ...form.covers_list.filter((_, i) => i !== idx)];
+    updateCoversOrder(next, 'Locandina impostata come 1ª principale del carosello!');
+  }
+
+  function removePosterAt(idx) {
+    const next = form.covers_list.filter((_, i) => i !== idx);
+    updateCoversOrder(next, 'Locandina rimossa dal carosello.');
+  }
+
+  function addPosterUrlManual() {
+    const clean = newPosterLink.trim();
+    if (!clean) return;
+    const next = [clean, ...(form.covers_list || []).filter((u) => u !== clean)];
+    setNewPosterLink('');
+    updateCoversOrder(next, 'URL locandina aggiunto al carosello!');
   }
 
   async function onUploadGalleryPhotos(e) {
@@ -150,6 +257,9 @@ export default function ArticleEditPage() {
   async function persistVideoFields(nextMain, nextList) {
     if (isNew || !id) return;
     const uniqueVideos = [...new Set([nextMain, ...nextList].map((v) => String(v || '').trim()).filter(Boolean))];
+    const cleanCovers = [
+      ...new Set((form.covers_list?.length ? form.covers_list : [form.cover_url]).filter(Boolean)),
+    ];
     await api.put(`/api/articles/${id}`, {
       video_url: uniqueVideos[0] || '',
       video_urls: uniqueVideos,
@@ -162,7 +272,8 @@ export default function ArticleEditPage() {
       location: form.location,
       event_start: form.event_start || null,
       event_end: form.event_end || null,
-      cover_url: form.cover_url,
+      cover_url: cleanCovers[0] || form.cover_url || '',
+      cover_urls: cleanCovers,
       is_sponsored: form.is_sponsored,
       company_id: form.company_id || null,
     });
@@ -273,6 +384,13 @@ export default function ArticleEditPage() {
           .filter(Boolean)
       ),
     ];
+    const cleanCovers = [
+      ...new Set(
+        (form.covers_list?.length ? form.covers_list : [form.cover_url])
+          .map((u) => String(u || '').trim())
+          .filter(Boolean)
+      ),
+    ];
     const payload = {
       ...form,
       status: effectiveStatus,
@@ -282,7 +400,8 @@ export default function ArticleEditPage() {
       video_url: uniqueVideos[0] || '',
       gallery_urls: form.gallery_list,
       video_urls: uniqueVideos,
-      cover_url: form.cover_url || form.gallery_list[0] || '',
+      cover_url: cleanCovers[0] || form.gallery_list[0] || '',
+      cover_urls: cleanCovers,
     };
     try {
       if (isNew) {
@@ -430,18 +549,141 @@ export default function ArticleEditPage() {
           </Col>
         </Row>
 
-        <Form.Group className="mb-3">
-          <Form.Label>Locandina / Copertina</Form.Label>
-          <div className="d-flex gap-2 mb-2">
-            <Form.Control
-              value={form.cover_url || ''}
-              onChange={set('cover_url')}
-              placeholder="/uploads/... oppure /eventi/..."
-            />
-            <Form.Label className="btn btn-outline-secondary mb-0 text-nowrap">
-              Carica immagine
-              <input type="file" accept="image/*" hidden onChange={onUploadCover} disabled={uploading} />
+        <Form.Group className="mb-3 p-3 border border-dark rounded bg-light">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+              <Form.Label className="fw-bold mb-0">
+                Locandine / Copertine dell’evento · Carosello Archivio ({form.covers_list.length})
+              </Form.Label>
+              <div className="small text-muted">
+                Se lo stesso artista o evento ha <strong>più date con locandine diverse</strong>,
+                caricale tutte qui: in Archivio e nella scheda evento potrai scorrerle col{' '}
+                <strong>carosello</strong> senza creare sezioni duplicate.
+              </div>
+            </div>
+            <Form.Label
+              className={`btn btn-danger mb-0 text-nowrap${uploading ? ' disabled' : ''}`}
+              style={uploading ? { pointerEvents: 'none', opacity: 0.65 } : undefined}
+            >
+              {uploading ? `Caricamento… ${uploadProgress}%` : '📷 + Carica locandina/e'}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={onUploadPosters}
+                disabled={uploading}
+              />
             </Form.Label>
+          </div>
+
+          {posterNotice && (
+            <Alert
+              variant="success"
+              className="py-2 mb-2"
+              dismissible
+              onClose={() => setPosterNotice('')}
+            >
+              {posterNotice}
+            </Alert>
+          )}
+
+          {form.covers_list.length === 0 ? (
+            <p className="text-muted small mb-2">
+              Nessuna locandina caricata. Clicca su «+ Carica locandina/e» per aggiungerne una o più.
+            </p>
+          ) : (
+            <div className="d-flex flex-wrap gap-3 mb-2">
+              {form.covers_list.map((src, idx) => (
+                <div
+                  key={`${src}-${idx}`}
+                  className={`border rounded p-2 bg-white text-center shadow-sm${idx === 0 ? ' border-danger border-2' : ''}`}
+                  style={{ width: 155 }}
+                >
+                  <div className="mb-1">
+                    {idx === 0 ? (
+                      <span className="badge text-bg-danger">1ª · Principale</span>
+                    ) : (
+                      <span className="badge text-bg-dark">Locandina #{idx + 1}</span>
+                    )}
+                  </div>
+                  <div
+                    className="bg-dark rounded d-flex align-items-center justify-content-center mb-2"
+                    style={{ height: 140, overflow: 'hidden' }}
+                  >
+                    <img
+                      src={src}
+                      alt={`Locandina ${idx + 1}`}
+                      style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                    />
+                  </div>
+                  <div className="d-flex justify-content-center gap-1 flex-wrap">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline-secondary"
+                      className="px-2 py-0"
+                      disabled={idx === 0}
+                      title="Sposta prima"
+                      onClick={() => movePoster(idx, -1)}
+                    >
+                      ←
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline-secondary"
+                      className="px-2 py-0"
+                      disabled={idx === form.covers_list.length - 1}
+                      title="Sposta dopo"
+                      onClick={() => movePoster(idx, 1)}
+                    >
+                      →
+                    </Button>
+                    {idx > 0 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline-dark"
+                        className="px-2 py-0"
+                        title="Imposta come 1ª locandina principale"
+                        onClick={() => makePosterPrimary(idx)}
+                      >
+                        ★ 1ª
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline-danger"
+                      className="px-2 py-0"
+                      title="Rimuovi questa locandina"
+                      onClick={() => removePosterAt(idx)}
+                    >
+                      ×
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="d-flex gap-2 mt-2">
+            <Form.Control
+              size="sm"
+              value={newPosterLink}
+              onChange={(e) => setNewPosterLink(e.target.value)}
+              placeholder="Oppure incolla URL immagine (/uploads/... o /eventi/...)"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline-secondary"
+              className="text-nowrap"
+              onClick={addPosterUrlManual}
+            >
+              + Aggiungi URL
+            </Button>
           </div>
         </Form.Group>
 

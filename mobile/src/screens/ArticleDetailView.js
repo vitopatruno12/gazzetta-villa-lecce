@@ -68,6 +68,7 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, session
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [zoomUri, setZoomUri] = useState(null);
+  const [posterIdx, setPosterIdx] = useState(0);
 
   const fetchDetail = useCallback(
     async (isRefresh = false) => {
@@ -110,9 +111,16 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, session
     );
   }
 
-  const primaryImg = firstArticleImage(article);
-  const coverUri = resolveMediaUrl(primaryImg);
-  const gallery = parseJsonArray(article.gallery_urls).filter((u) => u && u !== primaryImg);
+  const postersRaw = [
+    ...new Set([article.cover_url, ...parseJsonArray(article.cover_urls)].filter(Boolean)),
+  ];
+  const primaryImg = postersRaw[0] || firstArticleImage(article);
+  const posterUris = postersRaw.map((u) => resolveMediaUrl(u)).filter(Boolean);
+  const activePosterIdx = posterUris.length ? posterIdx % posterUris.length : 0;
+  const coverUri = posterUris[activePosterIdx] || resolveMediaUrl(primaryImg);
+  const gallery = parseJsonArray(article.gallery_urls).filter(
+    (u) => u && u !== primaryImg && !postersRaw.includes(u)
+  );
   const videos = allArticleVideos(article);
 
   const startLabel = formatDate(article.event_start);
@@ -162,9 +170,34 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, session
       ) : null}
 
       {coverUri ? (
-        <Pressable onPress={() => setZoomUri(coverUri)}>
-          <SmartImage uri={coverUri} minRatio={0.5} maxRatio={2.4} style={styles.coverImage} />
-        </Pressable>
+        <View style={{ position: 'relative' }}>
+          <Pressable onPress={() => setZoomUri(coverUri)}>
+            <SmartImage uri={coverUri} minRatio={0.5} maxRatio={2.4} style={styles.coverImage} />
+          </Pressable>
+          {posterUris.length > 1 ? (
+            <>
+              <View style={styles.posterCounterPill}>
+                <Text style={styles.posterCounterText}>
+                  Locandina {activePosterIdx + 1} di {posterUris.length}
+                </Text>
+              </View>
+              <Pressable
+                style={[styles.posterArrowBtn, { left: 8 }]}
+                onPress={() =>
+                  setPosterIdx((i) => (i - 1 + posterUris.length) % posterUris.length)
+                }
+              >
+                <Text style={styles.posterArrowText}>‹</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.posterArrowBtn, { right: 8 }]}
+                onPress={() => setPosterIdx((i) => (i + 1) % posterUris.length)}
+              >
+                <Text style={styles.posterArrowText}>›</Text>
+              </Pressable>
+            </>
+          ) : null}
+        </View>
       ) : null}
 
       {videos.length > 0 ? (
@@ -412,5 +445,37 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
+  },
+  posterCounterPill: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    backgroundColor: 'rgba(155, 27, 32, 0.92)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  posterCounterText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  posterArrowBtn: {
+    position: 'absolute',
+    top: '44%',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(20, 18, 16, 0.84)',
+    borderWidth: 1,
+    borderColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  posterArrowText: {
+    color: '#ffffff',
+    fontSize: 22,
+    lineHeight: 24,
+    fontWeight: '700',
   },
 });

@@ -33,6 +33,68 @@ function coverOrGallery(cover, galleryJson) {
   return firstGalleryUrl(galleryJson);
 }
 
+function parseStringArray(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return [...new Set(raw.map((x) => String(x || '').trim()).filter(Boolean))];
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return [...new Set(parsed.map((x) => String(x || '').trim()).filter(Boolean))];
+      }
+    } catch {
+      return [
+        ...new Set(
+          trimmed
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean)
+        ),
+      ];
+    }
+  }
+  return [];
+}
+
+function resolveCoverFields({
+  coverInput,
+  coverUrlsInput,
+  prevCover = null,
+  prevCoverUrls = null,
+  galleryUrls = null,
+}) {
+  if (coverUrlsInput !== undefined) {
+    let list = parseStringArray(coverUrlsInput);
+    const explicitMain = coverInput !== undefined ? String(coverInput || '').trim() : '';
+    if (explicitMain && !list.includes(explicitMain)) {
+      list = [explicitMain, ...list];
+    }
+    const primary = list[0] || coverOrGallery(explicitMain, galleryUrls);
+    const finalList = primary && !list.length ? [primary] : list;
+    return {
+      coverUrl: primary || null,
+      coverUrlsJson: JSON.stringify(finalList),
+    };
+  }
+
+  const prevList = parseStringArray(prevCoverUrls);
+  const effectiveCover =
+    coverInput !== undefined ? String(coverInput || '').trim() : String(prevCover || '').trim();
+  const mergedList = effectiveCover
+    ? [effectiveCover, ...prevList.filter((u) => u !== effectiveCover)]
+    : prevList;
+  const primary = mergedList[0] || coverOrGallery(effectiveCover, galleryUrls);
+  const finalList = primary && !mergedList.length ? [primary] : mergedList;
+  return {
+    coverUrl: primary || null,
+    coverUrlsJson: finalList.length ? JSON.stringify(finalList) : prevCoverUrls || null,
+  };
+}
+
 function normalizeJsonArrayField(val, { allowEmpty = false } = {}) {
   if (val == null || val === '') return allowEmpty ? '[]' : null;
   if (Array.isArray(val)) {
@@ -85,7 +147,7 @@ router.get('/', async (req, res) => {
   params.push(Number(offset) || 0);
 
   const { rows } = await query(
-    `SELECT id, slug, title, subtitle, body, type, cover_url, gallery_urls, video_url, video_urls,
+    `SELECT id, slug, title, subtitle, body, type, cover_url, cover_urls, gallery_urls, video_url, video_urls,
             location, event_start, event_end, is_sponsored, company_id, published_at, created_at
      FROM articles
      WHERE ${where.join(' AND ')}
@@ -98,13 +160,37 @@ router.get('/', async (req, res) => {
 
 router.get('/slug/:slug', async (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-  const { rows } = await query(
+  let targetSlug = req.params.slug;
+  let { rows } = await query(
     `SELECT a.*, c.name AS company_name, c.logo_url AS company_logo
      FROM articles a
      LEFT JOIN companies c ON c.id = a.company_id
      WHERE a.slug = $1 AND a.status = 'published'`,
-    [req.params.slug]
+    [targetSlug]
   );
+  if (!rows[0]) {
+    try {
+      const { rows: redRows } = await query(
+        `SELECT value FROM site_settings WHERE key = 'slug_redirects_json'`
+      );
+      if (redRows[0]?.value) {
+        const redirects = JSON.parse(redRows[0].value) || {};
+        if (redirects[targetSlug]) {
+          targetSlug = redirects[targetSlug];
+          const redirected = await query(
+            `SELECT a.*, c.name AS company_name, c.logo_url AS company_logo
+             FROM articles a
+             LEFT JOIN companies c ON c.id = a.company_id
+             WHERE a.slug = $1 AND a.status = 'published'`,
+            [targetSlug]
+          );
+          rows = redirected.rows;
+        }
+      }
+    } catch {
+      // ignore redirect lookup errors
+    }
+  }
   if (!rows[0]) return res.status(404).json({ error: 'Articolo non trovato' });
   res.json(rows[0]);
 });
@@ -113,7 +199,7 @@ router.get('/slug/:slug', async (req, res) => {
 router.get('/admin/all', requireStaff, async (_req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   const { rows } = await query(
-    `SELECT id, slug, title, subtitle, body, location, type, status, is_sponsored, cover_url, gallery_urls,
+    `SELECT id, slug, title, subtitle, body, location, type, status, is_sponsored, cover_url, cover_urls, gallery_urls,
             video_url, video_urls, event_start, event_end, published_at, created_at, updated_at
      FROM articles
      ORDER BY updated_at DESC`
@@ -172,13 +258,17 @@ router.post('/', requireStaff, async (req, res) => {
   const publishedAt = status === 'published' ? new Date() : null;
   const galleryUrls = normalizeJsonArrayField(b.gallery_urls, { allowEmpty: true });
   const videoUrls = normalizeJsonArrayField(b.video_urls, { allowEmpty: true });
-  const coverUrl = coverOrGallery(b.cover_url, galleryUrls);
+  const { coverUrl, coverUrlsJson } = resolveCoverFields({
+    coverInput: b.cover_url,
+    coverUrlsInput: b.cover_urls,
+    galleryUrls,
+  });
 
   const { rows } = await query(
     `INSERT INTO articles
-      (slug, title, subtitle, body, type, status, cover_url, gallery_urls, video_url, video_urls,
+      (slug, title, subtitle, body, type, status, cover_url, cover_urls, gallery_urls, video_url, video_urls,
        location, event_start, event_end, is_sponsored, company_id, author_id, published_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
      RETURNING *`,
     [
       slug,
@@ -188,6 +278,7 @@ router.post('/', requireStaff, async (req, res) => {
       b.type || 'notizia',
       status,
       coverUrl,
+      coverUrlsJson,
       galleryUrls,
       b.video_url !== undefined ? b.video_url || null : null,
       videoUrls,
@@ -272,18 +363,21 @@ router.put('/:id', requireStaff, async (req, res) => {
     finalBody = JSON.stringify(mergedMeta);
   }
 
-  const coverUrl = coverOrGallery(
-    b.cover_url !== undefined ? b.cover_url : prev.cover_url,
-    galleryUrls
-  );
+  const { coverUrl, coverUrlsJson } = resolveCoverFields({
+    coverInput: b.cover_url,
+    coverUrlsInput: b.cover_urls,
+    prevCover: prev.cover_url,
+    prevCoverUrls: prev.cover_urls,
+    galleryUrls,
+  });
 
   const { rows } = await query(
     `UPDATE articles SET
       title = $1, subtitle = $2, body = $3, type = $4, status = $5, cover_url = $6,
-      gallery_urls = $7, video_url = $8, video_urls = $9, location = $10,
-      event_start = $11, event_end = $12, is_sponsored = $13,
-      company_id = $14, published_at = $15, updated_at = NOW()
-     WHERE id = $16
+      cover_urls = $7, gallery_urls = $8, video_url = $9, video_urls = $10, location = $11,
+      event_start = $12, event_end = $13, is_sponsored = $14,
+      company_id = $15, published_at = $16, updated_at = NOW()
+     WHERE id = $17
      RETURNING *`,
     [
       b.title ?? prev.title,
@@ -292,6 +386,7 @@ router.put('/:id', requireStaff, async (req, res) => {
       b.type ?? prev.type,
       status,
       coverUrl,
+      coverUrlsJson,
       galleryUrls,
       finalVideoUrl,
       videoUrls,
@@ -305,6 +400,110 @@ router.put('/:id', requireStaff, async (req, res) => {
     ]
   );
   res.json(rows[0]);
+});
+
+/** Admin: unisce un'altra sezione/evento (sourceId) dentro questa sezione (:id), accorpando locandine nel carosello, foto e video */
+router.post('/:id/merge', requireStaff, async (req, res) => {
+  const targetId = req.params.id;
+  const sourceId = String(req.body?.sourceId || '').trim();
+  if (!sourceId || sourceId === targetId) {
+    return res.status(400).json({ error: 'Seleziona una sezione diversa da unire' });
+  }
+
+  const { rows: found } = await query('SELECT * FROM articles WHERE id IN ($1, $2)', [
+    targetId,
+    sourceId,
+  ]);
+  const target = found.find((r) => String(r.id) === String(targetId));
+  const source = found.find((r) => String(r.id) === String(sourceId));
+  if (!target || !source) {
+    return res.status(404).json({ error: 'Una delle due sezioni non è stata trovata' });
+  }
+
+  const mergedCovers = [
+    ...new Set(
+      [
+        target.cover_url,
+        ...parseStringArray(target.cover_urls),
+        source.cover_url,
+        ...parseStringArray(source.cover_urls),
+      ]
+        .map((u) => String(u || '').trim())
+        .filter(Boolean)
+    ),
+  ];
+
+  const mergedGallery = [
+    ...new Set(
+      [...parseStringArray(target.gallery_urls), ...parseStringArray(source.gallery_urls)].filter(
+        (u) => u && !mergedCovers.includes(u)
+      )
+    ),
+  ];
+
+  const mergedVideos = [
+    ...new Set(
+      [
+        target.video_url,
+        ...parseStringArray(target.video_urls),
+        source.video_url,
+        ...parseStringArray(source.video_urls),
+      ]
+        .map((u) => String(u || '').trim())
+        .filter(Boolean)
+    ),
+  ];
+
+  const { rows: updatedRows } = await query(
+    `UPDATE articles
+     SET cover_url = $1,
+         cover_urls = $2,
+         gallery_urls = $3,
+         video_url = $4,
+         video_urls = $5,
+         updated_at = NOW()
+     WHERE id = $6
+     RETURNING *`,
+    [
+      mergedCovers[0] || target.cover_url || null,
+      JSON.stringify(mergedCovers),
+      JSON.stringify(mergedGallery),
+      mergedVideos[0] || null,
+      JSON.stringify(mergedVideos),
+      target.id,
+    ]
+  );
+
+  if (source.slug && target.slug) {
+    await query('UPDATE calendar_entries SET article_slug = $1 WHERE article_slug = $2', [
+      target.slug,
+      source.slug,
+    ]).catch(() => {});
+    await query('UPDATE event_reviews SET article_slug = $1 WHERE article_slug = $2', [
+      target.slug,
+      source.slug,
+    ]).catch(() => {});
+
+    try {
+      let redirects = {};
+      const { rows: redRows } = await query(
+        `SELECT value FROM site_settings WHERE key = 'slug_redirects_json'`
+      );
+      if (redRows[0]?.value) redirects = JSON.parse(redRows[0].value) || {};
+      redirects[source.slug] = target.slug;
+      await query(
+        `INSERT INTO site_settings (key, value, updated_at)
+         VALUES ('slug_redirects_json', $1, NOW())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+        [JSON.stringify(redirects)]
+      );
+    } catch {
+      // ignore redirect save error
+    }
+  }
+
+  await query('DELETE FROM articles WHERE id = $1', [source.id]);
+  res.json(updatedRows[0]);
 });
 
 router.delete('/:id', requireStaff, async (req, res) => {

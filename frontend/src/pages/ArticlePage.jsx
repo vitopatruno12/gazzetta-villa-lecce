@@ -62,6 +62,7 @@ function renderBodyWithLinks(text) {
 export default function ArticlePage() {
   const { slug } = useParams();
   const [article, setArticle] = useState(null);
+  const [posterSlideIdx, setPosterSlideIdx] = useState(0);
   const [wideCover, setWideCover] = useState(false);
   const [zoomIndex, setZoomIndex] = useState(-1);
   const [reviewSummary, setReviewSummary] = useState({ total: 0, average: 0 });
@@ -74,6 +75,7 @@ export default function ArticlePage() {
 
   useEffect(() => {
     setLoading(true);
+    setPosterSlideIdx(0);
     setWideCover(false);
     setZoomIndex(-1);
     setReviewSummary({ total: 0, average: 0 });
@@ -109,7 +111,10 @@ export default function ArticlePage() {
     window.scrollTo(0, 0);
   }, [loading, slug]);
 
-  const gallery = parseJsonArray(article?.gallery_urls).filter((src) => src !== article?.cover_url);
+  const posters = [
+    ...new Set([article?.cover_url, ...parseJsonArray(article?.cover_urls)].filter(Boolean)),
+  ];
+  const gallery = parseJsonArray(article?.gallery_urls).filter((src) => !posters.includes(src));
   const videos = videosOf(article);
 
   useEffect(() => {
@@ -147,7 +152,7 @@ export default function ArticlePage() {
   const back = BACK[article.type] || { to: '/', label: 'Torna alla home' };
   const articleSeo = buildArticleSeo(article);
 
-  const allArticleImages = [article.cover_url, ...gallery]
+  const allArticleImages = [...posters, ...gallery]
     .filter(Boolean)
     .map((u) => toAbsoluteUrl(u));
 
@@ -307,7 +312,53 @@ export default function ArticlePage() {
             {article.company_name && (
               <p className="small text-muted">In collaborazione con {article.company_name}</p>
             )}
-            {article.cover_url ? (
+            {posters.length > 1 ? (
+              <div className="article-poster-carousel mb-4">
+                <div className="article-poster-stage">
+                  <button
+                    type="button"
+                    className="media-card-carousel-btn is-prev"
+                    aria-label="Locandina precedente"
+                    onClick={() =>
+                      setPosterSlideIdx((i) => (i - 1 + posters.length) % posters.length)
+                    }
+                  >
+                    ‹
+                  </button>
+                  <img
+                    src={posters[posterSlideIdx % posters.length]}
+                    alt={`${article.title} – Locandina ${(posterSlideIdx % posters.length) + 1}`}
+                    className="article-poster-carousel-img"
+                  />
+                  <button
+                    type="button"
+                    className="media-card-carousel-btn is-next"
+                    aria-label="Locandina successiva"
+                    onClick={() => setPosterSlideIdx((i) => (i + 1) % posters.length)}
+                  >
+                    ›
+                  </button>
+                  <span className="media-card-carousel-count">
+                    Locandina {(posterSlideIdx % posters.length) + 1} di {posters.length}
+                  </span>
+                </div>
+                <div className="article-poster-thumbs">
+                  {posters.map((pSrc, pIdx) => (
+                    <button
+                      key={`${pSrc}-${pIdx}`}
+                      type="button"
+                      className={`band-album-poster-mini${
+                        pIdx === posterSlideIdx % posters.length ? ' is-active' : ''
+                      }`}
+                      onClick={() => setPosterSlideIdx(pIdx)}
+                      aria-label={`Seleziona locandina ${pIdx + 1}`}
+                    >
+                      <img src={pSrc} alt="" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : article.cover_url ? (
               <img
                 src={article.cover_url}
                 alt={`${article.title} – Villa Comunale Giuseppe Garibaldi Lecce`}

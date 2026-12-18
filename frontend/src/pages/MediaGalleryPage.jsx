@@ -166,8 +166,9 @@ function isAlbumCardEvent(ev, cats) {
   );
 }
 
-function formatBandBadge(photoCount, videoCount, fallback = 'Locandina') {
+function formatBandBadge(posterCount, photoCount, videoCount, fallback = 'Locandina') {
   const parts = [];
+  if (posterCount > 1) parts.push(`${posterCount} locandine`);
   if (photoCount > 0) parts.push(`${photoCount} foto`);
   if (videoCount > 0) parts.push(`${videoCount} video`);
   return parts.length > 0 ? parts.join(' · ') : fallback;
@@ -187,6 +188,7 @@ export default function MediaGalleryPage() {
   const [loading, setLoading] = useState(true);
   const [lightboxState, setLightboxState] = useState(null); // { list: [{src, title, catLabel, slug}], index }
   const [activeBandAlbum, setActiveBandAlbum] = useState(null);
+  const [modalPosterIdx, setModalPosterIdx] = useState(0);
   const [bandMediaTab, setBandMediaTab] = useState('foto');
   const [selectedBandVideo, setSelectedBandVideo] = useState(null);
   const [bandVideoAutoPlay, setBandVideoAutoPlay] = useState(false);
@@ -313,18 +315,32 @@ export default function MediaGalleryPage() {
 
       if (isAlbumCardEvent(ev, cats)) {
         const customCfg = CUSTOM_ALBUM_EVENTS[ev.slug] || null;
-        const cardThumb = customCfg?.thumbSrc || ev.cover_url;
-        const allEventImgs = [...new Set([ev.cover_url, ...parseJsonArray(ev.gallery_urls)].filter(Boolean))];
-        const serataPhotos = allEventImgs.filter((u) => u !== cardThumb);
-        const serataVideos = [...new Set([ev.video_url, ...parseJsonArray(ev.video_urls)].filter(Boolean))];
+        const posters = [
+          ...new Set(
+            [
+              ...(customCfg?.thumbSrc ? [customCfg.thumbSrc] : []),
+              ev.cover_url,
+              ...parseJsonArray(ev.cover_urls),
+            ].filter(Boolean)
+          ),
+        ];
+        const cardThumb = posters[0] || ev.cover_url;
+        const serataPhotos = parseJsonArray(ev.gallery_urls).filter(
+          (u) => u && !posters.includes(u)
+        );
+        const serataVideos = [
+          ...new Set([ev.video_url, ...parseJsonArray(ev.video_urls)].filter(Boolean)),
+        ];
         items.push({
           id: `band-album-${ev.id}`,
           src: cardThumb,
+          posters,
           isBandAlbum: true,
           isPosterFit: !customCfg?.isLogoFit,
           isLogoFit: Boolean(customCfg?.isLogoFit),
           albumMeta: customCfg,
           badgeLabel: formatBandBadge(
+            posters.length,
             serataPhotos.length,
             serataVideos.length,
             customCfg?.isLogoFit ? 'Scheda' : 'Locandina'
@@ -458,9 +474,10 @@ export default function MediaGalleryPage() {
     }
   }
 
-  function handleOpenCard(photo, initialTab = 'foto') {
+  function handleOpenCard(photo, initialTab = 'foto', initialPosterIndex = 0) {
     if (photo.isBandAlbum) {
       setBandMediaTab(initialTab);
+      setModalPosterIdx(initialPosterIndex || 0);
       setSelectedBandVideo(photo.serataVideos?.[0] || null);
       setBandVideoAutoPlay(initialTab === 'video');
       setActiveBandAlbum(photo);
@@ -480,17 +497,26 @@ export default function MediaGalleryPage() {
   }
 
   function openBandImageZoom(band, clickedSrc) {
-    const allBandImages = [band.src, ...band.serataPhotos].filter(Boolean);
+    const bandPosters = band.posters?.length ? band.posters : [band.src].filter(Boolean);
+    const allBandImages = [...bandPosters, ...band.serataPhotos].filter(Boolean);
     const firstCaption = band.isLogoFit ? 'Logo' : 'Locandina';
     const itemWord = band.albumMeta?.fotoTabLabel ? 'Foto' : 'Foto serata';
-    const list = allBandImages.map((imgSrc, idx) => ({
-      id: `${band.id}-zoom-${idx}`,
-      src: imgSrc,
-      eventTitle:
-        idx === 0 ? `${band.eventTitle} · ${firstCaption}` : `${band.eventTitle} · ${itemWord} ${idx}`,
-      eventSlug: band.eventSlug,
-      primaryCategoryLabel: band.primaryCategoryLabel,
-    }));
+    const list = allBandImages.map((imgSrc, idx) => {
+      const isPosterItem = idx < bandPosters.length;
+      const posterSuffix =
+        bandPosters.length > 1
+          ? `${firstCaption} ${idx + 1}/${bandPosters.length}`
+          : firstCaption;
+      return {
+        id: `${band.id}-zoom-${idx}`,
+        src: imgSrc,
+        eventTitle: isPosterItem
+          ? `${band.eventTitle} · ${posterSuffix}`
+          : `${band.eventTitle} · ${itemWord} ${idx - bandPosters.length + 1}`,
+        eventSlug: band.eventSlug,
+        primaryCategoryLabel: band.primaryCategoryLabel,
+      };
+    });
     const startIdx = Math.max(0, allBandImages.indexOf(clickedSrc));
     setLightboxState({ list, index: startIdx });
   }
@@ -640,7 +666,7 @@ export default function MediaGalleryPage() {
                         <MediaPhotoCard
                           key={photo.id}
                           photo={photo}
-                          onOpen={(tab) => handleOpenCard(photo, tab)}
+                          onOpen={(tab, pIdx) => handleOpenCard(photo, tab, pIdx)}
                         />
                       ))}
                     </div>
@@ -665,7 +691,7 @@ export default function MediaGalleryPage() {
                       <MediaPhotoCard
                         key={photo.id}
                         photo={photo}
-                        onOpen={(tab) => handleOpenCard(photo, tab)}
+                        onOpen={(tab, pIdx) => handleOpenCard(photo, tab, pIdx)}
                       />
                     ))}
                   </div>
@@ -718,46 +744,109 @@ export default function MediaGalleryPage() {
             </div>
 
             <div className="band-album-body">
-              <div className="band-album-poster-row">
-                <button
-                  type="button"
-                  className={`band-album-poster-btn${activeBandAlbum.isLogoFit ? ' is-logo' : ''}`}
-                  onClick={() => openBandImageZoom(activeBandAlbum, activeBandAlbum.src)}
-                  aria-label={`Ingrandisci ${activeBandAlbum.eventTitle}`}
-                >
-                  <img
-                    src={activeBandAlbum.src}
-                    alt={activeBandAlbum.eventTitle}
-                  />
-                </button>
-                <div className="band-album-poster-info">
-                  <div className="section-kicker mb-1">
-                    {activeBandAlbum.albumMeta?.posterKicker || 'Locandina ufficiale'}
+              {(() => {
+                const modalPosters = activeBandAlbum.posters?.length
+                  ? activeBandAlbum.posters
+                  : [activeBandAlbum.src].filter(Boolean);
+                const safeIdx = modalPosters.length ? modalPosterIdx % modalPosters.length : 0;
+                const activePosterSrc = modalPosters[safeIdx] || activeBandAlbum.src;
+                return (
+                  <div className="band-album-poster-row">
+                    <div className="band-album-poster-carousel-col">
+                      <div className="band-album-poster-stage">
+                        <button
+                          type="button"
+                          className={`band-album-poster-btn${activeBandAlbum.isLogoFit ? ' is-logo' : ''}`}
+                          onClick={() => openBandImageZoom(activeBandAlbum, activePosterSrc)}
+                          aria-label={`Ingrandisci ${activeBandAlbum.eventTitle}`}
+                        >
+                          <img src={activePosterSrc} alt={activeBandAlbum.eventTitle} />
+                        </button>
+                        {modalPosters.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              className="media-card-carousel-btn is-prev"
+                              aria-label="Locandina precedente"
+                              onClick={() =>
+                                setModalPosterIdx(
+                                  (i) => (i - 1 + modalPosters.length) % modalPosters.length
+                                )
+                              }
+                            >
+                              ‹
+                            </button>
+                            <button
+                              type="button"
+                              className="media-card-carousel-btn is-next"
+                              aria-label="Locandina successiva"
+                              onClick={() =>
+                                setModalPosterIdx((i) => (i + 1) % modalPosters.length)
+                              }
+                            >
+                              ›
+                            </button>
+                            <span className="media-card-carousel-count">
+                              Locandina {safeIdx + 1}/{modalPosters.length}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      {modalPosters.length > 1 && (
+                        <div className="band-album-poster-thumbs" role="tablist">
+                          {modalPosters.map((pSrc, pIdx) => (
+                            <button
+                              key={`${pSrc}-${pIdx}`}
+                              type="button"
+                              className={`band-album-poster-mini${pIdx === safeIdx ? ' is-active' : ''}`}
+                              onClick={() => setModalPosterIdx(pIdx)}
+                              aria-label={`Mostra locandina ${pIdx + 1}`}
+                            >
+                              <img src={pSrc} alt="" loading="lazy" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="band-album-poster-info">
+                      <div className="section-kicker mb-1">
+                        {activeBandAlbum.albumMeta?.posterKicker ||
+                          (modalPosters.length > 1
+                            ? `Locandine ufficiali (${modalPosters.length} date)`
+                            : 'Locandina ufficiale')}
+                      </div>
+                      <h4 className="band-album-section-title">{activeBandAlbum.eventTitle}</h4>
+                      {activeBandAlbum.location && (
+                        <p className="text-muted small mb-2">{activeBandAlbum.location}</p>
+                      )}
+                      <p className="band-album-hint mb-3">
+                        {activeBandAlbum.albumMeta?.hintText ? (
+                          activeBandAlbum.albumMeta.hintText
+                        ) : (
+                          <>
+                            {modalPosters.length > 1 && (
+                              <>
+                                Usa le frecce sulla locandina per scorrere le{' '}
+                                <strong>{modalPosters.length} locandine</strong> delle diverse date.{' '}
+                              </>
+                            )}
+                            Seleziona qui sotto <strong>Foto delle serate</strong> oppure{' '}
+                            <strong>Video delle serate</strong> per consultare tutti i contenuti.
+                          </>
+                        )}
+                      </p>
+                      <Link
+                        to={`/articolo/${activeBandAlbum.eventSlug}`}
+                        className="media-event-link"
+                        onClick={() => setActiveBandAlbum(null)}
+                      >
+                        {activeBandAlbum.albumMeta?.linkLabel ||
+                          'Vai all’approfondimento dell’evento →'}
+                      </Link>
+                    </div>
                   </div>
-                  <h4 className="band-album-section-title">{activeBandAlbum.eventTitle}</h4>
-                  {activeBandAlbum.location && (
-                    <p className="text-muted small mb-2">{activeBandAlbum.location}</p>
-                  )}
-                  <p className="band-album-hint mb-3">
-                    {activeBandAlbum.albumMeta?.hintText ? (
-                      activeBandAlbum.albumMeta.hintText
-                    ) : (
-                      <>
-                        Seleziona qui sotto <strong>Foto delle serate</strong> oppure{' '}
-                        <strong>Video delle serate</strong> per consultare i contenuti live della
-                        band.
-                      </>
-                    )}
-                  </p>
-                  <Link
-                    to={`/articolo/${activeBandAlbum.eventSlug}`}
-                    className="media-event-link"
-                    onClick={() => setActiveBandAlbum(null)}
-                  >
-                    {activeBandAlbum.albumMeta?.linkLabel || 'Vai all’approfondimento della band →'}
-                  </Link>
-                </div>
-              </div>
+                );
+              })()}
 
               <div className="band-album-tabs" role="tablist" aria-label="Foto e Video">
                 <button
@@ -981,6 +1070,17 @@ export default function MediaGalleryPage() {
 }
 
 function MediaPhotoCard({ photo, onOpen }) {
+  const [posterIdx, setPosterIdx] = useState(0);
+  const touchStartXRef = useRef(null);
+
+  const posters =
+    photo.isBandAlbum && Array.isArray(photo.posters) && photo.posters.length > 0
+      ? photo.posters
+      : [photo.src].filter(Boolean);
+  const hasCarousel = posters.length > 1;
+  const safePosterIdx = posters.length ? posterIdx % posters.length : 0;
+  const currentSrc = posters[safePosterIdx] || photo.src;
+
   const badgeText = photo.isBandAlbum
     ? photo.badgeLabel
     : photo.totalInEvent > 1
@@ -989,21 +1089,97 @@ function MediaPhotoCard({ photo, onOpen }) {
 
   const thumbModifier = photo.isLogoFit ? ' is-logo' : photo.isPosterFit ? ' is-poster' : '';
 
+  const prevPoster = (e) => {
+    e.stopPropagation();
+    setPosterIdx((i) => (i - 1 + posters.length) % posters.length);
+  };
+
+  const nextPoster = (e) => {
+    e.stopPropagation();
+    setPosterIdx((i) => (i + 1) % posters.length);
+  };
+
+  const handleTouchStart = (e) => {
+    if (!hasCarousel) return;
+    touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (!hasCarousel || touchStartXRef.current == null) return;
+    const endX = e.changedTouches?.[0]?.clientX;
+    if (typeof endX === 'number') {
+      const dx = endX - touchStartXRef.current;
+      if (Math.abs(dx) > 36) {
+        if (dx < 0) {
+          setPosterIdx((i) => (i + 1) % posters.length);
+        } else {
+          setPosterIdx((i) => (i - 1 + posters.length) % posters.length);
+        }
+      }
+    }
+    touchStartXRef.current = null;
+  };
+
   return (
     <figure className="media-photo-card">
-      <button
-        type="button"
-        className={`media-photo-thumb${thumbModifier}`}
-        onClick={() => onOpen('foto')}
-        aria-label={
-          photo.isBandAlbum
-            ? `Apri foto e video di ${photo.eventTitle}`
-            : `Ingrandisci foto di ${photo.eventTitle}`
-        }
+      <div
+        className="media-photo-thumb-wrap"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
       >
-        <img src={photo.src} alt={photo.eventTitle} loading="lazy" />
-        {badgeText && <span className="media-photo-badge">{badgeText}</span>}
-      </button>
+        <button
+          type="button"
+          className={`media-photo-thumb${thumbModifier}`}
+          onClick={() => onOpen('foto', safePosterIdx)}
+          aria-label={
+            photo.isBandAlbum
+              ? `Apri foto e video di ${photo.eventTitle}`
+              : `Ingrandisci foto di ${photo.eventTitle}`
+          }
+        >
+          <img src={currentSrc} alt={photo.eventTitle} loading="lazy" />
+          {badgeText && <span className="media-photo-badge">{badgeText}</span>}
+        </button>
+
+        {hasCarousel && (
+          <>
+            <span className="media-card-carousel-count">
+              Locandina {safePosterIdx + 1}/{posters.length}
+            </span>
+            <button
+              type="button"
+              className="media-card-carousel-btn is-prev"
+              onClick={prevPoster}
+              aria-label={`Locandina precedente di ${photo.eventTitle}`}
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="media-card-carousel-btn is-next"
+              onClick={nextPoster}
+              aria-label={`Locandina successiva di ${photo.eventTitle}`}
+            >
+              ›
+            </button>
+            <div className="media-card-carousel-dots" role="tablist">
+              {posters.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`media-card-carousel-dot${idx === safePosterIdx ? ' is-active' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPosterIdx(idx);
+                  }}
+                  aria-label={`Locandina ${idx + 1} di ${posters.length}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
       <figcaption className="media-photo-caption">
         {photo.primaryCategoryLabel && (
           <span className="media-photo-cat">{photo.primaryCategoryLabel}</span>
@@ -1013,15 +1189,27 @@ function MediaPhotoCard({ photo, onOpen }) {
             <button
               type="button"
               className="media-photo-title media-photo-title-btn"
-              onClick={() => onOpen('foto')}
+              onClick={() => onOpen('foto', safePosterIdx)}
             >
               {photo.eventTitle}
             </button>
             <div className="band-card-quick-tabs">
+              {hasCarousel && (
+                <>
+                  <button
+                    type="button"
+                    className="band-card-quick-btn"
+                    onClick={nextPoster}
+                  >
+                    Locandine ({posters.length})
+                  </button>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <button
                 type="button"
                 className="band-card-quick-btn"
-                onClick={() => onOpen('foto')}
+                onClick={() => onOpen('foto', safePosterIdx)}
               >
                 Foto ({photo.serataPhotos.length})
               </button>
@@ -1029,7 +1217,7 @@ function MediaPhotoCard({ photo, onOpen }) {
               <button
                 type="button"
                 className="band-card-quick-btn"
-                onClick={() => onOpen('video')}
+                onClick={() => onOpen('video', safePosterIdx)}
               >
                 ▶ Video ({photo.serataVideos.length})
               </button>

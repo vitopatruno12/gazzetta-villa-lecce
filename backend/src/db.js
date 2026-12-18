@@ -19,6 +19,15 @@ const FACEBOOK_VIDEO_URL = 'https://www.facebook.com/watch/?v=886800934367716';
 
 async function ensureArticleVideo() {
   await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS video_url TEXT');
+  await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS video_urls TEXT');
+  await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS cover_urls TEXT');
+  await queryImpl(`
+    CREATE TABLE IF NOT EXISTS site_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
   await queryImpl(
     `INSERT INTO articles
        (slug, title, subtitle, body, type, status, location, video_url, published_at)
@@ -167,8 +176,140 @@ export async function initDb() {
   await ensureClientAccounts();
   await ensureDisplayAdSlots();
   await ensureReviewsAndCollaborations();
+  await ensurePosterCarouselConsolidation();
   await ensureCoverFromGallery();
   await ensureAdminFromEnv();
+}
+
+function parseDbJsonArray(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map((x) => String(x || '').trim()).filter(Boolean);
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.map((x) => String(x || '').trim()).filter(Boolean)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Unisce una tantum le due schede duplicate di Live Violin (locandina rossa 19 dic + locandina verde 13 dic)
+ * in un’unica sezione Archivio dotata di carosello locandine + video della serata.
+ */
+async function ensurePosterCarouselConsolidation() {
+  const { rows: doneFlag } = await queryImpl(
+    `SELECT value FROM site_settings WHERE key = 'merge_live_violin_posters_v1'`
+  );
+  if (doneFlag[0]) return;
+
+  const targetSlug = 'live-violin-speciale-natale-mxoj0bhj';
+  const sourceSlug = 'live-violino-speciale-natale-con-antonio-bellucci-mxiqp76g';
+
+  const { rows: found } = await queryImpl(
+    `SELECT * FROM articles WHERE slug IN ($1, $2)`,
+    [targetSlug, sourceSlug]
+  );
+  const target = found.find((r) => r.slug === targetSlug);
+  const source = found.find((r) => r.slug === sourceSlug);
+
+  if (target && source) {
+    const posters = [
+      ...new Set(
+        [
+          target.cover_url,
+          ...parseDbJsonArray(target.cover_urls),
+          source.cover_url,
+          ...parseDbJsonArray(source.cover_urls),
+        ]
+          .map((u) => String(u || '').trim())
+          .filter(Boolean)
+      ),
+    ];
+
+    const eveningPhotos = [
+      ...new Set(
+        [...parseDbJsonArray(target.gallery_urls), ...parseDbJsonArray(source.gallery_urls)].filter(
+          (u) => u && !posters.includes(u)
+        )
+      ),
+    ];
+
+    const mergedVideos = [
+      ...new Set(
+        [
+          target.video_url,
+          ...parseDbJsonArray(target.video_urls),
+          source.video_url,
+          ...parseDbJsonArray(source.video_urls),
+        ]
+          .map((u) => String(u || '').trim())
+          .filter(Boolean)
+      ),
+    ];
+
+    const mergedSubtitle =
+      (target.subtitle && String(target.subtitle).trim()) ||
+      'Con Antonio Bellucci · Domenica 13 e Sabato 19 dicembre';
+
+    await queryImpl(
+      `UPDATE articles
+       SET cover_url = $1,
+           cover_urls = $2,
+           gallery_urls = $3,
+           video_url = $4,
+           video_urls = $5,
+           subtitle = $6,
+           updated_at = NOW()
+       WHERE id = $7`,
+      [
+        posters[0] || target.cover_url || null,
+        JSON.stringify(posters),
+        JSON.stringify(eveningPhotos),
+        mergedVideos[0] || null,
+        JSON.stringify(mergedVideos),
+        mergedSubtitle,
+        target.id,
+      ]
+    );
+
+    await queryImpl(`UPDATE calendar_entries SET article_slug = $1 WHERE article_slug = $2`, [
+      targetSlug,
+      sourceSlug,
+    ]).catch(() => {});
+    await queryImpl(`UPDATE event_reviews SET article_slug = $1 WHERE article_slug = $2`, [
+      targetSlug,
+      sourceSlug,
+    ]).catch(() => {});
+
+    let redirects = {};
+    const { rows: redRows } = await queryImpl(
+      `SELECT value FROM site_settings WHERE key = 'slug_redirects_json'`
+    );
+    if (redRows[0]?.value) {
+      try {
+        redirects = JSON.parse(redRows[0].value) || {};
+      } catch {
+        redirects = {};
+      }
+    }
+    redirects[sourceSlug] = targetSlug;
+    await queryImpl(
+      `INSERT INTO site_settings (key, value, updated_at)
+       VALUES ('slug_redirects_json', $1, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [JSON.stringify(redirects)]
+    );
+
+    await queryImpl(`DELETE FROM articles WHERE id = $1`, [source.id]);
+  }
+
+  await queryImpl(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES ('merge_live_violin_posters_v1', '1', NOW())
+     ON CONFLICT (key) DO NOTHING`
+  );
 }
 
 /** Se manca la locandina ma c’è almeno una foto in galleria, usa quella in home. */

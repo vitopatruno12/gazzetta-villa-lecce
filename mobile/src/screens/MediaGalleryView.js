@@ -53,6 +53,7 @@ export default function MediaGalleryView({
 }) {
   const [zoomItem, setZoomItem] = useState(null);
   const [albumItem, setAlbumItem] = useState(null);
+  const [cardPosterIdx, setCardPosterIdx] = useState({});
 
   const publicArticles = useMemo(() => articles.filter(isPublicArticle), [articles]);
 
@@ -180,9 +181,21 @@ export default function MediaGalleryView({
       const cats = inferCategoriesForArticle(ev);
       const primaryCat = cats[0] || 'musica';
       const customThumb = customAlbumThumbs[ev.slug] || null;
-      const allImgs = [...new Set([ev.cover_url, ...parseJsonArray(ev.gallery_urls)].filter(Boolean))];
+      const postersRaw = [
+        ...new Set(
+          [
+            ...(customThumb ? [customThumb] : []),
+            ev.cover_url,
+            ...parseJsonArray(ev.cover_urls),
+          ].filter(Boolean)
+        ),
+      ];
+      const eveningImgs = parseJsonArray(ev.gallery_urls).filter(
+        (u) => u && !postersRaw.includes(u)
+      );
+      const allImgs = [...new Set([...postersRaw, ...eveningImgs].filter(Boolean))];
       const evVideos = allArticleVideos(ev).filter((u) => !DEAD_LEGACY_VIDEO_URLS.has(u));
-      const cardSrc = customThumb || firstArticleImage(ev);
+      const cardSrc = postersRaw[0] || firstArticleImage(ev);
 
       // Ogni evento (inclusi tutti i nuovi eventi creati in Admin) con più media o sezione dedicata
       // viene mostrato come album apribile con tutte le sue foto e i suoi video, come sul sito web.
@@ -191,17 +204,21 @@ export default function MediaGalleryView({
         Boolean(cardSrc) &&
         (Boolean(customThumb) ||
           !SLUG_CATEGORIES[ev.slug] ||
+          postersRaw.length > 1 ||
           allImgs.length > 1 ||
           evVideos.length > 0 ||
           cats.includes('musica'));
 
       if (isAlbumEvent) {
         const badgeParts = [];
-        if (allImgs.length > 0) badgeParts.push(`${allImgs.length} foto`);
+        if (postersRaw.length > 1) badgeParts.push(`${postersRaw.length} locandine`);
+        if (eveningImgs.length > 0) badgeParts.push(`${eveningImgs.length} foto`);
         if (evVideos.length > 0) badgeParts.push(`${evVideos.length} video`);
+        const resolvedPosters = postersRaw.map((u) => resolveMediaUrl(u)).filter(Boolean);
         items.push({
           id: `album-${ev.id}`,
           uri: resolveMediaUrl(cardSrc),
+          posters: resolvedPosters,
           slug: ev.slug,
           title: ev.title,
           isBandAlbum: true,
@@ -209,7 +226,7 @@ export default function MediaGalleryView({
           allVideos: evVideos.map((u) => resolveMediaUrl(u)).filter(Boolean),
           categories: cats,
           catLabel: categoryLabelOf(primaryCat),
-          badge: badgeParts.length > 0 ? badgeParts.join(' · ') : 'Scheda',
+          badge: badgeParts.length > 0 ? badgeParts.join(' · ') : 'Locandina',
         });
         continue;
       }
@@ -327,41 +344,80 @@ export default function MediaGalleryView({
         <View style={styles.block}>
           <Text style={styles.sectionHead}>Archivio Eventi e Foto ({filteredPhotos.length})</Text>
           <View style={styles.grid}>
-            {filteredPhotos.map((p) => (
-              <View key={p.id} style={styles.photoCard}>
-                <Pressable
-                  onPress={() => {
-                    if (p.isBandAlbum) setAlbumItem(p);
-                    else setZoomItem(p);
-                  }}
-                >
-                  <SmartImage
-                    uri={p.uri}
-                    defaultRatio={1.25}
-                    minRatio={0.85}
-                    maxRatio={1.5}
-                    bordered={false}
-                  />
-                  {p.badge ? (
-                    <View style={styles.badge}>
-                      <Text style={styles.badgeText}>{p.badge}</Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-                <Pressable
-                  style={styles.photoMeta}
-                  onPress={() => {
-                    if (p.isBandAlbum) setAlbumItem(p);
-                    else onOpenArticle(p.slug);
-                  }}
-                >
-                  {p.catLabel ? <Text style={styles.photoCat}>{p.catLabel}</Text> : null}
-                  <Text style={styles.photoTitle} numberOfLines={2}>
-                    {p.title}
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
+            {filteredPhotos.map((p) => {
+              const pList = p.posters?.length ? p.posters : [p.uri].filter(Boolean);
+              const hasCarousel = pList.length > 1;
+              const curIdx = hasCarousel ? (cardPosterIdx[p.id] || 0) % pList.length : 0;
+              const activeUri = pList[curIdx] || p.uri;
+              return (
+                <View key={p.id} style={styles.photoCard}>
+                  <View style={{ position: 'relative' }}>
+                    <Pressable
+                      onPress={() => {
+                        if (p.isBandAlbum) setAlbumItem(p);
+                        else setZoomItem(p);
+                      }}
+                    >
+                      <SmartImage
+                        uri={activeUri}
+                        defaultRatio={1.25}
+                        minRatio={0.85}
+                        maxRatio={1.5}
+                        bordered={false}
+                      />
+                      {p.badge ? (
+                        <View style={styles.badge}>
+                          <Text style={styles.badgeText}>{p.badge}</Text>
+                        </View>
+                      ) : null}
+                    </Pressable>
+                    {hasCarousel ? (
+                      <>
+                        <View style={styles.carouselCountPill}>
+                          <Text style={styles.carouselCountText}>
+                            {curIdx + 1}/{pList.length}
+                          </Text>
+                        </View>
+                        <Pressable
+                          style={[styles.carouselArrowBtn, { left: 4 }]}
+                          onPress={() =>
+                            setCardPosterIdx((prev) => ({
+                              ...prev,
+                              [p.id]: (curIdx - 1 + pList.length) % pList.length,
+                            }))
+                          }
+                        >
+                          <Text style={styles.carouselArrowText}>‹</Text>
+                        </Pressable>
+                        <Pressable
+                          style={[styles.carouselArrowBtn, { right: 4 }]}
+                          onPress={() =>
+                            setCardPosterIdx((prev) => ({
+                              ...prev,
+                              [p.id]: (curIdx + 1) % pList.length,
+                            }))
+                          }
+                        >
+                          <Text style={styles.carouselArrowText}>›</Text>
+                        </Pressable>
+                      </>
+                    ) : null}
+                  </View>
+                  <Pressable
+                    style={styles.photoMeta}
+                    onPress={() => {
+                      if (p.isBandAlbum) setAlbumItem(p);
+                      else onOpenArticle(p.slug);
+                    }}
+                  >
+                    {p.catLabel ? <Text style={styles.photoCat}>{p.catLabel}</Text> : null}
+                    <Text style={styles.photoTitle} numberOfLines={2}>
+                      {p.title}
+                    </Text>
+                  </Pressable>
+                </View>
+              );
+            })}
           </View>
         </View>
       ) : null}
@@ -712,5 +768,37 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: COLORS.ink,
+  },
+  carouselCountPill: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    backgroundColor: 'rgba(155, 27, 32, 0.92)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  carouselCountText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  carouselArrowBtn: {
+    position: 'absolute',
+    top: '42%',
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(20, 18, 16, 0.82)',
+    borderWidth: 1,
+    borderColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  carouselArrowText: {
+    color: '#ffffff',
+    fontSize: 18,
+    lineHeight: 20,
+    fontWeight: '700',
   },
 });

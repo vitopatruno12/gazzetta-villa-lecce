@@ -5353,4 +5353,158 @@ a.calendar-entry-title:hover {
   }
 }
 
+/* Carosello Locandine in Archivio + Scheda Evento */
+.media-photo-thumb-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.media-card-carousel-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.82);
+  color: #ffffff;
+  font-size: 1.35rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.media-card-carousel-btn:hover {
+  background: var(--red);
+  border-color: #ffffff;
+  transform: translateY(-50%) scale(1.07);
+}
+
+.media-card-carousel-btn.is-prev {
+  left: 0.4rem;
+}
+
+.media-card-carousel-btn.is-next {
+  right: 0.4rem;
+}
+
+.media-card-carousel-count {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.45rem;
+  z-index: 3;
+  padding: 0.15rem 0.5rem;
+  background: rgba(155, 27, 32, 0.92);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+
+.media-card-carousel-dots {
+  position: absolute;
+  bottom: 0.48rem;
+  left: 0.5rem;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.18rem 0.38rem;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.68);
+}
+
+.media-card-carousel-dot {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 999px;
+  border: 1px solid #ffffff;
+  background: rgba(255, 255, 255, 0.35);
+  padding: 0;
+  cursor: pointer;
+}
+
+.media-card-carousel-dot.is-active {
+  background: #ffffff;
+  transform: scale(1.2);
+}
+
+.band-album-poster-carousel-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.band-album-poster-stage {
+  position: relative;
+  width: 100%;
+}
+
+.band-album-poster-thumbs,
+.article-poster-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: center;
+}
+
+.band-album-poster-mini {
+  width: 54px;
+  height: 68px;
+  padding: 2px;
+  border: 2px solid var(--rule);
+  background: #141210;
+  cursor: pointer;
+  overflow: hidden;
+  opacity: 0.72;
+  transition: opacity 0.16s ease, border-color 0.16s ease;
+}
+
+.band-album-poster-mini.is-active,
+.band-album-poster-mini:hover {
+  border-color: var(--red);
+  opacity: 1;
+}
+
+.band-album-poster-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.article-poster-carousel {
+  border: 1px solid var(--rule);
+  background: #f8f5ef;
+  padding: 0.75rem;
+}
+
+.article-poster-stage {
+  position: relative;
+  background: #141210;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  max-height: 560px;
+  overflow: hidden;
+  margin-bottom: 0.65rem;
+}
+
+.article-poster-carousel-img {
+  max-width: 100%;
+  max-height: 540px;
+  object-fit: contain;
+  display: block;
+}
+
+
 
