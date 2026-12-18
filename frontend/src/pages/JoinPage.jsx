@@ -21,6 +21,7 @@ export default function JoinPage() {
   const { user, login } = useClientAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
@@ -33,6 +34,10 @@ export default function JoinPage() {
   async function onSubmit(event) {
     event.preventDefault();
     setError('');
+    if (!privacyAccepted) {
+      setError('Devi prendere visione e accettare l’Informativa sulla Privacy per registrarti.');
+      return;
+    }
     setPending(true);
     try {
       const session = await apiPost('/api/auth/register', form);
@@ -152,6 +157,22 @@ export default function JoinPage() {
             placeholder="Scrivi la comunicazione da inviare…"
             required
           />
+        </div>
+
+        <div className="form-check my-3">
+          <input
+            id="join-privacy"
+            type="checkbox"
+            className="form-check-input"
+            checked={privacyAccepted}
+            onChange={(e) => setPrivacyAccepted(e.target.checked)}
+            required
+          />
+          <label className="form-check-label small" htmlFor="join-privacy">
+            Ho letto l’<Link to="/privacy">Informativa sulla Privacy</Link> e acconsento al
+            trattamento dei dati personali per la registrazione Area Cliente e la gestione della
+            comunicazione inviata. *
+          </label>
         </div>
 
         {error && <p className="paper-form-error">{error}</p>}

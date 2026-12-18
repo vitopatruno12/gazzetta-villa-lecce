@@ -32,3 +32,15 @@ export async function apiAuthGet(path, token) {
   }
   return res.json();
 }
+
+export async function apiAuthDelete(path, token) {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Errore ${res.status}`);
+  }
+  return res.json().catch(() => ({ ok: true }));
+}

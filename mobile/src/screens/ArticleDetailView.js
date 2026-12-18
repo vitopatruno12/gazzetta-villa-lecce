@@ -62,7 +62,7 @@ function LinkedBody({ text }) {
   );
 }
 
-export default function ArticleDetailView({ slug, onBack, onOpenArticle, session }) {
+export default function ArticleDetailView({ slug, onBack, onOpenArticle, onOpenPrivacy, session }) {
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -248,6 +248,7 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, session
             fixedSlug={article.slug}
             fixedTitle={article.title}
             onOpenArticle={onOpenArticle}
+            onOpenPrivacy={onOpenPrivacy}
             session={session}
           />
         </View>

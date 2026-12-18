@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -10,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { apiGet, apiPost } from '../api';
+import { PRIVACY_POLICY_URL } from '../contentSort';
 import { COLORS, SANS, SERIF } from '../theme';
 
 const RATING_LABELS = {
@@ -44,6 +46,7 @@ export function EventReviewsBlock({
   selectedSlug = '',
   onSelectSlug,
   onOpenArticle,
+  onOpenPrivacy,
   session,
 }) {
   const activeSlug = fixedSlug || selectedSlug || '';
@@ -64,6 +67,7 @@ export function EventReviewsBlock({
   const [rating, setRating] = useState(5);
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -120,6 +124,10 @@ export function EventReviewsBlock({
       setError('Scrivi una recensione di almeno 5 caratteri.');
       return;
     }
+    if (!privacyAccepted) {
+      setError('Accetta l’Informativa sulla Privacy per pubblicare la recensione.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -133,6 +141,7 @@ export function EventReviewsBlock({
       });
       setTitle('');
       setComment('');
+      setPrivacyAccepted(false);
       setSuccessMsg('Grazie! La tua recensione è stata pubblicata sul sito e sull’app.');
       setFormOpen(false);
       await loadReviews();
@@ -293,6 +302,32 @@ export function EventReviewsBlock({
             placeholderTextColor={COLORS.muted}
           />
 
+          <View style={styles.consentRow}>
+            <Pressable
+              style={[styles.checkboxBox, privacyAccepted && styles.checkboxBoxChecked]}
+              onPress={() => setPrivacyAccepted((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: privacyAccepted }}
+            >
+              {privacyAccepted ? <Text style={styles.checkboxMark}>✓</Text> : null}
+            </Pressable>
+            <Text style={styles.consentText}>
+              Accetto l’
+              <Text
+                style={styles.consentLink}
+                onPress={() =>
+                  onOpenPrivacy
+                    ? onOpenPrivacy()
+                    : Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})
+                }
+              >
+                Informativa sulla Privacy
+              </Text>{' '}
+              e dichiaro che il commento rispetta le regole di correttezza (contenuti offensivi o
+              spam vengono rimossi dalla redazione). *
+            </Text>
+          </View>
+
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           <Pressable
@@ -341,7 +376,13 @@ export function EventReviewsBlock({
   );
 }
 
-export default function ReviewsView({ onOpenArticle, session, refreshing = false, onRefresh }) {
+export default function ReviewsView({
+  onOpenArticle,
+  onOpenPrivacy,
+  session,
+  refreshing = false,
+  onRefresh,
+}) {
   const [selectedSlug, setSelectedSlug] = useState('');
 
   return (
@@ -362,6 +403,7 @@ export default function ReviewsView({ onOpenArticle, session, refreshing = false
         selectedSlug={selectedSlug}
         onSelectSlug={setSelectedSlug}
         onOpenArticle={onOpenArticle}
+        onOpenPrivacy={onOpenPrivacy}
         session={session}
       />
     </ScrollView>
@@ -544,6 +586,44 @@ const styles = StyleSheet.create({
   },
   textarea: {
     minHeight: 84,
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 12,
+  },
+  checkboxBox: {
+    width: 22,
+    height: 22,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+    flexShrink: 0,
+  },
+  checkboxBoxChecked: {
+    backgroundColor: COLORS.ink,
+  },
+  checkboxMark: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 16,
+  },
+  consentText: {
+    flex: 1,
+    fontFamily: SANS,
+    fontSize: 12,
+    lineHeight: 17,
+    color: COLORS.ink,
+  },
+  consentLink: {
+    color: COLORS.red,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   errorText: {
     fontFamily: SANS,

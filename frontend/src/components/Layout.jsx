@@ -35,6 +35,7 @@ const FOOTER_COLUMNS = [
       { to: '/fai-pubblicita', label: 'Fai pubblicità' },
       { to: '/lavora-con-noi', label: 'Lavora con noi' },
       { href: 'mailto:info@villacomunalelecce.it', label: 'info@villacomunalelecce.it' },
+      { to: '/privacy', label: 'Informativa Privacy (Sito & App)' },
       {
         href: 'https://www.iubenda.com/privacy-policy/97911711',
         className: 'iubenda-white iubenda-noiframe iubenda-embed',
@@ -50,6 +51,7 @@ const FOOTER_COLUMNS = [
         label: 'Cookie Policy',
       },
       { href: '#', className: 'iubenda-cs-preferences-link', label: 'Preferenze Cookie' },
+      { to: '/elimina-account', label: 'Elimina account' },
     ],
   },
 ];

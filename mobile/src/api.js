@@ -77,6 +77,18 @@ export async function apiPost(path, body, token = null) {
   });
 }
 
+export async function apiDelete(path, token = null) {
+  const headers = {
+    Accept: 'application/json',
+    'ngrok-skip-browser-warning': '1',
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetchJsonWithFallback(path, {
+    method: 'DELETE',
+    headers,
+  });
+}
+
 export function apiTrackAdEvent(creativeId, eventType) {
   if (!creativeId || !eventType) return Promise.resolve();
   return apiPost('/api/ads/events', {

@@ -151,4 +151,69 @@ router.get('/me', requireAuth, async (req, res) => {
   res.json(publicUser(rows[0]));
 });
 
+/**
+ * Eliminazione immediata del proprio account Area Cliente (App Mobile & Sito Web — Apple 5.1.1v / Google Play)
+ */
+router.delete('/me', requireAuth, async (req, res) => {
+  const { rows } = await query('SELECT id, email, role FROM users WHERE id = $1', [req.user.id]);
+  const existing = rows[0];
+  if (!existing) return res.status(404).json({ error: 'Account non trovato' });
+  if (existing.role !== 'cliente') {
+    return res
+      .status(403)
+      .json({ error: 'Gli account amministrativi non possono essere eliminati da questa sezione.' });
+  }
+
+  await query('DELETE FROM collaboration_requests WHERE LOWER(email) = LOWER($1)', [
+    existing.email,
+  ]).catch(() => {});
+  await query('DELETE FROM event_reviews WHERE LOWER(author_email) = LOWER($1)', [
+    existing.email,
+  ]).catch(() => {});
+  await query("DELETE FROM users WHERE id = $1 AND role = 'cliente'", [existing.id]);
+
+  res.json({
+    ok: true,
+    message: 'Il tuo account e i dati personali associati sono stati eliminati definitivamente.',
+  });
+});
+
+/**
+ * Eliminazione account tramite pagina web pubblica (/elimina-account — requisito Google Play Console senza app installata)
+ */
+router.post('/delete-account', async (req, res) => {
+  const { email, password } = req.body || {};
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  if (!cleanEmail || !password) {
+    return res.status(400).json({ error: 'Inserisci email e password dell’account da eliminare.' });
+  }
+
+  const { rows } = await query(
+    'SELECT id, email, role, password_hash FROM users WHERE LOWER(email) = $1',
+    [cleanEmail]
+  );
+  const existing = rows[0];
+  if (!existing || !(await bcrypt.compare(String(password), existing.password_hash))) {
+    return res.status(401).json({ error: 'Credenziali non valide o account già eliminato.' });
+  }
+  if (existing.role !== 'cliente') {
+    return res
+      .status(403)
+      .json({ error: 'Gli account amministrativi non possono essere eliminati da questo modulo.' });
+  }
+
+  await query('DELETE FROM collaboration_requests WHERE LOWER(email) = LOWER($1)', [
+    existing.email,
+  ]).catch(() => {});
+  await query('DELETE FROM event_reviews WHERE LOWER(author_email) = LOWER($1)', [
+    existing.email,
+  ]).catch(() => {});
+  await query("DELETE FROM users WHERE id = $1 AND role = 'cliente'", [existing.id]);
+
+  res.json({
+    ok: true,
+    message: 'Il tuo account e i dati personali associati sono stati eliminati definitivamente.',
+  });
+});
+
 export default router;

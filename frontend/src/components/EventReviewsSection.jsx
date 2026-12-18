@@ -79,6 +79,7 @@ export default function EventReviewsSection({
   const [hoverRating, setHoverRating] = useState(0);
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -132,6 +133,10 @@ export default function EventReviewsSection({
       setError('Seleziona l’evento che desideri recensire.');
       return;
     }
+    if (!privacyAccepted) {
+      setError('Accetta l’Informativa sulla Privacy per pubblicare la recensione.');
+      return;
+    }
     setSubmitting(true);
     try {
       await apiPost('/api/reviews', {
@@ -145,6 +150,7 @@ export default function EventReviewsSection({
       setTitle('');
       setComment('');
       setRating(5);
+      setPrivacyAccepted(false);
       setSuccessMsg('Grazie! La tua recensione è stata pubblicata con successo.');
       await loadData();
     } catch (err) {
@@ -329,6 +335,22 @@ export default function EventReviewsSection({
               maxLength={1500}
               required
             />
+          </div>
+
+          <div className="form-check mb-3">
+            <input
+              id="review-privacy"
+              type="checkbox"
+              className="form-check-input"
+              checked={privacyAccepted}
+              onChange={(e) => setPrivacyAccepted(e.target.checked)}
+              required
+            />
+            <label className="form-check-label small" htmlFor="review-privacy">
+              Accetto l’<Link to="/privacy">Informativa sulla Privacy</Link> e dichiaro che il
+              commento rispetta le regole di correttezza (contenuti offensivi o spam vengono
+              rimossi dalla redazione). *
+            </label>
           </div>
 
           {error && <div className="review-alert review-alert-error">{error}</div>}

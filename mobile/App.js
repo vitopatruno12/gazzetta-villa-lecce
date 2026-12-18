@@ -34,8 +34,8 @@ import SmartImage from './src/components/SmartImage';
 import {
   CONTACT_EMAIL,
   COOKIE_POLICY_URL,
+  DELETE_ACCOUNT_URL,
   NATALE_SLUG,
-  PRIVACY_POLICY_URL,
   PROJECT_ARTICLE_SLUG,
   SIDEBAR_VIDEOS_SLUG,
   SOCIALS,
@@ -51,7 +51,7 @@ import {
 } from './src/contentSort';
 import AccountView from './src/screens/AccountView';
 import ArticleDetailView from './src/screens/ArticleDetailView';
-import { AboutView, ContactsView } from './src/screens/InfoViews';
+import { AboutView, ContactsView, PrivacyView } from './src/screens/InfoViews';
 import MediaGalleryView from './src/screens/MediaGalleryView';
 import ProjectView from './src/screens/ProjectView';
 import ReviewsView from './src/screens/ReviewsView';
@@ -775,6 +775,7 @@ function VillaAppContent() {
         open={collabOpen}
         initialCategory={collabCategory}
         onClose={() => setCollabOpen(false)}
+        onOpenPrivacy={() => switchTab('privacy')}
       />
 
       {/* Modal Zoom Locandina Calendario */}
@@ -807,6 +808,7 @@ function VillaAppContent() {
             slug={selectedSlug}
             onBack={() => setSelectedSlug(null)}
             onOpenArticle={openArticle}
+            onOpenPrivacy={() => switchTab('privacy')}
             session={session}
           />
         ) : searchOpen && searchQuery.trim().length > 0 ? (
@@ -833,9 +835,12 @@ function VillaAppContent() {
           <AboutView onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
         ) : activeTab === 'contatti' ? (
           <ContactsView onOpenCollaborate={openCollaborate} onOpenArticle={openArticle} />
+        ) : activeTab === 'privacy' ? (
+          <PrivacyView onOpenAccount={openAccount} />
         ) : activeTab === 'recensioni' ? (
           <ReviewsView
             onOpenArticle={openArticle}
+            onOpenPrivacy={() => switchTab('privacy')}
             session={session}
             refreshing={refreshing}
             onRefresh={() => loadData({ isRefresh: true })}
@@ -856,6 +861,7 @@ function VillaAppContent() {
             initialMode={accountMode}
             onLoginSuccess={(s) => setSession(s)}
             onLogout={() => setSession(null)}
+            onOpenPrivacy={() => switchTab('privacy')}
           />
         ) : loading ? (
           <View style={styles.centered}>
@@ -1446,12 +1452,16 @@ function EditorialFooter({ onSwitchTab, onOpenCollaborate }) {
       </Pressable>
 
       <View style={styles.footerLegalRow}>
-        <Pressable onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}>
+        <Pressable onPress={() => onSwitchTab('privacy')}>
           <Text style={styles.footerLegalLink}>Privacy Policy</Text>
         </Pressable>
         <Text style={styles.footerDot}>·</Text>
         <Pressable onPress={() => Linking.openURL(COOKIE_POLICY_URL).catch(() => {})}>
           <Text style={styles.footerLegalLink}>Cookie Policy</Text>
+        </Pressable>
+        <Text style={styles.footerDot}>·</Text>
+        <Pressable onPress={() => Linking.openURL(DELETE_ACCOUNT_URL).catch(() => {})}>
+          <Text style={styles.footerLegalLink}>Elimina Account</Text>
         </Pressable>
       </View>
     </View>
@@ -2419,6 +2429,8 @@ const styles = StyleSheet.create({
   },
   footerLegalRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
   },

@@ -17,6 +17,8 @@ import SearchPage from './pages/SearchPage';
 import ContactsPage from './pages/ContactsPage';
 import AboutPage from './pages/AboutPage';
 import ReviewsPage from './pages/ReviewsPage';
+import DeleteAccountPage from './pages/DeleteAccountPage';
+import PrivacyPage from './pages/PrivacyPage';
 
 function AnalyticsRouteTracker() {
   const location = useLocation();
@@ -63,6 +65,8 @@ export default function App() {
           <Route path="accedi" element={<LoginPage />} />
           <Route path="adesione" element={<JoinPage />} />
           <Route path="profilo" element={<ProfilePage />} />
+          <Route path="elimina-account" element={<DeleteAccountPage />} />
+          <Route path="privacy" element={<PrivacyPage />} />
           <Route path="cerca" element={<SearchPage />} />
         </Route>
       </Routes>

@@ -73,6 +73,10 @@ export default function LoginPage() {
             Registrati
           </Link>
         </p>
+        <p className="paper-form-note small text-muted mt-1">
+          Vuoi cancellare un account esistente?{' '}
+          <Link to="/elimina-account">Elimina account e dati personali</Link>
+        </p>
       </div>
     </Container>
   );

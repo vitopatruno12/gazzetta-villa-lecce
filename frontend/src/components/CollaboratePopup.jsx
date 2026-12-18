@@ -32,6 +32,7 @@ export default function CollaboratePopup() {
   const [phone, setPhone] = useState('');
   const [category, setCategory] = useState('Musica Live · Band & Artisti');
   const [message, setMessage] = useState('');
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedData, setSubmittedData] = useState(null);
@@ -94,6 +95,10 @@ export default function CollaboratePopup() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+    if (!privacyAccepted) {
+      setError('Spunta il consenso all’Informativa sulla Privacy per inviare il messaggio.');
+      return;
+    }
     setSubmitting(true);
     const snapshot = {
       fullName,
@@ -121,6 +126,7 @@ export default function CollaboratePopup() {
       setEmail('');
       setPhone('');
       setMessage('');
+      setPrivacyAccepted(false);
     } catch (err) {
       setError(err.message || 'Errore durante l’invio della richiesta.');
     } finally {
@@ -327,6 +333,24 @@ export default function CollaboratePopup() {
                         maxLength={2500}
                         required
                       />
+                    </div>
+
+                    <div className="form-check mb-3">
+                      <input
+                        id="collab-privacy"
+                        type="checkbox"
+                        className="form-check-input"
+                        checked={privacyAccepted}
+                        onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                        required
+                      />
+                      <label className="form-check-label small" htmlFor="collab-privacy">
+                        Ho letto l’
+                        <Link to="/privacy" onClick={() => setOpen(false)}>
+                          Informativa sulla Privacy
+                        </Link>{' '}
+                        e acconsento al trattamento dei dati inseriti per ricevere riscontro. *
+                      </label>
                     </div>
 
                     {error && <div className="review-alert review-alert-error">{error}</div>}

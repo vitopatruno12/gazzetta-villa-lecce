@@ -2,7 +2,15 @@ import React from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { resolveMediaUrl } from '../api';
 import SmartImage from '../components/SmartImage';
-import { CONTACT_EMAIL, SOCIALS, STAFF_CONTACTS } from '../contentSort';
+import {
+  CONTACT_EMAIL,
+  COOKIE_POLICY_URL,
+  DELETE_ACCOUNT_URL,
+  IUBENDA_PRIVACY_URL,
+  PRIVACY_POLICY_URL,
+  SOCIALS,
+  STAFF_CONTACTS,
+} from '../contentSort';
 import { COLORS, SANS, SERIF } from '../theme';
 
 const CONTACT_SHOWCASE = [
@@ -178,6 +186,101 @@ export function ContactsView({ onOpenCollaborate, onOpenArticle }) {
             </Text>
           </Pressable>
         ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+export function PrivacyView({ onOpenAccount }) {
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.kicker}>GDPR · Regolamento UE 2016/679</Text>
+      <Text style={styles.heading}>Informativa Privacy & Sicurezza Dati</Text>
+      <Text style={styles.lead}>
+        Informativa sul trattamento dei dati personali per l’app ufficiale «La Villa Comunale»
+        (it.villacomunalelecce.app) e il portale villacomunalelecce.it.
+      </Text>
+
+      <Text style={styles.sectionHead}>1. Titolare del Trattamento</Text>
+      <Text style={styles.paragraphSmall}>
+        Il Titolare del trattamento è Andiamo S.r.l.s., soggetto gestore della programmazione eventi
+        e delle attività presso i Giardini pubblici Giuseppe Garibaldi – Villa Comunale di Lecce
+        (73100 Lecce). Per qualsiasi richiesta relativa alla privacy scrivi a {CONTACT_EMAIL}.
+      </Text>
+
+      <Text style={styles.sectionHead}>2. Dati trattati nell’App Mobile</Text>
+      <Text style={styles.paragraphSmall}>
+        La consultazione di notizie, avvisi, calendario eventi, foto, video e progetto è libera e
+        non richiede registrazione. L’app raccoglie esclusivamente i dati inseriti volontariamente
+        dall’utente nei moduli dedicati:
+      </Text>
+      <View style={styles.infoBox}>
+        <Text style={styles.paragraphSmall}>
+          • Area Cliente / Partner: nome, cognome, ragione sociale, P.IVA (opzionale), città,
+          indirizzo, email, password cifrata e comunicazione iniziale.{'\n'}
+          • Modulo Collabora / Richiedi Info: nome, email, telefono (opzionale), categoria e
+          messaggio.{'\n'}
+          • Recensioni Eventi: nome visualizzato, email di verifica (mai pubblicata), voto e testo
+          della recensione soggetto a moderazione.
+        </Text>
+      </View>
+
+      <Text style={styles.sectionHead}>3. Nessun permesso invasivo né tracciamento</Text>
+      <Text style={styles.paragraphSmall}>
+        L’app «La Villa Comunale» non richiede accesso a fotocamera, microfono, rubrica contatti,
+        posizione GPS o libreria fotografica del telefono, non contiene SDK pubblicitari di terze
+        parti e non effettua tracciamento tra app o siti esterni. Il meteo di Lecce viene mostrato
+        tramite coordinate fisse della città senza rilevare la posizione dell’utente. Tutte le
+        connessioni sono protette tramite cifratura HTTPS/TLS.
+      </Text>
+
+      <Text style={styles.sectionHead}>4. Eliminazione immediata dell’Account e Diritti GDPR</Text>
+      <Text style={styles.paragraphSmall}>
+        Ai sensi degli artt. 15–22 del GDPR puoi accedere ai tuoi dati, rettificarli o cancellarli
+        in qualsiasi momento. Se possiedi un account Area Cliente puoi eliminarlo subito con effetto
+        immediato dall’app (Menu → Area Cliente → Il tuo profilo → «Elimina il mio account») oppure
+        via web anche senza app installata.
+      </Text>
+
+      <View style={styles.actionsRow}>
+        <Pressable
+          style={styles.primaryBtn}
+          onPress={() => onOpenAccount && onOpenAccount('login')}
+        >
+          <Text style={styles.primaryBtnText}>Area Cliente / Elimina dall’App →</Text>
+        </Pressable>
+        <Pressable
+          style={styles.outlineBtn}
+          onPress={() => Linking.openURL(DELETE_ACCOUNT_URL).catch(() => {})}
+        >
+          <Text style={styles.outlineBtnText}>Pagina Web Elimina Account ↗</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.sectionHead}>5. Documenti Ufficiali sul Web & Cookie Policy</Text>
+      <Text style={styles.paragraphSmall}>
+        Consulta in qualsiasi momento le versioni web complete dell’informativa sul dominio
+        ufficiale villacomunalelecce.it e la Cookie Policy:
+      </Text>
+      <View style={styles.actionsRow}>
+        <Pressable
+          style={styles.primaryBtn}
+          onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
+        >
+          <Text style={styles.primaryBtnText}>villacomunalelecce.it/privacy ↗</Text>
+        </Pressable>
+        <Pressable
+          style={styles.outlineBtn}
+          onPress={() => Linking.openURL(IUBENDA_PRIVACY_URL).catch(() => {})}
+        >
+          <Text style={styles.outlineBtnText}>Privacy estesa (Iubenda) ↗</Text>
+        </Pressable>
+        <Pressable
+          style={styles.outlineBtn}
+          onPress={() => Linking.openURL(COOKIE_POLICY_URL).catch(() => {})}
+        >
+          <Text style={styles.outlineBtnText}>Cookie Policy ↗</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );

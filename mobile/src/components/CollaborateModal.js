@@ -26,7 +26,12 @@ export const COLLAB_CATEGORIES = [
   'Redazione, Foto & Associazioni',
 ];
 
-export default function CollaborateModal({ open, initialCategory = '', onClose }) {
+export default function CollaborateModal({
+  open,
+  initialCategory = '',
+  onClose,
+  onOpenPrivacy,
+}) {
   const [fullName, setFullName] = useState('');
   const [organization, setOrganization] = useState('');
   const [email, setEmail] = useState('');
@@ -37,6 +42,7 @@ export default function CollaborateModal({ open, initialCategory = '', onClose }
       : COLLAB_CATEGORIES[0]
   );
   const [message, setMessage] = useState('');
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedData, setSubmittedData] = useState(null);
@@ -65,6 +71,10 @@ export default function CollaborateModal({ open, initialCategory = '', onClose }
       setError('Scrivi un breve messaggio con la tua richiesta o proposta.');
       return;
     }
+    if (!privacyAccepted) {
+      setError('Spunta il consenso all’Informativa sulla Privacy per inviare la richiesta.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -86,6 +96,7 @@ export default function CollaborateModal({ open, initialCategory = '', onClose }
       setEmail('');
       setPhone('');
       setMessage('');
+      setPrivacyAccepted(false);
     } catch (err) {
       setError(err.message || 'Errore durante l’invio della richiesta.');
     } finally {
@@ -204,6 +215,34 @@ export default function CollaborateModal({ open, initialCategory = '', onClose }
                   placeholderTextColor={COLORS.muted}
                 />
 
+                <View style={styles.consentRow}>
+                  <Pressable
+                    style={[styles.checkboxBox, privacyAccepted && styles.checkboxBoxChecked]}
+                    onPress={() => setPrivacyAccepted((v) => !v)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: privacyAccepted }}
+                  >
+                    {privacyAccepted ? <Text style={styles.checkboxMark}>✓</Text> : null}
+                  </Pressable>
+                  <Text style={styles.consentText}>
+                    Ho letto l’
+                    <Text
+                      style={styles.consentLink}
+                      onPress={() => {
+                        if (onOpenPrivacy) {
+                          onClose();
+                          onOpenPrivacy();
+                        } else {
+                          Linking.openURL(PRIVACY_POLICY_URL).catch(() => {});
+                        }
+                      }}
+                    >
+                      Informativa sulla Privacy
+                    </Text>{' '}
+                    e acconsento al trattamento dei dati inseriti per ricevere risposta. *
+                  </Text>
+                </View>
+
                 {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
                 <Pressable
@@ -216,15 +255,6 @@ export default function CollaborateModal({ open, initialCategory = '', onClose }
                   ) : (
                     <Text style={styles.submitBtnText}>Invia alla Villa Comunale →</Text>
                   )}
-                </Pressable>
-
-                <Pressable
-                  style={styles.privacyLink}
-                  onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
-                >
-                  <Text style={styles.privacyLinkText}>
-                    Inviando il modulo accetti il trattamento dei dati secondo la Privacy Policy.
-                  </Text>
                 </Pressable>
               </>
             )}
@@ -373,6 +403,44 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     textDecorationLine: 'underline',
     textAlign: 'center',
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 12,
+  },
+  checkboxBox: {
+    width: 22,
+    height: 22,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+    flexShrink: 0,
+  },
+  checkboxBoxChecked: {
+    backgroundColor: COLORS.ink,
+  },
+  checkboxMark: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 16,
+  },
+  consentText: {
+    flex: 1,
+    fontFamily: SANS,
+    fontSize: 12,
+    lineHeight: 17,
+    color: COLORS.ink,
+  },
+  consentLink: {
+    color: COLORS.red,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   successBox: {
     borderWidth: 1,

@@ -12,7 +12,7 @@ import { EVENT_CATEGORIES } from '../calendarData';
 import {
   CONTACT_EMAIL,
   COOKIE_POLICY_URL,
-  PRIVACY_POLICY_URL,
+  DELETE_ACCOUNT_URL,
   SOCIALS,
   STAFF_CONTACTS,
 } from '../contentSort';
@@ -303,12 +303,16 @@ export default function MobileSideMenu({
             </View>
 
             <View style={styles.legalRow}>
-              <Pressable onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}>
-                <Text style={styles.legalLink}>Privacy Policy</Text>
+              <Pressable onPress={() => goTab('privacy')}>
+                <Text style={styles.legalLink}>Privacy & Dati App</Text>
               </Pressable>
               <Text style={styles.legalDot}>·</Text>
               <Pressable onPress={() => Linking.openURL(COOKIE_POLICY_URL).catch(() => {})}>
                 <Text style={styles.legalLink}>Cookie Policy</Text>
+              </Pressable>
+              <Text style={styles.legalDot}>·</Text>
+              <Pressable onPress={() => Linking.openURL(DELETE_ACCOUNT_URL).catch(() => {})}>
+                <Text style={styles.legalLink}>Elimina Account</Text>
               </Pressable>
             </View>
           </ScrollView>
@@ -493,6 +497,7 @@ const styles = StyleSheet.create({
   },
   legalRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,

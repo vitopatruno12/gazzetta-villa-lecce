@@ -7,8 +7,10 @@ export const SIDEBAR_VIDEOS_SLUG = 'video-sidebar-home';
 export const PROJECT_ARTICLE_SLUG = 'nuovo-volto-villa-comunale-lecce';
 
 export const CONTACT_EMAIL = 'info@villacomunalelecce.it';
-export const PRIVACY_POLICY_URL = 'https://www.iubenda.com/privacy-policy/97911711';
+export const PRIVACY_POLICY_URL = 'https://www.villacomunalelecce.it/privacy';
+export const IUBENDA_PRIVACY_URL = 'https://www.iubenda.com/privacy-policy/97911711';
 export const COOKIE_POLICY_URL = 'https://www.iubenda.com/privacy-policy/97911711/cookie-policy';
+export const DELETE_ACCOUNT_URL = 'https://www.villacomunalelecce.it/elimina-account';
 
 export const STAFF_CONTACTS = [
   {

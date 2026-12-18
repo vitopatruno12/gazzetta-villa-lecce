@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,7 +9,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { apiPost } from '../api';
+import { apiDelete, apiPost, PROD_ORIGIN } from '../api';
+import { PRIVACY_POLICY_URL } from '../contentSort';
 import { COLORS, SANS, SERIF } from '../theme';
 
 const EMPTY_REG = {
@@ -20,6 +22,7 @@ const EMPTY_REG = {
   address: '',
   email: '',
   password: '',
+  communication: '',
 };
 
 const PROFILE_FIELDS = [
@@ -30,6 +33,7 @@ const PROFILE_FIELDS = [
   ['city', 'Città'],
   ['address', 'Indirizzo'],
   ['email', 'Email'],
+  ['communication', 'Comunicazione inviata'],
 ];
 
 export default function AccountView({
@@ -37,17 +41,38 @@ export default function AccountView({
   initialMode = 'login',
   onLoginSuccess,
   onLogout,
+  onOpenPrivacy,
 }) {
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [reg, setReg] = useState(EMPTY_REG);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
+
+  async function handleDeleteMyAccount() {
+    if (!session?.token) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await apiDelete('/api/auth/me', session.token);
+      setConfirmDelete(false);
+      setInfoMsg('Il tuo account e i dati personali associati sono stati eliminati definitivamente.');
+      onLogout();
+    } catch (e) {
+      setError(e.message || 'Errore durante l’eliminazione dell’account.');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   if (session?.user) {
     const u = session.user;
@@ -74,9 +99,58 @@ export default function AccountView({
           ))}
         </View>
 
-        <Pressable style={styles.submitBtn} onPress={onLogout}>
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+        <Pressable style={styles.submitBtn} onPress={onLogout} disabled={deleting}>
           <Text style={styles.submitBtnText}>Esci</Text>
         </Pressable>
+
+        <View style={styles.deleteZone}>
+          <Text style={styles.deleteZoneTitle}>Privacy & Cancellazione Account</Text>
+          <Text style={styles.deleteZoneText}>
+            Puoi eliminare in qualsiasi momento il tuo account Area Cliente e tutti i dati personali
+            associati (anagrafica, contatti e comunicazioni inviate).
+          </Text>
+
+          {!confirmDelete ? (
+            <Pressable
+              style={styles.deleteBtnOutline}
+              onPress={() => {
+                setError('');
+                setConfirmDelete(true);
+              }}
+            >
+              <Text style={styles.deleteBtnOutlineText}>Elimina il mio account</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.confirmBox}>
+              <Text style={styles.confirmWarning}>
+                Confermi l’eliminazione definitiva e immediata del tuo account ({u.email})?
+                L’operazione non può essere annullata.
+              </Text>
+              <View style={styles.confirmActions}>
+                <Pressable
+                  style={styles.cancelBtn}
+                  disabled={deleting}
+                  onPress={() => setConfirmDelete(false)}
+                >
+                  <Text style={styles.cancelBtnText}>Annulla</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.deleteBtnDanger}
+                  disabled={deleting}
+                  onPress={handleDeleteMyAccount}
+                >
+                  {deleting ? (
+                    <ActivityIndicator color="#ffffff" size="small" />
+                  ) : (
+                    <Text style={styles.deleteBtnDangerText}>Conferma eliminazione</Text>
+                  )}
+                </Pressable>
+              </View>
+            </View>
+          )}
+        </View>
       </ScrollView>
     );
   }
@@ -100,6 +174,14 @@ export default function AccountView({
 
   async function handleRegister() {
     setError('');
+    if (!reg.communication.trim()) {
+      setError('Scrivi una breve comunicazione o presentazione da inviare.');
+      return;
+    }
+    if (!privacyAccepted) {
+      setError('Devi prendere visione e accettare l’Informativa sulla Privacy per registrarti.');
+      return;
+    }
     setPending(true);
     try {
       const res = await apiPost('/api/auth/register', reg);
@@ -138,6 +220,7 @@ export default function AccountView({
             placeholder="••••••••"
           />
 
+          {infoMsg ? <Text style={styles.successText}>{infoMsg}</Text> : null}
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           <Pressable style={styles.submitBtn} onPress={handleLogin} disabled={pending}>
@@ -153,12 +236,22 @@ export default function AccountView({
             <Pressable
               onPress={() => {
                 setError('');
+                setInfoMsg('');
                 setMode('register');
               }}
             >
               <Text style={styles.switchNoteLink}>Registrati</Text>
             </Pressable>
           </View>
+
+          <Pressable
+            style={{ marginTop: 14 }}
+            onPress={() => Linking.openURL(`${PROD_ORIGIN}/elimina-account`).catch(() => {})}
+          >
+            <Text style={styles.webDeleteLink}>
+              Richiedi o esegui l’eliminazione di un account esistente →
+            </Text>
+          </Pressable>
         </View>
       ) : (
         <View>
@@ -219,13 +312,49 @@ export default function AccountView({
             keyboardType="email-address"
           />
 
-          <Text style={styles.label}>Password (min. 6 caratteri)</Text>
+          <Text style={styles.label}>Password (min. 6 caratteri) *</Text>
           <TextInput
             style={styles.input}
             value={reg.password}
             onChangeText={(v) => setReg((c) => ({ ...c, password: v }))}
             secureTextEntry
           />
+
+          <Text style={styles.label}>Comunicazione per la Villa Comunale *</Text>
+          <TextInput
+            style={[styles.input, styles.textarea]}
+            value={reg.communication}
+            onChangeText={(v) => setReg((c) => ({ ...c, communication: v }))}
+            multiline
+            textAlignVertical="top"
+            placeholder="Presenta brevemente la tua attività, richiesta o proposta..."
+            placeholderTextColor={COLORS.muted}
+          />
+
+          <View style={styles.consentRow}>
+            <Pressable
+              style={[styles.checkboxBox, privacyAccepted && styles.checkboxBoxChecked]}
+              onPress={() => setPrivacyAccepted((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: privacyAccepted }}
+            >
+              {privacyAccepted ? <Text style={styles.checkboxMark}>✓</Text> : null}
+            </Pressable>
+            <Text style={styles.consentText}>
+              Ho letto l’
+              <Text
+                style={styles.consentLink}
+                onPress={() =>
+                  onOpenPrivacy
+                    ? onOpenPrivacy()
+                    : Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})
+                }
+              >
+                Informativa sulla Privacy
+              </Text>{' '}
+              e acconsento al trattamento dei dati per la gestione dell’account Area Cliente. *
+            </Text>
+          </View>
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -301,6 +430,47 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: COLORS.ink,
   },
+  textarea: {
+    minHeight: 96,
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 14,
+  },
+  checkboxBox: {
+    width: 22,
+    height: 22,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+    flexShrink: 0,
+  },
+  checkboxBoxChecked: {
+    backgroundColor: COLORS.ink,
+  },
+  checkboxMark: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 16,
+  },
+  consentText: {
+    flex: 1,
+    fontFamily: SANS,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: COLORS.ink,
+  },
+  consentLink: {
+    color: COLORS.red,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
   errorText: {
     color: COLORS.red,
     fontSize: 13,
@@ -359,5 +529,99 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.ink,
     marginTop: 2,
+  },
+  successText: {
+    color: '#1f7a39',
+    fontSize: 13.5,
+    fontWeight: '600',
+    marginTop: 10,
+  },
+  webDeleteLink: {
+    fontFamily: SANS,
+    fontSize: 12,
+    color: COLORS.muted,
+    textDecorationLine: 'underline',
+  },
+  deleteZone: {
+    marginTop: 28,
+    paddingTop: 18,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.rule,
+  },
+  deleteZoneTitle: {
+    fontFamily: SANS,
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
+    color: COLORS.red,
+    marginBottom: 4,
+  },
+  deleteZoneText: {
+    fontFamily: SERIF,
+    fontSize: 14,
+    color: COLORS.muted,
+    lineHeight: 20,
+    marginBottom: 12,
+  },
+  deleteBtnOutline: {
+    borderWidth: 1,
+    borderColor: COLORS.red,
+    paddingVertical: 10,
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+  },
+  deleteBtnOutlineText: {
+    color: COLORS.red,
+    fontFamily: SANS,
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  confirmBox: {
+    borderWidth: 1,
+    borderColor: COLORS.red,
+    backgroundColor: '#fff8f8',
+    padding: 12,
+  },
+  confirmWarning: {
+    fontFamily: SERIF,
+    fontSize: 14,
+    color: COLORS.ink,
+    lineHeight: 20,
+    marginBottom: 12,
+  },
+  confirmActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  cancelBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: COLORS.ink,
+    backgroundColor: '#ffffff',
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  cancelBtnText: {
+    color: COLORS.ink,
+    fontFamily: SANS,
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  deleteBtnDanger: {
+    flex: 1,
+    backgroundColor: COLORS.red,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  deleteBtnDangerText: {
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
   },
 });
