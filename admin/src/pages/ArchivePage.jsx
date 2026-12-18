@@ -42,7 +42,7 @@ function parseArrayField(raw) {
 }
 
 function postersOfRow(row) {
-  return [...new Set([row.cover_url, ...parseArrayField(row.cover_urls)].filter(Boolean))];
+  return [...new Set([...parseArrayField(row.cover_urls), row.cover_url].filter(Boolean))];
 }
 
 function mediaCounts(row) {
@@ -258,11 +258,12 @@ export default function ArchivePage() {
                         alt={ev.title}
                         style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                       />
-                      {posters.length > 1 && (
+                      {posters.length >= 1 && (
                         <>
                           <button
                             type="button"
-                            className="btn btn-sm btn-dark position-absolute top-50 start-0 translate-middle-y ms-1 py-0 px-2 opacity-75"
+                            className={`btn btn-sm btn-dark position-absolute top-50 start-0 translate-middle-y ms-1 py-0 px-2${posters.length > 1 ? ' opacity-75' : ' opacity-50'}`}
+                            disabled={posters.length <= 1}
                             onClick={() =>
                               setSlideIdxById((prev) => ({
                                 ...prev,
@@ -275,7 +276,8 @@ export default function ArchivePage() {
                           </button>
                           <button
                             type="button"
-                            className="btn btn-sm btn-dark position-absolute top-50 end-0 translate-middle-y me-1 py-0 px-2 opacity-75"
+                            className={`btn btn-sm btn-dark position-absolute top-50 end-0 translate-middle-y me-1 py-0 px-2${posters.length > 1 ? ' opacity-75' : ' opacity-50'}`}
+                            disabled={posters.length <= 1}
                             onClick={() =>
                               setSlideIdxById((prev) => ({
                                 ...prev,

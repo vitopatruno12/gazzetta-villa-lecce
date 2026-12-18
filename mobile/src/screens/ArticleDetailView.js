@@ -112,7 +112,7 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, session
   }
 
   const postersRaw = [
-    ...new Set([article.cover_url, ...parseJsonArray(article.cover_urls)].filter(Boolean)),
+    ...new Set([...parseJsonArray(article.cover_urls), article.cover_url].filter(Boolean)),
   ];
   const primaryImg = postersRaw[0] || firstArticleImage(article);
   const posterUris = postersRaw.map((u) => resolveMediaUrl(u)).filter(Boolean);

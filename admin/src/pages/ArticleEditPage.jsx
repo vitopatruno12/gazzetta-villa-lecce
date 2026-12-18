@@ -70,7 +70,7 @@ export default function ArticleEditPage() {
         .get(`/api/articles/admin/${id}`)
         .then((a) => {
           const parsedCovers = [
-            ...new Set([a.cover_url, ...parseArrayField(a.cover_urls)].filter(Boolean)),
+            ...new Set([...parseArrayField(a.cover_urls), a.cover_url].filter(Boolean)),
           ];
           const parsedGallery = parseArrayField(a.gallery_urls).filter(
             (u) => !parsedCovers.includes(u)

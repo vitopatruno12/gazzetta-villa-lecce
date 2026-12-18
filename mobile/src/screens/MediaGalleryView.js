@@ -175,39 +175,31 @@ export default function MediaGalleryView({
       'villaggio-di-babbo-natale': '/eventi/villaggio-babbo-natale/locandina.jpg',
     };
 
-    const nonAlbumSlugs = new Set(['un-natale-in-villa', 'musica-live-e-jam-session']);
-
     for (const ev of events) {
       const cats = inferCategoriesForArticle(ev);
       const primaryCat = cats[0] || 'musica';
       const customThumb = customAlbumThumbs[ev.slug] || null;
+      const explicitCovers = parseJsonArray(ev.cover_urls);
       const postersRaw = [
         ...new Set(
-          [
-            ...(customThumb ? [customThumb] : []),
-            ev.cover_url,
-            ...parseJsonArray(ev.cover_urls),
-          ].filter(Boolean)
+          (explicitCovers.length > 0
+            ? [...explicitCovers, ev.cover_url]
+            : [ev.cover_url, ...(customThumb ? [customThumb] : [])]
+          ).filter(Boolean)
         ),
       ];
       const eveningImgs = parseJsonArray(ev.gallery_urls).filter(
-        (u) => u && !postersRaw.includes(u)
+        (u) =>
+          u &&
+          !postersRaw.includes(u) &&
+          !(ev.slug === 'un-natale-in-villa' && u.includes('calendario-natale-ufficiale'))
       );
       const allImgs = [...new Set([...postersRaw, ...eveningImgs].filter(Boolean))];
       const evVideos = allArticleVideos(ev).filter((u) => !DEAD_LEGACY_VIDEO_URLS.has(u));
       const cardSrc = postersRaw[0] || firstArticleImage(ev);
 
-      // Ogni evento (inclusi tutti i nuovi eventi creati in Admin) con più media o sezione dedicata
-      // viene mostrato come album apribile con tutte le sue foto e i suoi video, come sul sito web.
-      const isAlbumEvent =
-        !nonAlbumSlugs.has(ev.slug) &&
-        Boolean(cardSrc) &&
-        (Boolean(customThumb) ||
-          !SLUG_CATEGORIES[ev.slug] ||
-          postersRaw.length > 1 ||
-          allImgs.length > 1 ||
-          evVideos.length > 0 ||
-          cats.includes('musica'));
+      // Tutte le schede evento pubblicate usano la card Archivio col carosello locandine
+      const isAlbumEvent = Boolean(cardSrc) && ev.type === 'evento';
 
       if (isAlbumEvent) {
         const badgeParts = [];
@@ -346,8 +338,9 @@ export default function MediaGalleryView({
           <View style={styles.grid}>
             {filteredPhotos.map((p) => {
               const pList = p.posters?.length ? p.posters : [p.uri].filter(Boolean);
-              const hasCarousel = pList.length > 1;
-              const curIdx = hasCarousel ? (cardPosterIdx[p.id] || 0) % pList.length : 0;
+              const showCarousel = p.isBandAlbum && pList.length >= 1;
+              const canSlide = pList.length > 1;
+              const curIdx = canSlide ? (cardPosterIdx[p.id] || 0) % pList.length : 0;
               const activeUri = pList[curIdx] || p.uri;
               return (
                 <View key={p.id} style={styles.photoCard}>
@@ -371,7 +364,7 @@ export default function MediaGalleryView({
                         </View>
                       ) : null}
                     </Pressable>
-                    {hasCarousel ? (
+                    {showCarousel ? (
                       <>
                         <View style={styles.carouselCountPill}>
                           <Text style={styles.carouselCountText}>
@@ -379,24 +372,38 @@ export default function MediaGalleryView({
                           </Text>
                         </View>
                         <Pressable
-                          style={[styles.carouselArrowBtn, { left: 4 }]}
-                          onPress={() =>
+                          style={[
+                            styles.carouselArrowBtn,
+                            { left: 4, opacity: canSlide ? 1 : 0.5 },
+                          ]}
+                          onPress={() => {
+                            if (!canSlide) {
+                              setAlbumItem(p);
+                              return;
+                            }
                             setCardPosterIdx((prev) => ({
                               ...prev,
                               [p.id]: (curIdx - 1 + pList.length) % pList.length,
-                            }))
-                          }
+                            }));
+                          }}
                         >
                           <Text style={styles.carouselArrowText}>‹</Text>
                         </Pressable>
                         <Pressable
-                          style={[styles.carouselArrowBtn, { right: 4 }]}
-                          onPress={() =>
+                          style={[
+                            styles.carouselArrowBtn,
+                            { right: 4, opacity: canSlide ? 1 : 0.5 },
+                          ]}
+                          onPress={() => {
+                            if (!canSlide) {
+                              setAlbumItem(p);
+                              return;
+                            }
                             setCardPosterIdx((prev) => ({
                               ...prev,
                               [p.id]: (curIdx + 1) % pList.length,
-                            }))
-                          }
+                            }));
+                          }}
                         >
                           <Text style={styles.carouselArrowText}>›</Text>
                         </Pressable>

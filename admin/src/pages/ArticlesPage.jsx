@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Badge, Button, ButtonGroup, Spinner, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, ButtonGroup, Form, Spinner, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, uploadFile } from '../api/client';
 
 const TYPE_LABELS = {
   notizia: 'Comunicato',
@@ -9,6 +9,21 @@ const TYPE_LABELS = {
   avviso: 'Avviso',
   sponsorizzato: 'Sponsorizzato',
 };
+
+function parseArrayField(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter(Boolean);
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function postersOfRow(r) {
+  return [...new Set([...parseArrayField(r.cover_urls), r.cover_url].filter(Boolean))];
+}
 
 function rowTimestamp(r) {
   const raw = r.event_start || r.published_at || r.updated_at || r.created_at || '';
@@ -30,6 +45,9 @@ export default function ArticlesPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [publishingId, setPublishingId] = useState('');
+  const [uploadingId, setUploadingId] = useState('');
+  const [msg, setMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
   const [filterType, setFilterType] = useState('tutti');
   const [sortOrder, setSortOrder] = useState('newest');
 
@@ -50,6 +68,37 @@ export default function ArticlesPage() {
       await load();
     } finally {
       setPublishingId('');
+    }
+  };
+
+  const quickAddPoster = async (row, e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    setUploadingId(row.id);
+    setMsg('');
+    setErrMsg('');
+    try {
+      const uploaded = [];
+      for (const file of files) {
+        const res = await uploadFile(file);
+        if (res?.url) uploaded.push(res.url);
+      }
+      if (!uploaded.length) return;
+      const prev = postersOfRow(row);
+      const next = [...uploaded, ...prev.filter((u) => !uploaded.includes(u))];
+      await api.put(`/api/articles/${row.id}`, {
+        cover_url: next[0],
+        cover_urls: next,
+      });
+      await load();
+      setMsg(
+        `Aggiunta nuova locandina al carosello di «${row.title}» (${next.length} locandine totali)!`
+      );
+    } catch (err) {
+      setErrMsg(err.message || 'Errore caricamento locandina.');
+    } finally {
+      setUploadingId('');
     }
   };
 
@@ -85,6 +134,17 @@ export default function ArticlesPage() {
           </Button>
         </div>
       </div>
+
+      {errMsg && (
+        <Alert variant="danger" dismissible onClose={() => setErrMsg('')}>
+          {errMsg}
+        </Alert>
+      )}
+      {msg && (
+        <Alert variant="success" dismissible onClose={() => setMsg('')}>
+          {msg}
+        </Alert>
+      )}
 
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div className="d-flex flex-wrap gap-2">
@@ -126,58 +186,85 @@ export default function ArticlesPage() {
           <tr>
             <th>Titolo</th>
             <th style={{ width: 130 }}>Data</th>
+            <th>Locandine</th>
             <th>Tipo</th>
             <th>Stato</th>
             <th className="text-end">Azioni</th>
           </tr>
         </thead>
         <tbody>
-          {visibleRows.map((r) => (
-            <tr key={r.id}>
-              <td>
-                <Link to={`/articoli/${r.id}`}>{r.title}</Link>
-                {r.is_sponsored && (
-                  <Badge bg="warning" text="dark" className="ms-2">
-                    Sponsor
-                  </Badge>
-                )}
-              </td>
-              <td className="small text-muted text-nowrap">{formatRowDate(r)}</td>
-              <td>
-                <Badge bg={r.type === 'avviso' ? 'danger' : 'secondary'}>
-                  {TYPE_LABELS[r.type] || r.type}
-                </Badge>
-              </td>
-              <td>
-                {r.status === 'published' ? (
-                  <Badge bg="success">Pubblicato</Badge>
-                ) : r.status === 'draft' ? (
-                  <Badge bg="warning" text="dark">
-                    Bozza (non visibile)
-                  </Badge>
-                ) : (
-                  <Badge bg="secondary">Archiviato</Badge>
-                )}
-              </td>
-              <td className="text-end">
-                <div className="d-inline-flex gap-2">
-                  {r.status !== 'published' && (
-                    <Button
-                      size="sm"
-                      variant="success"
-                      disabled={publishingId === r.id}
-                      onClick={() => publishNow(r.id)}
-                    >
-                      {publishingId === r.id ? 'Pubblicazione…' : 'Pubblica'}
-                    </Button>
+          {visibleRows.map((r) => {
+            const posters = postersOfRow(r);
+            return (
+              <tr key={r.id}>
+                <td>
+                  <Link to={`/articoli/${r.id}`}>{r.title}</Link>
+                  {r.is_sponsored && (
+                    <Badge bg="warning" text="dark" className="ms-2">
+                      Sponsor
+                    </Badge>
                   )}
-                  <Button size="sm" variant="outline-danger" onClick={() => remove(r.id)}>
-                    Elimina
-                  </Button>
-                </div>
-              </td>
-            </tr>
-          ))}
+                </td>
+                <td className="small text-muted text-nowrap">{formatRowDate(r)}</td>
+                <td className="text-nowrap">
+                  <Badge bg={posters.length > 1 ? 'danger' : 'light'} text={posters.length > 1 ? 'light' : 'dark'} className="border">
+                    {posters.length} {posters.length === 1 ? 'locandina' : 'locandine'}
+                  </Badge>
+                </td>
+                <td>
+                  <Badge bg={r.type === 'avviso' ? 'danger' : 'secondary'}>
+                    {TYPE_LABELS[r.type] || r.type}
+                  </Badge>
+                </td>
+                <td>
+                  {r.status === 'published' ? (
+                    <Badge bg="success">Pubblicato</Badge>
+                  ) : r.status === 'draft' ? (
+                    <Badge bg="warning" text="dark">
+                      Bozza (non visibile)
+                    </Badge>
+                  ) : (
+                    <Badge bg="secondary">Archiviato</Badge>
+                  )}
+                </td>
+                <td className="text-end text-nowrap">
+                  <div className="d-inline-flex gap-2 align-items-center">
+                    <Form.Label
+                      className={`btn btn-sm btn-outline-danger mb-0${uploadingId === r.id ? ' disabled' : ''}`}
+                      style={uploadingId === r.id ? { pointerEvents: 'none', opacity: 0.65 } : undefined}
+                      title="Aggiungi una nuova locandina al carosello di questo evento"
+                    >
+                      {uploadingId === r.id ? 'Upload…' : '📷 + Locandina'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        hidden
+                        disabled={uploadingId === r.id}
+                        onChange={(e) => quickAddPoster(r, e)}
+                      />
+                    </Form.Label>
+                    <Button as={Link} to={`/articoli/${r.id}`} size="sm" variant="outline-secondary">
+                      Modifica
+                    </Button>
+                    {r.status !== 'published' && (
+                      <Button
+                        size="sm"
+                        variant="success"
+                        disabled={publishingId === r.id}
+                        onClick={() => publishNow(r.id)}
+                      >
+                        {publishingId === r.id ? 'Pubblicazione…' : 'Pubblica'}
+                      </Button>
+                    )}
+                    <Button size="sm" variant="outline-danger" onClick={() => remove(r.id)}>
+                      Elimina
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </Table>
     </>

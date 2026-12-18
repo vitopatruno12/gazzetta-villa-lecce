@@ -112,7 +112,7 @@ export default function ArticlePage() {
   }, [loading, slug]);
 
   const posters = [
-    ...new Set([article?.cover_url, ...parseJsonArray(article?.cover_urls)].filter(Boolean)),
+    ...new Set([...parseJsonArray(article?.cover_urls), article?.cover_url].filter(Boolean)),
   ];
   const gallery = parseJsonArray(article?.gallery_urls).filter((src) => !posters.includes(src));
   const videos = videosOf(article);

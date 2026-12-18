@@ -5394,6 +5394,14 @@ a.calendar-entry-title:hover {
   right: 0.4rem;
 }
 
+.media-card-carousel-btn.is-single {
+  opacity: 0.52;
+}
+
+.media-card-carousel-btn.is-single:hover {
+  opacity: 0.9;
+}
+
 .media-card-carousel-count {
   position: absolute;
   top: 0.45rem;

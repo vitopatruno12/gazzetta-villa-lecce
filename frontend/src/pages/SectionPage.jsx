@@ -127,22 +127,38 @@ function isForcedWidePoster(url) {
   );
 }
 
-function articleThumbUrl(article) {
-  if (!article) return '';
-  if (article.cover_url) return article.cover_url;
-  if (!article.gallery_urls) return '';
+function articlePostersOf(article) {
+  if (!article) return [];
+  let explicit = [];
+  if (article.cover_urls) {
+    try {
+      const parsed = Array.isArray(article.cover_urls)
+        ? article.cover_urls
+        : JSON.parse(article.cover_urls);
+      if (Array.isArray(parsed)) explicit = parsed.filter(Boolean);
+    } catch {
+      explicit = [];
+    }
+  }
+  const combined = [...new Set([...explicit, article.cover_url].filter(Boolean))];
+  if (combined.length > 0) return combined;
+  if (!article.gallery_urls) return [];
   try {
     const arr = Array.isArray(article.gallery_urls)
       ? article.gallery_urls
       : JSON.parse(article.gallery_urls);
-    return (Array.isArray(arr) ? arr.find(Boolean) : '') || '';
+    const first = Array.isArray(arr) ? arr.find(Boolean) : '';
+    return first ? [first] : [];
   } catch {
-    return '';
+    return [];
   }
 }
 
 function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
-  const thumb = articleThumbUrl(a);
+  const posters = articlePostersOf(a);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const safeIdx = posters.length ? slideIdx % posters.length : 0;
+  const thumb = posters[safeIdx] || '';
   const [wide, setWide] = useState(() => isInitiallyWide(thumb));
   const cats = isEvents ? SLUG_CATEGORIES[a.slug] || [] : [];
   const paragraphs = extractEditorialParagraphs(a.body, 1180);
@@ -159,22 +175,55 @@ function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
   return (
     <li className={itemClass}>
       {thumb && (
-        <Link className="news-thumb" to={`/articolo/${a.slug}`}>
-          <img
-            src={thumb}
-            alt={`${a.title} – Villa Comunale Lecce`}
-            onLoad={(e) => {
-              if (isForcedWidePoster(thumb)) {
-                setWide(true);
-                return;
-              }
-              const { naturalWidth, naturalHeight } = e.currentTarget;
-              if (naturalWidth && naturalHeight) {
-                setWide(naturalWidth / naturalHeight >= 1.15);
-              }
-            }}
-          />
-        </Link>
+        <div className="news-thumb position-relative">
+          <Link className="d-block" to={`/articolo/${a.slug}`}>
+            <img
+              src={thumb}
+              alt={`${a.title} – Villa Comunale Lecce`}
+              onLoad={(e) => {
+                if (isForcedWidePoster(thumb)) {
+                  setWide(true);
+                  return;
+                }
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (naturalWidth && naturalHeight) {
+                  setWide(naturalWidth / naturalHeight >= 1.15);
+                }
+              }}
+            />
+          </Link>
+          {posters.length > 1 && (
+            <>
+              <span className="media-card-carousel-count">
+                Locandina {safeIdx + 1}/{posters.length}
+              </span>
+              <button
+                type="button"
+                className="media-card-carousel-btn is-prev"
+                aria-label="Locandina precedente"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSlideIdx((i) => (i - 1 + posters.length) % posters.length);
+                }}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className="media-card-carousel-btn is-next"
+                aria-label="Locandina successiva"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSlideIdx((i) => (i + 1) % posters.length);
+                }}
+              >
+                ›
+              </button>
+            </>
+          )}
+        </div>
       )}
       <div className="news-item-header">
         {isNext && <span className="news-item-kicker">Prossimo evento</span>}
@@ -249,7 +298,7 @@ export default function SectionPage() {
 
   useEffect(() => {
     setLoading(true);
-    const articlesReq = apiGet(`/api/articles?type=${encodeURIComponent(type)}&limit=50`)
+    const articlesReq = apiGet(`/api/articles?type=${encodeURIComponent(type)}&limit=150`)
       .then((rows) =>
         setArticles(
           (Array.isArray(rows) ? rows : []).filter((a) => a.slug !== 'video-sidebar-home')

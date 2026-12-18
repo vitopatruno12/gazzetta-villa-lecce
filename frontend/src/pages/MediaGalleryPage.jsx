@@ -154,16 +154,12 @@ function parseJsonArray(raw) {
 function isAlbumCardEvent(ev, cats) {
   if (!ev) return false;
   if (CUSTOM_ALBUM_EVENTS[ev.slug]) return true;
-  if (!ev.cover_url) return false;
+  const hasAnyCover = Boolean(ev.cover_url || parseJsonArray(ev.cover_urls).length > 0);
+  if (!hasAnyCover) return false;
   if (BAND_ALBUM_SLUGS.has(ev.slug)) return true;
-  // Qualsiasi evento pubblicato con locandina diventa sezione Archivio
-  // (anche se creata da pannello admin senza foto/video ancora).
-  if (ev.type === 'evento' && ev.slug !== 'musica-live-e-jam-session') return true;
-  return (
-    cats.length === 1 &&
-    cats[0] === 'musica' &&
-    ev.slug !== 'musica-live-e-jam-session'
-  );
+  // Tutte le schede evento pubblicate con locandina usano la card Archivio col carosello locandine
+  if (ev.type === 'evento') return true;
+  return cats.length === 1 && cats[0] === 'musica';
 }
 
 function formatBandBadge(posterCount, photoCount, videoCount, fallback = 'Locandina') {
@@ -196,7 +192,7 @@ export default function MediaGalleryPage() {
 
   useEffect(() => {
     setLoading(true);
-    apiGet('/api/articles?limit=60')
+    apiGet('/api/articles?limit=150')
       .then((rows) => setArticles(Array.isArray(rows) ? rows : []))
       .catch(() => setArticles([]))
       .finally(() => setLoading(false));
@@ -315,18 +311,22 @@ export default function MediaGalleryPage() {
 
       if (isAlbumCardEvent(ev, cats)) {
         const customCfg = CUSTOM_ALBUM_EVENTS[ev.slug] || null;
+        const explicitCovers = parseJsonArray(ev.cover_urls);
+        // Le locandine caricate da Admin hanno sempre la priorità in testa al carosello
         const posters = [
           ...new Set(
-            [
-              ...(customCfg?.thumbSrc ? [customCfg.thumbSrc] : []),
-              ev.cover_url,
-              ...parseJsonArray(ev.cover_urls),
-            ].filter(Boolean)
+            (explicitCovers.length > 0
+              ? [...explicitCovers, ev.cover_url]
+              : [ev.cover_url, ...(customCfg?.thumbSrc ? [customCfg.thumbSrc] : [])]
+            ).filter(Boolean)
           ),
         ];
-        const cardThumb = posters[0] || ev.cover_url;
+        const cardThumb = posters[0] || ev.cover_url || customCfg?.thumbSrc || '';
         const serataPhotos = parseJsonArray(ev.gallery_urls).filter(
-          (u) => u && !posters.includes(u)
+          (u) =>
+            u &&
+            !posters.includes(u) &&
+            !(ev.slug === 'un-natale-in-villa' && u.includes('calendario-natale-ufficiale'))
         );
         const serataVideos = [
           ...new Set([ev.video_url, ...parseJsonArray(ev.video_urls)].filter(Boolean)),
@@ -1077,7 +1077,8 @@ function MediaPhotoCard({ photo, onOpen }) {
     photo.isBandAlbum && Array.isArray(photo.posters) && photo.posters.length > 0
       ? photo.posters
       : [photo.src].filter(Boolean);
-  const hasCarousel = posters.length > 1;
+  const showCarouselUi = photo.isBandAlbum && posters.length >= 1;
+  const canSlide = posters.length > 1;
   const safePosterIdx = posters.length ? posterIdx % posters.length : 0;
   const currentSrc = posters[safePosterIdx] || photo.src;
 
@@ -1087,25 +1088,35 @@ function MediaPhotoCard({ photo, onOpen }) {
       ? `${photo.indexInEvent}/${photo.totalInEvent}`
       : null;
 
-  const thumbModifier = photo.isLogoFit ? ' is-logo' : photo.isPosterFit ? ' is-poster' : '';
+  const isCurrentSlideLogo =
+    photo.isLogoFit && (currentSrc.includes('logo') || currentSrc.includes('holistic-walking'));
+  const thumbModifier = isCurrentSlideLogo ? ' is-logo' : photo.isPosterFit || photo.isBandAlbum ? ' is-poster' : '';
 
   const prevPoster = (e) => {
     e.stopPropagation();
+    if (!canSlide) {
+      onOpen('foto', 0);
+      return;
+    }
     setPosterIdx((i) => (i - 1 + posters.length) % posters.length);
   };
 
   const nextPoster = (e) => {
     e.stopPropagation();
+    if (!canSlide) {
+      onOpen('foto', 0);
+      return;
+    }
     setPosterIdx((i) => (i + 1) % posters.length);
   };
 
   const handleTouchStart = (e) => {
-    if (!hasCarousel) return;
+    if (!canSlide) return;
     touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
   };
 
   const handleTouchEnd = (e) => {
-    if (!hasCarousel || touchStartXRef.current == null) return;
+    if (!canSlide || touchStartXRef.current == null) return;
     const endX = e.changedTouches?.[0]?.clientX;
     if (typeof endX === 'number') {
       const dx = endX - touchStartXRef.current;
@@ -1141,14 +1152,14 @@ function MediaPhotoCard({ photo, onOpen }) {
           {badgeText && <span className="media-photo-badge">{badgeText}</span>}
         </button>
 
-        {hasCarousel && (
+        {showCarouselUi && (
           <>
             <span className="media-card-carousel-count">
               Locandina {safePosterIdx + 1}/{posters.length}
             </span>
             <button
               type="button"
-              className="media-card-carousel-btn is-prev"
+              className={`media-card-carousel-btn is-prev${!canSlide ? ' is-single' : ''}`}
               onClick={prevPoster}
               aria-label={`Locandina precedente di ${photo.eventTitle}`}
             >
@@ -1156,7 +1167,7 @@ function MediaPhotoCard({ photo, onOpen }) {
             </button>
             <button
               type="button"
-              className="media-card-carousel-btn is-next"
+              className={`media-card-carousel-btn is-next${!canSlide ? ' is-single' : ''}`}
               onClick={nextPoster}
               aria-label={`Locandina successiva di ${photo.eventTitle}`}
             >
@@ -1194,18 +1205,14 @@ function MediaPhotoCard({ photo, onOpen }) {
               {photo.eventTitle}
             </button>
             <div className="band-card-quick-tabs">
-              {hasCarousel && (
-                <>
-                  <button
-                    type="button"
-                    className="band-card-quick-btn"
-                    onClick={nextPoster}
-                  >
-                    Locandine ({posters.length})
-                  </button>
-                  <span aria-hidden="true">·</span>
-                </>
-              )}
+              <button
+                type="button"
+                className="band-card-quick-btn"
+                onClick={nextPoster}
+              >
+                Locandine ({posters.length})
+              </button>
+              <span aria-hidden="true">·</span>
               <button
                 type="button"
                 className="band-card-quick-btn"
