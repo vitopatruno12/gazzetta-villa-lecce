@@ -5514,5 +5514,77 @@ a.calendar-entry-title:hover {
   display: block;
 }
 
+/* Matrice Video Archivio (3 colonne come le card evento) */
+.media-video-matrix-thumb {
+  position: relative;
+  background: #141210;
+}
+
+.media-video-matrix-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  background: #141210;
+}
+
+.media-video-matrix-fallback {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at center, #2d2620 0%, #141210 100%);
+}
+
+.media-video-matrix-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background: rgba(155, 27, 32, 0.9);
+  color: #ffffff;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 0.16rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.media-video-matrix-thumb:hover .media-video-matrix-play {
+  transform: translate(-50%, -50%) scale(1.1);
+  background: #b51f25;
+}
+
+.media-video-modal-stage {
+  padding: 0.5rem 2.75rem;
+  min-height: 320px;
+  max-height: 76vh;
+}
+
+.media-video-modal-player {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.media-video-modal-player .native-video-player {
+  max-height: 70vh;
+  width: 100%;
+}
+
+@media (max-width: 575.98px) {
+  .media-video-modal-stage {
+    padding: 0.35rem 0.5rem;
+  }
+}
+
+
 
 

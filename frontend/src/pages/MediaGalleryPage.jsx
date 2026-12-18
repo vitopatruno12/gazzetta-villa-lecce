@@ -183,6 +183,7 @@ export default function MediaGalleryPage() {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [lightboxState, setLightboxState] = useState(null); // { list: [{src, title, catLabel, slug}], index }
+  const [videoModalState, setVideoModalState] = useState(null); // { list: [...videos], index }
   const [activeBandAlbum, setActiveBandAlbum] = useState(null);
   const [modalPosterIdx, setModalPosterIdx] = useState(0);
   const [bandMediaTab, setBandMediaTab] = useState('foto');
@@ -235,14 +236,18 @@ export default function MediaGalleryPage() {
       const artVideoUrls = isSidebarList
         ? orderedSidebarEntries.map((e) => e.url)
         : (mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(Boolean);
-      const cats = SLUG_CATEGORIES[art.slug] || (art.type === 'evento' ? ['musica'] : []);
+      const cats = isSidebarList
+        ? []
+        : SLUG_CATEGORIES[art.slug] || (art.type === 'evento' ? ['musica'] : []);
       const isNatale = art.slug === 'un-natale-in-villa';
       const isBandClip = !isSidebarList && isAlbumCardEvent(art, cats);
+      const artPrimaryCover =
+        parseJsonArray(art.cover_urls)[0] || art.cover_url || undefined;
 
       artVideoUrls.forEach((vUrl, vIdx) => {
         if (seenUrls.has(vUrl)) return;
         seenUrls.add(vUrl);
-        const hasCoverAndVideo = Boolean(art.cover_url && vUrl);
+        const hasCoverAndVideo = Boolean(artPrimaryCover && vUrl);
         let itemTitle = art.title;
         if (isSidebarList) {
           itemTitle = orderedSidebarEntries[vIdx]?.title || `Video dalla Villa Comunale · ${vIdx + 1}`;
@@ -252,9 +257,16 @@ export default function MediaGalleryPage() {
           itemTitle = `${art.title} · Video serata ${vIdx + 1}`;
         }
 
+        const primaryCatLabel = isSidebarList
+          ? 'La Villa'
+          : cats[0]
+            ? categoryLabelOf(cats[0])
+            : 'La Villa';
+
         list.push({
           id: `art-video-${art.id}-${vIdx}`,
           isBandClip,
+          isSidebarVideo: isSidebarList,
           title: itemTitle,
           subtitle: isSidebarList
             ? 'Video pubblicato dalla Villa Comunale di Lecce.'
@@ -262,23 +274,21 @@ export default function MediaGalleryPage() {
               ? 'Dal 5 dicembre al 6 gennaio in Villa Comunale: musica dal vivo, mercatini, spettacoli e attività per famiglie.'
               : art.subtitle || 'Servizio video e approfondimento dalla Villa Comunale di Lecce',
           videoUrl: vUrl,
+          posterUrl: videoPosterOf(vUrl) || (!isSidebarList ? artPrimaryCover : undefined),
+          badgeLabel: primaryCatLabel,
           to: isSidebarList
             ? '/foto?categoria=video'
             : hasCoverAndVideo
               ? `/articolo/${art.slug}#video`
               : `/articolo/${art.slug}`,
           linkLabel: isSidebarList
-            ? 'Archivio Video →'
+            ? 'Tutti i video →'
             : art.type === 'evento'
               ? 'Vai all’evento →'
               : 'Leggi l’articolo →',
           kicker: isSidebarList
             ? 'Video in Evidenza · La Villa'
-            : isNatale
-              ? 'Video Promo · Natale in Villa'
-              : art.type === 'evento'
-                ? 'Video Evento · La Villa'
-                : 'Servizio Video · La Villa',
+            : primaryCatLabel,
           categories: cats,
         });
       });
@@ -291,6 +301,8 @@ export default function MediaGalleryPage() {
         subtitle:
           'Video ufficiale di presentazione degli spazi per eventi, mercatini, laboratori, ludoteca, bar e aree verdi.',
         videoUrl: PROJECT_VIDEO,
+        posterUrl: videoPosterOf(PROJECT_VIDEO),
+        badgeLabel: 'Il Progetto',
         to: PROJECT_PATH,
         linkLabel: 'Scopri il progetto →',
         kicker: 'Video Ufficiale · La Villa',
@@ -398,10 +410,15 @@ export default function MediaGalleryPage() {
 
   const filteredVideos = useMemo(() => {
     if (activeFilter === 'video') return allVideos;
-    const nonBandVideos = allVideos.filter((v) => !v.isBandClip);
-    if (activeFilter === 'tutti') return nonBandVideos;
-    return nonBandVideos.filter((v) => v.categories.includes(activeFilter));
+    if (activeFilter === 'tutti') return allVideos;
+    // Nei filtri di categoria mostra solo i video realmente appartenenti a quella categoria (non quelli generici della sidebar)
+    return allVideos.filter((v) => !v.isSidebarVideo && v.categories.includes(activeFilter));
   }, [allVideos, activeFilter]);
+
+  const displayedVideos = useMemo(() => {
+    if (activeFilter === 'tutti') return filteredVideos.slice(0, 6);
+    return filteredVideos;
+  }, [filteredVideos, activeFilter]);
 
   const filteredPhotos = useMemo(() => {
     if (activeFilter === 'video') return [];
@@ -433,17 +450,35 @@ export default function MediaGalleryPage() {
 
   useEffect(() => {
     setLightboxState(null);
+    setVideoModalState(null);
     setActiveBandAlbum(null);
   }, [activeFilter]);
 
   useEffect(() => {
-    if (!lightboxState && !activeBandAlbum) return undefined;
+    if (!lightboxState && !videoModalState && !activeBandAlbum) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape') {
-        if (lightboxState) {
+        if (videoModalState) {
+          setVideoModalState(null);
+        } else if (lightboxState) {
           setLightboxState(null);
         } else {
           setActiveBandAlbum(null);
+        }
+        return;
+      }
+      if (videoModalState && videoModalState.list.length > 1) {
+        if (e.key === 'ArrowRight') {
+          setVideoModalState((prev) =>
+            prev ? { ...prev, index: (prev.index + 1) % prev.list.length } : null
+          );
+        }
+        if (e.key === 'ArrowLeft') {
+          setVideoModalState((prev) =>
+            prev
+              ? { ...prev, index: (prev.index - 1 + prev.list.length) % prev.list.length }
+              : null
+          );
         }
         return;
       }
@@ -464,7 +499,7 @@ export default function MediaGalleryPage() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxState, activeBandAlbum]);
+  }, [lightboxState, videoModalState, activeBandAlbum]);
 
   function selectFilter(id) {
     if (!id || id === 'tutti') {
@@ -529,6 +564,57 @@ export default function MediaGalleryPage() {
     lightboxState && lightboxState.list[lightboxState.index]
       ? lightboxState.list[lightboxState.index]
       : null;
+
+  const activeVideoModalItem =
+    videoModalState && videoModalState.list[videoModalState.index]
+      ? videoModalState.list[videoModalState.index]
+      : null;
+
+  const isCategoryFilter = activeFilter !== 'tutti' && activeFilter !== 'video';
+
+  const renderVideoMatrixSection = () => {
+    if (!displayedVideos.length) return null;
+    const heading =
+      activeFilter === 'video'
+        ? `Tutti i Video (${filteredVideos.length})`
+        : isCategoryFilter
+          ? `Video · ${activeFilterObj.label} (${filteredVideos.length})`
+          : `Video in evidenza (${displayedVideos.length} di ${filteredVideos.length})`;
+
+    return (
+      <section className="media-section" aria-label="Video degli eventi e della Villa">
+        <div className="media-section-head">
+          <h2 className="section-head mb-0">{heading}</h2>
+          {activeFilter !== 'video' && (
+            <button
+              type="button"
+              className="media-see-all-btn"
+              onClick={() => selectFilter('video')}
+            >
+              Tutti i video ({allVideos.length}) →
+            </button>
+          )}
+        </div>
+
+        <div className="media-photo-grid media-video-grid">
+          {displayedVideos.map((video, vIdx) => (
+            <MediaVideoMatrixCard
+              key={video.id}
+              video={video}
+              index={vIdx}
+              total={displayedVideos.length}
+              onPlay={() =>
+                setVideoModalState({
+                  list: displayedVideos,
+                  index: vIdx,
+                })
+              }
+            />
+          ))}
+        </div>
+      </section>
+    );
+  };
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -600,44 +686,8 @@ export default function MediaGalleryPage() {
             </div>
           ) : (
             <>
-              {filteredVideos.length > 0 && (
-                <section className="media-section" aria-label="Video degli eventi e della Villa">
-                  <div className="media-section-head">
-                    <h2 className="section-head mb-0">
-                      {activeFilter === 'video'
-                        ? `Tutti i Video (${filteredVideos.length})`
-                        : 'Video in evidenza'}
-                    </h2>
-                    {activeFilter !== 'video' && (
-                      <button
-                        type="button"
-                        className="media-see-all-btn"
-                        onClick={() => selectFilter('video')}
-                      >
-                        Solo video →
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="media-video-list">
-                    {filteredVideos.map((video) => (
-                      <article className="media-video-card" key={video.id}>
-                        <div className="section-kicker mb-1">{video.kicker}</div>
-                        <h3 className="media-video-title">
-                          <Link to={video.to}>{video.title}</Link>
-                        </h3>
-                        {video.subtitle && <p className="media-video-sub">{video.subtitle}</p>}
-                        <VideoPlayer url={video.videoUrl} poster={video.posterUrl} title={video.title} />
-                        <div className="media-video-foot">
-                          <Link to={video.to} className="media-event-link">
-                            {video.linkLabel}
-                          </Link>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              )}
+              {/* Su "Tutto" o "▶ Video" la matrice video sta in alto; sulle singole categorie (es. Musica & Live) stanno PRIMA le schede evento e subito sotto la matrice video della categoria */}
+              {!isCategoryFilter && renderVideoMatrixSection()}
 
               {activeFilter === 'video' ? null : activeFilter === 'tutti' ? (
                 groupedPhotoSections.map((sec) => (
@@ -696,11 +746,13 @@ export default function MediaGalleryPage() {
                     ))}
                   </div>
                 </section>
-              ) : (
+              ) : !displayedVideos.length ? (
                 <p className="text-muted py-4">
                   Nessun contenuto multimediale presente in questa categoria al momento.
                 </p>
-              )}
+              ) : null}
+
+              {isCategoryFilter && renderVideoMatrixSection()}
             </>
           )}
         </Col>
@@ -1065,7 +1117,163 @@ export default function MediaGalleryPage() {
           </div>
         </div>
       )}
+
+      {activeVideoModalItem && (
+        <div
+          className="media-lightbox media-lightbox-topmost"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeVideoModalItem.title}
+          onClick={() => setVideoModalState(null)}
+        >
+          <div className="media-lightbox-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="media-lightbox-top">
+              <div>
+                <span className="section-kicker">{activeVideoModalItem.kicker}</span>
+                <h3 className="media-lightbox-title">{activeVideoModalItem.title}</h3>
+              </div>
+              <button
+                type="button"
+                className="media-lightbox-close"
+                aria-label="Chiudi video"
+                onClick={() => setVideoModalState(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="media-lightbox-stage media-video-modal-stage">
+              {videoModalState.list.length > 1 && (
+                <button
+                  type="button"
+                  className="media-lightbox-nav media-lightbox-prev"
+                  aria-label="Video precedente"
+                  onClick={() =>
+                    setVideoModalState((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            index: (prev.index - 1 + prev.list.length) % prev.list.length,
+                          }
+                        : null
+                    )
+                  }
+                >
+                  ‹
+                </button>
+              )}
+              <div className="media-video-modal-player">
+                <VideoPlayer
+                  key={activeVideoModalItem.videoUrl}
+                  url={activeVideoModalItem.videoUrl}
+                  poster={activeVideoModalItem.posterUrl}
+                  title={activeVideoModalItem.title}
+                  autoPlay
+                />
+              </div>
+              {videoModalState.list.length > 1 && (
+                <button
+                  type="button"
+                  className="media-lightbox-nav media-lightbox-next"
+                  aria-label="Video successivo"
+                  onClick={() =>
+                    setVideoModalState((prev) =>
+                      prev ? { ...prev, index: (prev.index + 1) % prev.list.length } : null
+                    )
+                  }
+                >
+                  ›
+                </button>
+              )}
+            </div>
+
+            <div className="media-lightbox-foot">
+              <span className="media-lightbox-count">
+                Video {videoModalState.index + 1} di {videoModalState.list.length}
+              </span>
+              {activeVideoModalItem.to && activeVideoModalItem.to !== '/foto?categoria=video' && (
+                <Link
+                  to={activeVideoModalItem.to}
+                  className="media-event-link"
+                  onClick={() => setVideoModalState(null)}
+                >
+                  {activeVideoModalItem.linkLabel || 'Vai alla scheda →'}
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </Container>
+  );
+}
+
+function isDirectVideoPath(url) {
+  if (!url) return false;
+  return /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(String(url));
+}
+
+function MediaVideoMatrixCard({ video, index, total, onPlay }) {
+  const directVideo = isDirectVideoPath(video.videoUrl);
+  const previewSrc = directVideo ? `${video.videoUrl}#t=0.15` : null;
+
+  return (
+    <figure className="media-photo-card media-video-matrix-card">
+      <div className="media-photo-thumb-wrap">
+        <button
+          type="button"
+          className="media-photo-thumb is-poster media-video-matrix-thumb"
+          onClick={onPlay}
+          aria-label={`Riproduci video: ${video.title}`}
+        >
+          {directVideo ? (
+            <video
+              className="media-video-matrix-preview"
+              src={previewSrc}
+              poster={video.posterUrl}
+              preload="metadata"
+              muted
+              playsInline
+            />
+          ) : video.posterUrl ? (
+            <img src={video.posterUrl} alt={video.title} loading="lazy" />
+          ) : (
+            <div className="media-video-matrix-fallback" />
+          )}
+          <span className="media-video-matrix-play" aria-hidden="true">
+            ▶
+          </span>
+          {video.badgeLabel && <span className="media-photo-badge">{video.badgeLabel}</span>}
+        </button>
+        <span className="media-card-carousel-count">
+          ▶ Video {index + 1}/{total}
+        </span>
+      </div>
+
+      <figcaption className="media-photo-caption">
+        <span className="media-photo-cat">{video.kicker}</span>
+        <button
+          type="button"
+          className="media-photo-title media-photo-title-btn"
+          onClick={onPlay}
+        >
+          {video.title}
+        </button>
+        <div className="band-card-quick-tabs">
+          <button type="button" className="band-card-quick-btn" onClick={onPlay}>
+            ▶ Guarda video
+          </button>
+          {video.to && video.to !== '/foto?categoria=video' && (
+            <>
+              <span aria-hidden="true">·</span>
+              <Link to={video.to} className="band-card-quick-btn text-decoration-none">
+                {video.linkLabel || 'Scheda →'}
+              </Link>
+            </>
+          )}
+        </div>
+      </figcaption>
+    </figure>
   );
 }
 

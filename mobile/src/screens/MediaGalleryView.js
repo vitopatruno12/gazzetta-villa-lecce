@@ -77,7 +77,8 @@ export default function MediaGalleryView({
           videoUrl: resolveMediaUrl(rawUrl),
           slug: null,
           kicker: 'Video in Evidenza · La Villa',
-          categories: ['musica'],
+          categories: [],
+          isSidebarVideo: true,
         });
       });
     }
@@ -253,8 +254,10 @@ export default function MediaGalleryView({
 
   const filteredVideos = useMemo(() => {
     if (activeCategory === 'tutti' || activeCategory === 'video') return videos;
-    return videos.filter((v) => v.categories.includes(activeCategory));
+    return videos.filter((v) => !v.isSidebarVideo && v.categories.includes(activeCategory));
   }, [videos, activeCategory]);
+
+  const isCategoryOnly = activeCategory !== 'tutti' && activeCategory !== 'video';
 
   const filteredPhotos = useMemo(() => {
     if (activeCategory === 'video') return [];
@@ -295,33 +298,45 @@ export default function MediaGalleryView({
         })}
       </ScrollView>
 
-      {filteredVideos.length > 0 ? (
+      {!isCategoryOnly && filteredVideos.length > 0 ? (
         <View style={styles.block}>
           <Text style={styles.sectionHead}>
             {activeCategory === 'video'
               ? `Tutti i Video (${filteredVideos.length})`
               : `Video in evidenza (${Math.min(filteredVideos.length, 6)})`}
           </Text>
-          {(activeCategory === 'video' ? filteredVideos : filteredVideos.slice(0, 6)).map((vid) => (
-            <View key={vid.id} style={styles.videoCard}>
-              <Text style={styles.kicker}>{vid.kicker}</Text>
-              <Text style={styles.videoTitle}>{vid.title}</Text>
-              {vid.subtitle ? <Text style={styles.videoSub}>{vid.subtitle}</Text> : null}
-              <View style={styles.videoActions}>
-                <Pressable
-                  style={styles.playBtn}
-                  onPress={() => vid.videoUrl && Linking.openURL(vid.videoUrl).catch(() => {})}
-                >
-                  <Text style={styles.playBtnText}>▶ Guarda il video</Text>
-                </Pressable>
-                {vid.slug ? (
-                  <Pressable style={styles.linkBtn} onPress={() => onOpenArticle(vid.slug)}>
-                    <Text style={styles.linkBtnText}>Scheda →</Text>
+          <View style={styles.grid}>
+            {(activeCategory === 'video' ? filteredVideos : filteredVideos.slice(0, 6)).map(
+              (vid, vIdx) => (
+                <View key={vid.id} style={styles.photoCard}>
+                  <Pressable
+                    style={styles.videoMatrixBox}
+                    onPress={() => vid.videoUrl && Linking.openURL(vid.videoUrl).catch(() => {})}
+                  >
+                    <View style={styles.carouselCountPill}>
+                      <Text style={styles.carouselCountText}>▶ Video {vIdx + 1}</Text>
+                    </View>
+                    <View style={styles.videoMatrixPlayCircle}>
+                      <Text style={styles.videoMatrixPlayIcon}>▶</Text>
+                    </View>
                   </Pressable>
-                ) : null}
-              </View>
-            </View>
-          ))}
+                  <View style={styles.photoMeta}>
+                    <Text style={styles.photoCat} numberOfLines={1}>
+                      {vid.kicker}
+                    </Text>
+                    <Text style={styles.photoTitle} numberOfLines={2}>
+                      {vid.title}
+                    </Text>
+                    <Pressable
+                      onPress={() => vid.videoUrl && Linking.openURL(vid.videoUrl).catch(() => {})}
+                    >
+                      <Text style={[styles.photoCat, { marginTop: 4 }]}>▶ Guarda video</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              )
+            )}
+          </View>
           {activeCategory !== 'video' && filteredVideos.length > 6 ? (
             <Pressable style={styles.allVidBtn} onPress={() => onChangeCategory('video')}>
               <Text style={styles.allVidBtnText}>
@@ -425,6 +440,44 @@ export default function MediaGalleryView({
                 </View>
               );
             })}
+          </View>
+        </View>
+      ) : null}
+
+      {isCategoryOnly && filteredVideos.length > 0 ? (
+        <View style={styles.block}>
+          <Text style={styles.sectionHead}>
+            Video della categoria ({filteredVideos.length})
+          </Text>
+          <View style={styles.grid}>
+            {filteredVideos.map((vid, vIdx) => (
+              <View key={vid.id} style={styles.photoCard}>
+                <Pressable
+                  style={styles.videoMatrixBox}
+                  onPress={() => vid.videoUrl && Linking.openURL(vid.videoUrl).catch(() => {})}
+                >
+                  <View style={styles.carouselCountPill}>
+                    <Text style={styles.carouselCountText}>▶ Video {vIdx + 1}</Text>
+                  </View>
+                  <View style={styles.videoMatrixPlayCircle}>
+                    <Text style={styles.videoMatrixPlayIcon}>▶</Text>
+                  </View>
+                </Pressable>
+                <View style={styles.photoMeta}>
+                  <Text style={styles.photoCat} numberOfLines={1}>
+                    {vid.kicker}
+                  </Text>
+                  <Text style={styles.photoTitle} numberOfLines={2}>
+                    {vid.title}
+                  </Text>
+                  <Pressable
+                    onPress={() => vid.videoUrl && Linking.openURL(vid.videoUrl).catch(() => {})}
+                  >
+                    <Text style={[styles.photoCat, { marginTop: 4 }]}>▶ Guarda video</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ))}
           </View>
         </View>
       ) : null}
@@ -807,5 +860,29 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 20,
     fontWeight: '700',
+  },
+  videoMatrixBox: {
+    width: '100%',
+    height: 128,
+    backgroundColor: '#141210',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  videoMatrixPlayCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(155, 27, 32, 0.92)',
+    borderWidth: 2,
+    borderColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  videoMatrixPlayIcon: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '700',
+    marginLeft: 2,
   },
 });
