@@ -149,6 +149,59 @@ async function upsertSetting(key, value) {
   );
 }
 
+async function loadUpcomingBannerConfig() {
+  const { rows } = await query(
+    `SELECT key, value
+     FROM site_settings
+     WHERE key IN ('upcoming_banner_enabled', 'upcoming_banner_popup_enabled', 'upcoming_banner_hidden_keys')`
+  );
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+  const enabled = map.get('upcoming_banner_enabled') !== '0';
+  const popupEnabled = map.get('upcoming_banner_popup_enabled') !== '0';
+  let hiddenKeys = [];
+  try {
+    const parsed = JSON.parse(map.get('upcoming_banner_hidden_keys') || '[]');
+    if (Array.isArray(parsed)) {
+      hiddenKeys = [...new Set(parsed.map((k) => String(k || '').trim()).filter(Boolean))];
+    }
+  } catch {
+    hiddenKeys = [];
+  }
+  return { enabled, popupEnabled, hiddenKeys };
+}
+
+/** Pubblico: impostazioni banner "I Prossimi Eventi a Breve" */
+router.get('/upcoming-banner', async (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  try {
+    const cfg = await loadUpcomingBannerConfig();
+    res.json(cfg);
+  } catch {
+    res.json({ enabled: true, popupEnabled: true, hiddenKeys: [] });
+  }
+});
+
+/** Admin: salva impostazioni / eventi annullati o nascosti dal banner prossimi eventi */
+router.put('/upcoming-banner', requireStaff, async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (b.enabled !== undefined) {
+      await upsertSetting('upcoming_banner_enabled', b.enabled ? '1' : '0');
+    }
+    if (b.popupEnabled !== undefined) {
+      await upsertSetting('upcoming_banner_popup_enabled', b.popupEnabled ? '1' : '0');
+    }
+    if (Array.isArray(b.hiddenKeys)) {
+      const clean = [...new Set(b.hiddenKeys.map((k) => String(k || '').trim()).filter(Boolean))];
+      await upsertSetting('upcoming_banner_hidden_keys', JSON.stringify(clean));
+    }
+    const updated = await loadUpcomingBannerConfig();
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Errore salvataggio banner prossimi eventi' });
+  }
+});
+
 /** Pubblico: calendari raggruppati per periodo */
 router.get('/', async (_req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate');

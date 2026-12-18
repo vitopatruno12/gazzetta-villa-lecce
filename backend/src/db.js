@@ -1022,9 +1022,41 @@ async function ensureDecemberConcerts() {
   await queryImpl(
     `UPDATE articles SET video_url = NULL WHERE slug = 'nitecity' AND video_url = '/video/sabati-in-villa.mp4'`
   );
-  // Seed solo al primo inserimento: dopo l’admin è la fonte di verità
-  // (testo, stato, media). Non riscrivere nulla su eventi già presenti.
+
+  // Pulizia una tantum dell'evento annullato "Le Circostanze" (già rimosso dal calendario dall'admin)
+  const { rows: circCleanup } = await queryImpl(
+    `SELECT value FROM site_settings WHERE key = 'cleanup_cancelled_le_circostanze_v1'`
+  );
+  if (!circCleanup[0]) {
+    await queryImpl(`DELETE FROM articles WHERE slug = 'le-circostanze'`);
+    await queryImpl(`DELETE FROM calendar_entries WHERE article_slug = 'le-circostanze'`);
+    await queryImpl(
+      `INSERT INTO site_settings (key, value, updated_at)
+       VALUES ('cleanup_cancelled_le_circostanze_v1', '1', NOW())
+       ON CONFLICT (key) DO NOTHING`
+    );
+  }
+
+  // Seed iniziale eseguito SOLO una volta su database nuovo: gli eventi eliminati in Admin non vengono mai ricreati ai riavvii
+  const { rows: seedFlag } = await queryImpl(
+    `SELECT value FROM site_settings WHERE key = 'initial_articles_seeded_v1'`
+  );
+  if (seedFlag[0]) return;
+
+  const { rows: existingEventsCount } = await queryImpl(
+    `SELECT COUNT(*)::int AS n FROM articles WHERE type = 'evento' AND slug <> 'video-sidebar-home'`
+  );
+  if ((existingEventsCount[0]?.n || 0) > 0) {
+    await queryImpl(
+      `INSERT INTO site_settings (key, value, updated_at)
+       VALUES ('initial_articles_seeded_v1', '1', NOW())
+       ON CONFLICT (key) DO NOTHING`
+    );
+    return;
+  }
+
   for (const concert of DECEMBER_CONCERTS) {
+    if (concert.slug === 'le-circostanze') continue;
     await queryImpl(
       `INSERT INTO articles
          (slug, title, subtitle, body, type, status, cover_url, video_url, video_urls, gallery_urls, event_start, location, published_at)
@@ -1067,20 +1099,6 @@ async function ensureDecemberConcerts() {
     );
   }
 
-  const presepeQuarta = VILLA_PROGRAM_EVENTS.find((ev) => ev.slug === 'stefania-quarta-casa-quarta');
-  if (presepeQuarta) {
-    await queryImpl(
-      `UPDATE articles
-       SET title = $1,
-           subtitle = $2,
-           body = $3,
-           location = $4
-       WHERE slug = 'stefania-quarta-casa-quarta'
-         AND title = 'Quarta Store è Stefania Quarta · Casa Quarta'`,
-      [presepeQuarta.title, presepeQuarta.subtitle, presepeQuarta.body, presepeQuarta.location]
-    );
-  }
-
   await queryImpl(
     `INSERT INTO articles
        (slug, title, subtitle, body, type, status, cover_url, video_url, gallery_urls, location, event_start, event_end, published_at)
@@ -1090,11 +1108,7 @@ async function ensureDecemberConcerts() {
       'un-natale-in-villa',
       'Natale in Villa',
       'Dicembre 2026 – Gennaio 2027 · Programma ufficiale Villa Comunale di Lecce: Mercatini di Natale, Villaggio di Babbo Natale, Musica dal vivo, Laboratori, Holistic Yoga Walking, Visite guidate, Pony e Falchi',
-      `Gli eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) animano la città dal 5 dicembre 2026 al 9 gennaio 2027 con il ricco programma ufficiale di Natale in Villa: durante tutte le giornate di apertura sarà possibile vivere la Villa, fermarsi al bar, mangiare e trascorrere del tempo insieme.
-
-Dicembre 2026: apertura sabato 5 e domenica 6 con i Mercatini di Natale e la musica dal vivo dei NiteCity (5 dic); lunedì 7 Laboratorio del legno (10:00–12:00 e 15:00–17:00); martedì 8 Mercatini, Holistic Yoga Walking, Yoga Bambini e musica dal vivo con Flamingo and the Rocket; venerdì 11 Spettacolo con i falchi (17:00–20:00); sabato 12 e sabato 19 Mercatini, Visite guidate (10:00–12:30 e 15:00–17:30) e concerti di Metropolitan Trio (12 dic) e Le Circostanze (19 dic); domeniche 13, 20 e 27 Mercatini e Passeggiate con i pony. Dal 23 al 27 dicembre prende vita Il Villaggio di Babbo Natale insieme ai Mercatini (giovedì 24 Spettacolo con i falchi 17:00–20:00, sabato 26 musica dal vivo The Dytt, domenica 27 Pony e Yoga Bambini). Seguono lunedì 28 il Laboratorio della cartapesta con Lupiae Comix, martedì 29 il Laboratorio della creta con Collettivo Monogatari Comics, mercoledì 30 la Caccia al tesoro (10:00–12:00) e gli appuntamenti di Holistic Yoga Walking del 10, 15, 17, 28, 29, 30 e 31 dicembre.
-
-Gennaio 2027: venerdì 1 Mercatini di Natale e Spettacolo con i falchi (17:00–20:00); sabato 2 Mercatini, Laboratorio “La Calza Incalza” (realizzazione della calza della Befana) e musica dal vivo con i Groovejet; domenica 3 Mercatini, Passeggiate con i pony e Laboratorio Yoga Bambini (17:00–18:00); lunedì 4 Laboratorio del legno; martedì 5 Laboratorio della creta; mercoledì 6 gennaio Mercatini di Natale e Laboratorio Yoga Bambini (17:00–18:00), fino alla serata conclusiva di musica dal vivo di sabato 9 gennaio.`,
+      `Gli eventi della Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) animano la città dal 5 dicembre 2026 al 9 gennaio 2027 con il ricco programma ufficiale di Natale in Villa: durante tutte le giornate di apertura sarà possibile vivere la Villa, fermarsi al bar, mangiare e trascorrere del tempo insieme.`,
       '/eventi/natale-in-villa/locandina-natale-ufficiale.jpg',
       '/eventi/natale-in-villa/video-natale-in-villa.mp4',
       JSON.stringify(['/eventi/natale-in-villa/calendario-natale-ufficiale.jpg']),
@@ -1102,6 +1116,12 @@ Gennaio 2027: venerdì 1 Mercatini di Natale e Spettacolo con i falchi (17:00–
       '2026-12-05',
       '2027-01-09',
     ]
+  );
+
+  await queryImpl(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES ('initial_articles_seeded_v1', '1', NOW())
+     ON CONFLICT (key) DO NOTHING`
   );
 }
 

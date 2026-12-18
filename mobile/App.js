@@ -151,6 +151,11 @@ function VillaAppContent() {
     subtitle:
       'Dal 5 dicembre al 9 gennaio · Mercatini di Natale, musica dal vivo, jam session, passeggiate con i pony, spettacolo con i falchi, laboratori e Holistic Yoga Walking',
   });
+  const [upcomingBannerCfg, setUpcomingBannerCfg] = useState({
+    enabled: true,
+    popupEnabled: true,
+    hiddenKeys: [],
+  });
   const [homeAds, setHomeAds] = useState([]);
   const [adIdx, setAdIdx] = useState(0);
   const [weather, setWeather] = useState(null);
@@ -168,14 +173,16 @@ function VillaAppContent() {
     if (!silent) setError('');
 
     try {
-      const [artRows, sidebarRow, compRows, calRows, adRows, posterCfg] = await Promise.all([
-        apiGet('/api/articles?limit=200'),
-        apiGet('/api/articles/slug/video-sidebar-home').catch(() => null),
-        apiGet('/api/companies').catch(() => []),
-        apiGet('/api/calendar').catch(() => []),
-        apiGet('/api/ads/serve/sidebar-home').catch(() => []),
-        apiGet('/api/calendar/poster').catch(() => null),
-      ]);
+      const [artRows, sidebarRow, compRows, calRows, adRows, posterCfg, bannerCfg] =
+        await Promise.all([
+          apiGet('/api/articles?limit=200'),
+          apiGet('/api/articles/slug/video-sidebar-home').catch(() => null),
+          apiGet('/api/companies').catch(() => []),
+          apiGet('/api/calendar').catch(() => []),
+          apiGet('/api/ads/serve/sidebar-home').catch(() => []),
+          apiGet('/api/calendar/poster').catch(() => null),
+          apiGet('/api/calendar/upcoming-banner').catch(() => null),
+        ]);
       const baseArticles = Array.isArray(artRows) ? artRows : [];
       const mergedArticles = sidebarRow?.slug
         ? [sidebarRow, ...baseArticles.filter((a) => a.slug !== sidebarRow.slug)]
@@ -186,6 +193,13 @@ function VillaAppContent() {
       setHomeAds(Array.isArray(adRows) ? adRows : []);
       if (posterCfg && posterCfg.posterUrl) {
         setCalendarPoster((prev) => ({ ...prev, ...posterCfg }));
+      }
+      if (bannerCfg && typeof bannerCfg === 'object') {
+        setUpcomingBannerCfg({
+          enabled: bannerCfg.enabled !== false,
+          popupEnabled: bannerCfg.popupEnabled !== false,
+          hiddenKeys: Array.isArray(bannerCfg.hiddenKeys) ? bannerCfg.hiddenKeys : [],
+        });
       }
       setError('');
       lastSyncRef.current = Date.now();
@@ -401,52 +415,105 @@ function VillaAppContent() {
 
   // Prossimi appuntamenti (Oggi in Villa + prossimi giorni dal calendario dinamico + nuovi eventi da Admin)
   const upcomingItems = useMemo(() => {
+    if (upcomingBannerCfg?.enabled === false) return [];
+    const hiddenSet = new Set(
+      Array.isArray(upcomingBannerCfg?.hiddenKeys) ? upcomingBannerCfg.hiddenKeys : []
+    );
+    const norm = (s) =>
+      String(s || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    const publishedBySlug = new Map(allSortedEvents.map((ev) => [ev.slug, ev]));
+
+    const matchEvent = (entry) => {
+      if (entry.slug && publishedBySlug.has(entry.slug)) return publishedBySlug.get(entry.slug);
+      const en = norm(entry.title);
+      if (!en) return null;
+      return (
+        allSortedEvents.find((ev) => {
+          if (ev.slug === NATALE_SLUG) return false;
+          const an = norm(ev.title);
+          return an && (an === en || (en.length >= 8 && (an.includes(en) || en.includes(an))));
+        }) || null
+      );
+    };
+
     const items = [];
     const seenKeys = new Set();
+    const coveredSlugs = new Set([NATALE_SLUG]);
 
     for (const block of calendars) {
       for (const entry of block.entries || []) {
         const iso = String(entry.isoDate || '').slice(0, 10);
         if (!iso || iso < todayIso) continue;
-        const key = `${iso}::${entry.title}`;
+        if (entry.slug && !publishedBySlug.has(entry.slug)) continue;
+
+        const calKey = `cal-${entry.id}`;
+        const matchedEv = matchEvent(entry);
+        if (matchedEv?.slug) coveredSlugs.add(matchedEv.slug);
+
+        if (
+          hiddenSet.has(calKey) ||
+          (matchedEv?.slug && hiddenSet.has(`slug:${matchedEv.slug}`)) ||
+          (matchedEv?.id && hiddenSet.has(`ev-${matchedEv.id}`))
+        ) {
+          continue;
+        }
+
+        const key = `${iso}::${norm(entry.title)}`;
         if (seenKeys.has(key)) continue;
         seenKeys.add(key);
+
         items.push({
-          id: `cal-${entry.id || key}`,
+          id: calKey,
           isoDate: iso,
           isToday: iso === todayIso,
           dateLabel: entry.dates || formatShortIsoDate(iso),
           timeBadge: entry.timeBadge || '',
+          hasDedicatedEvent: Boolean(matchedEv || entry.poster || entry.timeBadge),
           title: entry.title,
-          detail: entry.detail || '',
-          slug: entry.slug || NATALE_SLUG,
+          detail: entry.detail || matchedEv?.subtitle || '',
+          slug: matchedEv?.slug || entry.slug || NATALE_SLUG,
         });
       }
     }
 
     for (const ev of allSortedEvents) {
-      if (!ev.event_start || ev.slug === NATALE_SLUG) continue;
+      if (!ev.event_start || coveredSlugs.has(ev.slug)) continue;
       const startIso = String(ev.event_start).slice(0, 10);
       const endIso = ev.event_end ? String(ev.event_end).slice(0, 10) : startIso;
       if (endIso < todayIso) continue;
       const effectiveIso = startIso < todayIso ? todayIso : startIso;
-      const alreadyInCal = items.some((it) => it.slug === ev.slug && it.isoDate === effectiveIso);
-      if (alreadyInCal) continue;
+      const evKey = `ev-${ev.id}`;
+      if (hiddenSet.has(evKey) || hiddenSet.has(`slug:${ev.slug}`)) continue;
+      const key = `${effectiveIso}::${norm(ev.title)}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+
       items.push({
-        id: `ev-${ev.id}`,
+        id: evKey,
         isoDate: effectiveIso,
         isToday: effectiveIso === todayIso,
         dateLabel: formatShortIsoDate(effectiveIso),
         timeBadge: '',
+        hasDedicatedEvent: true,
         title: ev.title,
         detail: ev.subtitle || '',
         slug: ev.slug,
       });
     }
 
-    items.sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+    items.sort((a, b) => {
+      const byDate = a.isoDate.localeCompare(b.isoDate);
+      if (byDate !== 0) return byDate;
+      if (a.hasDedicatedEvent !== b.hasDedicatedEvent) {
+        return a.hasDedicatedEvent ? -1 : 1;
+      }
+      return 0;
+    });
     return items.slice(0, 10);
-  }, [calendars, allSortedEvents, todayIso]);
+  }, [calendars, allSortedEvents, todayIso, upcomingBannerCfg]);
 
   const leadUpcoming = upcomingItems[0] || null;
 

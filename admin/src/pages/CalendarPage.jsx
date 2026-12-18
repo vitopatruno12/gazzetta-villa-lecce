@@ -12,6 +12,7 @@ import {
   Table,
 } from 'react-bootstrap';
 import { api } from '../api/client';
+import UpcomingBannerManager from '../components/UpcomingBannerManager';
 
 const DEFAULT_POSTER_URL = '/eventi/natale-in-villa/calendario-natale-ufficiale.jpg';
 
@@ -408,6 +409,13 @@ export default function CalendarPage() {
           {successMsg}
         </Alert>
       )}
+
+      {/* SEZIONE DEDICATA: GESTIONE & ANNULLAMENTO EVENTI NEL BANNER "PROSSIMI EVENTI A BREVE" */}
+      <UpcomingBannerManager
+        calendarsProp={calendars}
+        articlesProp={articles}
+        onDataMutated={load}
+      />
 
       {/* SEZIONE DEDICATA: FOTO / LOCANDINA UFFICIALE DEL CALENDARIO EVENTI */}
       <Card className="mb-4 shadow-sm border-dark">

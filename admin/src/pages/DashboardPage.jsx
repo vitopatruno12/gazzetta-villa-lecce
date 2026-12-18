@@ -62,6 +62,9 @@ export default function DashboardPage() {
         <Link className="btn btn-danger" to="/calendario">
           📷 Foto Calendario Eventi
         </Link>
+        <Link className="btn btn-outline-danger" to="/banner-prossimi">
+          🔔 Banner Prossimi Eventi
+        </Link>
         <Link className="btn btn-outline-dark" to="/calendario">
           Calendario Appuntamenti
         </Link>

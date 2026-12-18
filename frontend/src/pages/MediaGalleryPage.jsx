@@ -23,7 +23,6 @@ const BAND_ALBUM_SLUGS = new Set([
   'the-dytt',
   'nitecity',
   'metropolitan-trio-christmas',
-  'le-circostanze',
 ]);
 
 const CUSTOM_ALBUM_EVENTS = {
@@ -131,7 +130,6 @@ const EVENT_PRIORITY = [
   'the-dytt',
   'nitecity',
   'metropolitan-trio-christmas',
-  'le-circostanze',
   'cristiana-vergari-yoga-villa-comunale',
   'spettacolo-con-i-falchi',
   'laboratorio-cartapesta-e-argilla',

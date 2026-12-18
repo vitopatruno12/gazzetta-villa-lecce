@@ -51,9 +51,9 @@ const SPIRAL_EVENTS = [
     label: 'Metropolitan Trio',
   },
   {
-    src: '/eventi/le-circostanze/locandina.jpg',
-    to: '/articolo/le-circostanze',
-    label: 'Le Circostanze',
+    src: '/eventi/the-dytt/locandina.jpg',
+    to: '/articolo/the-dytt',
+    label: 'The Dytt Live',
   },
   {
     src: '/eventi/spettacolo-falchi/falco-pellegrino.jpg',

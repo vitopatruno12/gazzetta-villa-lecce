@@ -11,6 +11,7 @@ import CommunityPage from './pages/CommunityPage';
 import ArchivePage from './pages/ArchivePage';
 import SidebarVideosPage from './pages/SidebarVideosPage';
 import CalendarPage from './pages/CalendarPage';
+import UpcomingBannerManager from './components/UpcomingBannerManager';
 
 function PrivateRoute({ children }) {
   if (!getToken()) return <Navigate to="/login" replace />;
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="archivio" element={<ArchivePage />} />
         <Route path="video-sidebar" element={<SidebarVideosPage />} />
         <Route path="calendario" element={<CalendarPage />} />
+        <Route path="banner-prossimi" element={<UpcomingBannerManager standalone />} />
         <Route path="aziende" element={<CompaniesPage />} />
         <Route path="pubblicita" element={<AdsPage />} />
         <Route path="community" element={<CommunityPage />} />

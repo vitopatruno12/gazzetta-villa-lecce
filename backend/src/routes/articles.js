@@ -308,8 +308,24 @@ router.put('/:id', requireStaff, async (req, res) => {
 });
 
 router.delete('/:id', requireStaff, async (req, res) => {
-  const result = await query('DELETE FROM articles WHERE id = $1', [req.params.id]);
-  if (result.rowCount === 0) return res.status(404).json({ error: 'Articolo non trovato' });
+  const { rows: existing } = await query(
+    'SELECT id, slug, title, type FROM articles WHERE id = $1',
+    [req.params.id]
+  );
+  if (!existing[0]) return res.status(404).json({ error: 'Articolo non trovato' });
+
+  await query('DELETE FROM articles WHERE id = $1', [req.params.id]);
+
+  // Se era un evento, rimuove automaticamente anche le righe calendario collegate (per slug o titolo identico)
+  if (existing[0].slug && existing[0].slug !== SIDEBAR_VIDEOS_SLUG) {
+    await query(
+      `DELETE FROM calendar_entries
+       WHERE article_slug = $1
+          OR ($2 = 'evento' AND LOWER(TRIM(title)) = LOWER(TRIM($3)))`,
+      [existing[0].slug, existing[0].type || '', existing[0].title || '']
+    ).catch(() => {});
+  }
+
   res.status(204).end();
 });
 

@@ -13,21 +13,53 @@ const SESSION_SEEN_KEY = 'villa_upcoming_banner_seen_v1';
 
 export default function UpcomingEventsBanner() {
   const [articles, setArticles] = useState([]);
+  const [calendars, setCalendars] = useState([]);
+  const [bannerCfg, setBannerCfg] = useState({
+    enabled: true,
+    popupEnabled: true,
+    hiddenKeys: [],
+  });
+  const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    apiGet('/api/articles?type=evento&limit=30')
-      .then((rows) => setArticles(Array.isArray(rows) ? rows : []))
-      .catch(() => setArticles([]));
+    let cancelled = false;
+    Promise.all([
+      apiGet('/api/articles?type=evento&limit=120').catch(() => []),
+      apiGet('/api/calendar').catch(() => []),
+      apiGet('/api/calendar/upcoming-banner').catch(() => ({
+        enabled: true,
+        popupEnabled: true,
+        hiddenKeys: [],
+      })),
+    ]).then(([artRows, calRows, cfg]) => {
+      if (cancelled) return;
+      setArticles(Array.isArray(artRows) ? artRows : []);
+      setCalendars(Array.isArray(calRows) ? calRows : []);
+      if (cfg && typeof cfg === 'object') {
+        setBannerCfg({
+          enabled: cfg.enabled !== false,
+          popupEnabled: cfg.popupEnabled !== false,
+          hiddenKeys: Array.isArray(cfg.hiddenKeys) ? cfg.hiddenKeys : [],
+        });
+      }
+      setLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const upcomingList = useMemo(() => getUpcomingVillaEvents(articles), [articles]);
+  const upcomingList = useMemo(
+    () => (loaded ? getUpcomingVillaEvents(articles, calendars, bannerCfg) : []),
+    [loaded, articles, calendars, bannerCfg]
+  );
   const nextEvent = upcomingList[0] || null;
   const followingEvents = upcomingList.slice(1, 5);
 
-  // Apertura automatica all'ingresso sul sito (una volta per sessione per ogni evento in corso)
+  // Apertura automatica all'ingresso sul sito (una volta per sessione, solo se popupEnabled è attivo)
   useEffect(() => {
-    if (!nextEvent) return undefined;
+    if (!nextEvent || !bannerCfg.popupEnabled) return undefined;
     const seenKey = `${SESSION_SEEN_KEY}_${nextEvent.id}`;
     let alreadySeen = false;
     try {
@@ -47,7 +79,7 @@ export default function UpcomingEventsBanner() {
     }, 450);
 
     return () => clearTimeout(timer);
-  }, [nextEvent]);
+  }, [nextEvent, bannerCfg.popupEnabled]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -62,6 +94,9 @@ export default function UpcomingEventsBanner() {
 
   const rel = formatRelativeWhen(nextEvent.date);
   const fullDate = formatFullItalianDate(nextEvent.date);
+  const heroHref =
+    nextEvent.to || (nextEvent.slug ? `/articolo/${nextEvent.slug}` : '/sezione/evento#calendario');
+  const heroCtaLabel = nextEvent.slug ? 'Scopri l’evento →' : 'Vedi nel calendario →';
 
   return (
     <>
@@ -74,7 +109,7 @@ export default function UpcomingEventsBanner() {
               {rel.isToday ? 'Oggi in Villa' : `Prossimo evento · ${rel.label}`}
             </span>
             <span className="upcoming-strip-date">{fullDate}:</span>
-            <Link to={`/articolo/${nextEvent.slug}`} className="upcoming-strip-title">
+            <Link to={heroHref} className="upcoming-strip-title">
               {nextEvent.title}
             </Link>
           </div>
@@ -122,7 +157,7 @@ export default function UpcomingEventsBanner() {
               <article className="upcoming-hero-card">
                 {nextEvent.image && (
                   <Link
-                    to={`/articolo/${nextEvent.slug}`}
+                    to={heroHref}
                     className="upcoming-hero-media"
                     onClick={() => setOpen(false)}
                   >
@@ -139,18 +174,18 @@ export default function UpcomingEventsBanner() {
                   </div>
                   <div className="upcoming-hero-when">{fullDate}</div>
                   <h3 className="upcoming-hero-title">
-                    <Link to={`/articolo/${nextEvent.slug}`} onClick={() => setOpen(false)}>
+                    <Link to={heroHref} onClick={() => setOpen(false)}>
                       {nextEvent.title}
                     </Link>
                   </h3>
                   <p className="upcoming-hero-summary">{nextEvent.summary}</p>
                   <div className="upcoming-hero-links">
                     <Link
-                      to={`/articolo/${nextEvent.slug}`}
+                      to={heroHref}
                       className="upcoming-cta-primary"
                       onClick={() => setOpen(false)}
                     >
-                      Scopri l’evento →
+                      {heroCtaLabel}
                     </Link>
                     {nextEvent.secondarySlug && (
                       <Link
@@ -171,10 +206,12 @@ export default function UpcomingEventsBanner() {
                   <div className="upcoming-next-grid">
                     {followingEvents.map((ev) => {
                       const evRel = formatRelativeWhen(ev.date);
+                      const evHref =
+                        ev.to || (ev.slug ? `/articolo/${ev.slug}` : '/sezione/evento#calendario');
                       return (
                         <Link
                           key={ev.id}
-                          to={`/articolo/${ev.slug}`}
+                          to={evHref}
                           className="upcoming-next-item"
                           onClick={() => setOpen(false)}
                         >
