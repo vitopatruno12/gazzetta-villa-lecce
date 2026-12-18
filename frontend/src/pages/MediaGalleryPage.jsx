@@ -410,15 +410,12 @@ export default function MediaGalleryPage() {
 
   const filteredVideos = useMemo(() => {
     if (activeFilter === 'video') return allVideos;
-    if (activeFilter === 'tutti') return allVideos;
-    // Nei filtri di categoria mostra solo i video realmente appartenenti a quella categoria (non quelli generici della sidebar)
-    return allVideos.filter((v) => !v.isSidebarVideo && v.categories.includes(activeFilter));
+    if (activeFilter === 'tutti') return allVideos.filter((v) => !v.isBandClip);
+    // Nelle singole categorie i video restano dentro le rispettive schede sezione senza matrice duplicata sotto
+    return [];
   }, [allVideos, activeFilter]);
 
-  const displayedVideos = useMemo(() => {
-    if (activeFilter === 'tutti') return filteredVideos.slice(0, 6);
-    return filteredVideos;
-  }, [filteredVideos, activeFilter]);
+  const displayedVideos = useMemo(() => filteredVideos, [filteredVideos]);
 
   const filteredPhotos = useMemo(() => {
     if (activeFilter === 'video') return [];
@@ -577,9 +574,7 @@ export default function MediaGalleryPage() {
     const heading =
       activeFilter === 'video'
         ? `Tutti i Video (${filteredVideos.length})`
-        : isCategoryFilter
-          ? `Video · ${activeFilterObj.label} (${filteredVideos.length})`
-          : `Video in evidenza (${displayedVideos.length} di ${filteredVideos.length})`;
+        : `Video dalla Villa (${displayedVideos.length})`;
 
     return (
       <section className="media-section" aria-label="Video degli eventi e della Villa">
@@ -746,13 +741,11 @@ export default function MediaGalleryPage() {
                     ))}
                   </div>
                 </section>
-              ) : !displayedVideos.length ? (
+              ) : (
                 <p className="text-muted py-4">
                   Nessun contenuto multimediale presente in questa categoria al momento.
                 </p>
-              ) : null}
-
-              {isCategoryFilter && renderVideoMatrixSection()}
+              )}
             </>
           )}
         </Col>
@@ -1001,6 +994,14 @@ export default function MediaGalleryPage() {
                               >
                                 {poster ? (
                                   <img src={poster} alt="" loading="lazy" />
+                                ) : isDirectVideoPath(vUrl) ? (
+                                  <video
+                                    src={`${vUrl}#t=0.15`}
+                                    preload="metadata"
+                                    muted
+                                    playsInline
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                  />
                                 ) : (
                                   <span className="band-album-video-thumb-fallback" aria-hidden="true" />
                                 )}

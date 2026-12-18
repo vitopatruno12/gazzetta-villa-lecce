@@ -253,8 +253,9 @@ export default function MediaGalleryView({
   }, [publicArticles, calendarPoster]);
 
   const filteredVideos = useMemo(() => {
-    if (activeCategory === 'tutti' || activeCategory === 'video') return videos;
-    return videos.filter((v) => !v.isSidebarVideo && v.categories.includes(activeCategory));
+    if (activeCategory === 'video') return videos;
+    if (activeCategory === 'tutti') return videos.filter((v) => v.isSidebarVideo || !v.slug);
+    return [];
   }, [videos, activeCategory]);
 
   const isCategoryOnly = activeCategory !== 'tutti' && activeCategory !== 'video';
@@ -440,44 +441,6 @@ export default function MediaGalleryView({
                 </View>
               );
             })}
-          </View>
-        </View>
-      ) : null}
-
-      {isCategoryOnly && filteredVideos.length > 0 ? (
-        <View style={styles.block}>
-          <Text style={styles.sectionHead}>
-            Video della categoria ({filteredVideos.length})
-          </Text>
-          <View style={styles.grid}>
-            {filteredVideos.map((vid, vIdx) => (
-              <View key={vid.id} style={styles.photoCard}>
-                <Pressable
-                  style={styles.videoMatrixBox}
-                  onPress={() => vid.videoUrl && Linking.openURL(vid.videoUrl).catch(() => {})}
-                >
-                  <View style={styles.carouselCountPill}>
-                    <Text style={styles.carouselCountText}>▶ Video {vIdx + 1}</Text>
-                  </View>
-                  <View style={styles.videoMatrixPlayCircle}>
-                    <Text style={styles.videoMatrixPlayIcon}>▶</Text>
-                  </View>
-                </Pressable>
-                <View style={styles.photoMeta}>
-                  <Text style={styles.photoCat} numberOfLines={1}>
-                    {vid.kicker}
-                  </Text>
-                  <Text style={styles.photoTitle} numberOfLines={2}>
-                    {vid.title}
-                  </Text>
-                  <Pressable
-                    onPress={() => vid.videoUrl && Linking.openURL(vid.videoUrl).catch(() => {})}
-                  >
-                    <Text style={[styles.photoCat, { marginTop: 4 }]}>▶ Guarda video</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ))}
           </View>
         </View>
       ) : null}
