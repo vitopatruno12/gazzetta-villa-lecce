@@ -21,6 +21,23 @@ async function ensureArticleVideo() {
   await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS video_url TEXT');
   await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS video_urls TEXT');
   await queryImpl('ALTER TABLE articles ADD COLUMN IF NOT EXISTS cover_urls TEXT');
+  const { rows: oldChecks } = await queryImpl(`
+    SELECT c.conname
+    FROM pg_constraint c
+    JOIN pg_class t ON t.oid = c.conrelid
+    WHERE t.relname = 'articles'
+      AND c.contype = 'c'
+      AND pg_get_constraintdef(c.oid) ILIKE '%notizia%'
+      AND pg_get_constraintdef(c.oid) NOT ILIKE '%attrazione%'
+  `).catch(() => ({ rows: [] }));
+  for (const row of oldChecks) {
+    await queryImpl(`ALTER TABLE articles DROP CONSTRAINT IF EXISTS "${row.conname}"`).catch(() => {});
+  }
+  await queryImpl('ALTER TABLE articles DROP CONSTRAINT IF EXISTS articles_type_check').catch(() => {});
+  await queryImpl(
+    `ALTER TABLE articles ADD CONSTRAINT articles_type_check
+     CHECK (type IN ('notizia', 'evento', 'avviso', 'sponsorizzato', 'attrazione'))`
+  ).catch(() => {});
   await queryImpl(`
     CREATE TABLE IF NOT EXISTS site_settings (
       key TEXT PRIMARY KEY,

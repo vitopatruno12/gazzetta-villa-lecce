@@ -11,6 +11,7 @@ const SECTIONS = [
   { to: '/foto', label: 'Archivio' },
   { to: '/sezione/notizia', label: 'Notizie' },
   { to: '/sezione/evento', label: 'Appuntamenti' },
+  { to: '/sezione/attrazione', label: 'Attrazioni & Giostre' },
   { to: '/recensioni', label: 'Recensioni' },
   { to: '/sezione/avviso', label: 'Avvisi' },
   { to: '/contatti', label: 'Contatti' },

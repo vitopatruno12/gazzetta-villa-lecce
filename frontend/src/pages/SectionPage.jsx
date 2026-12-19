@@ -19,6 +19,7 @@ import { typeLabel } from '../data/typeLabels';
 const SECTION_TITLES = {
   notizia: 'News e Notizie',
   evento: 'Eventi',
+  attrazione: 'Attrazioni & Divertimento · Giostre',
   avviso: 'Avvisi',
   sponsorizzato: 'Sponsorizzati',
 };
@@ -258,10 +259,15 @@ function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
 
       <div className="news-item-footer">
         <span className="news-item-when">
-          {whenWhere || (a.published_at ? formatDay(a.published_at) : 'Villa Comunale di Lecce')}
+          {whenWhere ||
+            (a.type === 'attrazione'
+              ? 'Presente in Villa · Lungo periodo'
+              : a.published_at
+                ? formatDay(a.published_at)
+                : 'Villa Comunale di Lecce')}
         </span>
         <div className="d-flex flex-wrap align-items-center gap-3">
-          {isEvents && (
+          {(isEvents || a.type === 'attrazione') && (
             <Link to={`/articolo/${a.slug}#recensioni`} className="news-item-review-link">
               ★ Recensisci
             </Link>
@@ -349,7 +355,15 @@ export default function SectionPage() {
 
   const seoConfig = isEvents
     ? CATEGORY_SEO_MAP[selectedCategory] || CATEGORY_SEO_MAP.tutti
-    : type === 'notizia'
+    : type === 'attrazione'
+      ? {
+          title: 'Attrazioni & Divertimento (Giostre) – Villa Comunale Giuseppe Garibaldi Lecce',
+          description:
+            'Scopri le giostre, le attrazioni e le aree divertimento presenti stabilmente e per lunghi periodi nella Villa Comunale di Lecce (Giardini pubblici Giuseppe Garibaldi) per bambini, ragazzi e famiglie.',
+          keywords:
+            'giostre Villa Comunale Lecce, attrazioni Villa Comunale Lecce, divertimento bambini Lecce, giostre Giardini Giuseppe Garibaldi Lecce, area giochi Villa Comunale Lecce',
+        }
+      : type === 'notizia'
       ? {
           title: 'News e Notizie – Villa Comunale Giuseppe Garibaldi Lecce',
           description:
@@ -407,6 +421,13 @@ export default function SectionPage() {
       <Row className="g-0 sheet-columns">
         <Col lg={8} className="sheet-main">
           <h1 className="section-head">{SECTION_TITLES[type] || type}</h1>
+
+          {type === 'attrazione' && (
+            <p className="text-muted mb-3">
+              Giostre, attrazioni e aree divertimento attive per periodi prolungati all’interno dei
+              Giardini pubblici Giuseppe Garibaldi – Villa Comunale di Lecce.
+            </p>
+          )}
 
           {isEvents && (
             <div className="events-toolbar">

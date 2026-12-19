@@ -50,6 +50,12 @@ export default function DashboardPage() {
         <Link className="btn btn-warning" to="/articoli/nuovo?tipo=avviso">
           + Nuovo avviso
         </Link>
+        <Link className="btn btn-success" to="/attrazioni">
+          🎠 Attrazioni &amp; Divertimento (Giostre)
+        </Link>
+        <Link className="btn btn-outline-success" to="/articoli/nuovo?tipo=attrazione">
+          + Nuova Giostra / Attrazione
+        </Link>
         <Link className="btn btn-primary" to="/articoli/nuovo">
           Nuovo articolo
         </Link>

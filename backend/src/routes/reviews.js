@@ -63,7 +63,7 @@ router.get('/', async (req, res, next) => {
          FROM articles a
          LEFT JOIN event_reviews r
            ON r.article_slug = a.slug AND r.status = 'approved'
-        WHERE a.type = 'evento'
+        WHERE a.type IN ('evento', 'attrazione')
           AND a.status = 'published'
           AND a.slug NOT IN ('trh-this', 'video-sidebar-home')
         GROUP BY a.id, a.slug, a.title, a.subtitle, a.cover_url, a.event_start
@@ -121,7 +121,7 @@ router.post('/', async (req, res, next) => {
     const eventCheck = await query(
       `SELECT slug, title, cover_url
          FROM articles
-        WHERE slug = $1 AND type = 'evento' AND status = 'published'
+        WHERE slug = $1 AND type IN ('evento', 'attrazione') AND status = 'published'
         LIMIT 1`,
       [articleSlug]
     );

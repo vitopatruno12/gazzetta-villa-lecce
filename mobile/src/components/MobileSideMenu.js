@@ -139,6 +139,9 @@ export default function MobileSideMenu({
                   <Pressable style={styles.subItem} onPress={() => goMedia('video')}>
                     <Text style={styles.subItemText}>▶ Video degli eventi</Text>
                   </Pressable>
+                  <Pressable style={styles.subItem} onPress={() => goMedia('giostre')}>
+                    <Text style={styles.subItemText}>🎠 Attrazioni & Divertimento (Giostre)</Text>
+                  </Pressable>
                   {EVENT_CATEGORIES.filter((c) => c.id !== 'tutti').map((cat) => (
                     <Pressable
                       key={cat.id}
@@ -200,6 +203,14 @@ export default function MobileSideMenu({
                   <Text style={styles.avvisiBadgeText}>{avvisiCount}</Text>
                 </View>
               ) : null}
+            </Pressable>
+
+            <Pressable style={styles.menuItem} onPress={() => goTab('attrazioni')}>
+              <Text
+                style={[styles.menuItemText, activeTab === 'attrazioni' && styles.menuItemActive]}
+              >
+                Attrazioni & Divertimento (Giostre)
+              </Text>
             </Pressable>
 
             <Pressable style={styles.menuItem} onPress={() => goTab('recensioni')}>

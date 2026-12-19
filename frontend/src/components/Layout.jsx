@@ -22,6 +22,7 @@ const FOOTER_COLUMNS = [
       { to: '/foto', label: 'Archivio' },
       { to: '/sezione/notizia', label: 'Notizie' },
       { to: '/sezione/evento', label: 'Appuntamenti' },
+      { to: '/sezione/attrazione', label: 'Attrazioni & Divertimento (Giostre)' },
       { to: '/sezione/evento?categoria=presepe-contemporaneo', label: 'Presepe Contemporaneo' },
       { to: '/recensioni', label: 'Recensioni eventi' },
       { to: '/sezione/avviso', label: 'Avvisi' },
@@ -400,6 +401,13 @@ export default function Layout() {
                   >
                     ▶ Video dell’archivio e della Villa
                   </Link>
+                  <Link
+                    to="/foto?categoria=giostre"
+                    className="nav-events-link"
+                    onClick={closeAllDropdowns}
+                  >
+                    🎠 Attrazioni &amp; Divertimento (Giostre)
+                  </Link>
                   {EVENT_CATEGORIES.filter((cat) => cat.id !== 'tutti').map((cat) => (
                     <Link
                       key={cat.id}
@@ -492,6 +500,9 @@ export default function Layout() {
             </div>
             <Nav.Link as={NavLink} to="/sezione/avviso">
               Avvisi
+            </Nav.Link>
+            <Nav.Link as={NavLink} to="/sezione/attrazione">
+              Attrazioni
             </Nav.Link>
             <Nav.Link as={NavLink} to="/recensioni">
               Recensioni

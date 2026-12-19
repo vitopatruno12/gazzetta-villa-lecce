@@ -13,9 +13,16 @@ import {
 } from '../data/eventsCalendar';
 import { PROJECT_PATH, PROJECT_PHOTOS_PATH, PROJECT_VIDEO } from '../data/project';
 
+export const GIOSTRE_MEDIA_CATEGORY = {
+  id: 'giostre',
+  label: 'Attrazioni & Divertimento · Giostre',
+  shortLabel: 'Giostre & Attrazioni',
+};
+
 export const MEDIA_FILTERS = [
   { id: 'tutti', label: 'Tutte le foto e i video', shortLabel: 'Tutto' },
   { id: 'video', label: 'Video degli eventi e della Villa', shortLabel: 'Video' },
+  GIOSTRE_MEDIA_CATEGORY,
   ...EVENT_CATEGORIES.filter((cat) => cat.id !== 'tutti'),
 ];
 
@@ -158,7 +165,7 @@ function isAlbumCardEvent(ev, cats) {
   if (!hasAnyCover) return false;
   if (BAND_ALBUM_SLUGS.has(ev.slug)) return true;
   // Tutte le schede evento pubblicate con locandina usano la card Archivio col carosello locandine
-  if (ev.type === 'evento') return true;
+  if (ev.type === 'evento' || ev.type === 'attrazione') return true;
   return cats.length === 1 && cats[0] === 'musica';
 }
 
@@ -201,7 +208,10 @@ export default function MediaGalleryPage() {
 
   const orderedEvents = useMemo(() => {
     const events = articles.filter(
-      (a) => a.type === 'evento' && a.slug !== 'trh-this' && a.slug !== 'video-sidebar-home'
+      (a) =>
+        (a.type === 'evento' || a.type === 'attrazione') &&
+        a.slug !== 'trh-this' &&
+        a.slug !== 'video-sidebar-home'
     );
     return [...events].sort((a, b) => {
       const ia = EVENT_PRIORITY.indexOf(a.slug);
@@ -238,7 +248,9 @@ export default function MediaGalleryPage() {
         : (mainUrl && !arrUrls.includes(mainUrl) ? [mainUrl, ...arrUrls] : arrUrls).filter(Boolean);
       const cats = isSidebarList
         ? []
-        : SLUG_CATEGORIES[art.slug] || (art.type === 'evento' ? ['musica'] : []);
+        : art.type === 'attrazione'
+          ? ['giostre']
+          : SLUG_CATEGORIES[art.slug] || (art.type === 'evento' ? ['musica'] : []);
       const isNatale = art.slug === 'un-natale-in-villa';
       const isBandClip = !isSidebarList && isAlbumCardEvent(art, cats);
       const artPrimaryCover =
@@ -259,9 +271,11 @@ export default function MediaGalleryPage() {
 
         const primaryCatLabel = isSidebarList
           ? 'La Villa'
-          : cats[0]
-            ? categoryLabelOf(cats[0])
-            : 'La Villa';
+          : cats[0] === 'giostre'
+            ? GIOSTRE_MEDIA_CATEGORY.shortLabel
+            : cats[0]
+              ? categoryLabelOf(cats[0])
+              : 'La Villa';
 
         list.push({
           id: `art-video-${art.id}-${vIdx}`,
@@ -318,8 +332,15 @@ export default function MediaGalleryPage() {
     const globalSeen = new Set();
 
     for (const ev of orderedEvents) {
-      const cats = SLUG_CATEGORIES[ev.slug] || ['musica'];
+      const cats =
+        ev.type === 'attrazione'
+          ? ['giostre']
+          : SLUG_CATEGORIES[ev.slug] || ['musica'];
       const primaryCat = cats[0] || 'musica';
+      const resolvedPrimaryLabel =
+        primaryCat === 'giostre'
+          ? GIOSTRE_MEDIA_CATEGORY.shortLabel
+          : categoryLabelOf(primaryCat);
 
       if (isAlbumCardEvent(ev, cats)) {
         const customCfg = CUSTOM_ALBUM_EVENTS[ev.slug] || null;
@@ -365,7 +386,7 @@ export default function MediaGalleryPage() {
           location: ev.location || 'Villa Comunale di Lecce',
           categories: cats,
           primaryCategory: primaryCat,
-          primaryCategoryLabel: categoryLabelOf(primaryCat),
+          primaryCategoryLabel: resolvedPrimaryLabel,
           indexInEvent: 1,
           totalInEvent: 1,
         });
@@ -398,7 +419,7 @@ export default function MediaGalleryPage() {
             ? 'Calendario'
             : isNataleMainPoster
               ? ''
-              : categoryLabelOf(primaryCat),
+              : resolvedPrimaryLabel,
           indexInEvent: idx + 1,
           totalInEvent: uniqueForEvent.length,
         });
@@ -425,7 +446,7 @@ export default function MediaGalleryPage() {
 
   const groupedPhotoSections = useMemo(() => {
     if (activeFilter !== 'tutti') return [];
-    const cats = EVENT_CATEGORIES.filter((c) => c.id !== 'tutti');
+    const cats = [GIOSTRE_MEDIA_CATEGORY, ...EVENT_CATEGORIES.filter((c) => c.id !== 'tutti')];
     return cats
       .map((cat) => {
         const photos = allPhotos.filter((p) => p.primaryCategory === cat.id);
@@ -698,10 +719,16 @@ export default function MediaGalleryPage() {
                           Filtra ({sec.photos.length})
                         </button>
                         <Link
-                          to={`/sezione/evento?categoria=${sec.id}`}
+                          to={
+                            sec.id === 'giostre'
+                              ? '/sezione/attrazione'
+                              : `/sezione/evento?categoria=${sec.id}`
+                          }
                           className="media-event-link"
                         >
-                          Eventi della categoria →
+                          {sec.id === 'giostre'
+                            ? 'Vai ad Attrazioni & Divertimento →'
+                            : 'Eventi della categoria →'}
                         </Link>
                       </div>
                     </div>
@@ -724,10 +751,16 @@ export default function MediaGalleryPage() {
                       {activeFilterObj.label}
                     </h2>
                     <Link
-                      to={`/sezione/evento?categoria=${activeFilter}`}
+                      to={
+                        activeFilter === 'giostre'
+                          ? '/sezione/attrazione'
+                          : `/sezione/evento?categoria=${activeFilter}`
+                      }
                       className="media-event-link"
                     >
-                      Vai agli eventi di questa categoria →
+                      {activeFilter === 'giostre'
+                        ? 'Vai alla sezione Attrazioni & Divertimento →'
+                        : 'Vai agli eventi di questa categoria →'}
                     </Link>
                   </div>
 

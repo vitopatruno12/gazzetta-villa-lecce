@@ -31,6 +31,7 @@ import { COLORS, SANS, SERIF } from '../theme';
 const MEDIA_FILTERS = [
   { id: 'tutti', label: 'Tutto' },
   { id: 'video', label: '▶ Video' },
+  { id: 'giostre', label: '🎠 Giostre & Attrazioni' },
   ...EVENT_CATEGORIES.filter((c) => c.id !== 'tutti'),
 ];
 
@@ -86,7 +87,7 @@ export default function MediaGalleryView({
     for (const art of publicArticles) {
       const artVideos = allArticleVideos(art).filter((u) => !DEAD_LEGACY_VIDEO_URLS.has(u));
       if (!artVideos.length) continue;
-      const cats = inferCategoriesForArticle(art);
+      const cats = art.type === 'attrazione' ? ['giostre'] : inferCategoriesForArticle(art);
 
       artVideos.forEach((rawUrl, idx) => {
         if (seen.has(rawUrl)) return;
@@ -146,7 +147,9 @@ export default function MediaGalleryView({
   const photos = useMemo(() => {
     const items = [];
     const seen = new Set();
-    const events = sortEventsForListing(publicArticles.filter((a) => a.type === 'evento'));
+    const events = sortEventsForListing(
+      publicArticles.filter((a) => a.type === 'evento' || a.type === 'attrazione')
+    );
 
     // Locandina/foto ufficiale del calendario (sincronizzata da Admin → Calendario)
     const dynamicCalUrls = [
@@ -177,8 +180,10 @@ export default function MediaGalleryView({
     };
 
     for (const ev of events) {
-      const cats = inferCategoriesForArticle(ev);
+      const cats = ev.type === 'attrazione' ? ['giostre'] : inferCategoriesForArticle(ev);
       const primaryCat = cats[0] || 'musica';
+      const resolvedCatLabel =
+        primaryCat === 'giostre' ? 'Giostre & Attrazioni' : categoryLabelOf(primaryCat);
       const customThumb = customAlbumThumbs[ev.slug] || null;
       const explicitCovers = parseJsonArray(ev.cover_urls);
       const postersRaw = [
@@ -199,8 +204,8 @@ export default function MediaGalleryView({
       const evVideos = allArticleVideos(ev).filter((u) => !DEAD_LEGACY_VIDEO_URLS.has(u));
       const cardSrc = postersRaw[0] || firstArticleImage(ev);
 
-      // Tutte le schede evento pubblicate usano la card Archivio col carosello locandine
-      const isAlbumEvent = Boolean(cardSrc) && ev.type === 'evento';
+      // Tutte le schede evento/attrazione pubblicate usano la card Archivio col carosello locandine
+      const isAlbumEvent = Boolean(cardSrc) && (ev.type === 'evento' || ev.type === 'attrazione');
 
       if (isAlbumEvent) {
         const badgeParts = [];
@@ -218,7 +223,7 @@ export default function MediaGalleryView({
           allPhotos: allImgs.map((u) => resolveMediaUrl(u)).filter(Boolean),
           allVideos: evVideos.map((u) => resolveMediaUrl(u)).filter(Boolean),
           categories: cats,
-          catLabel: categoryLabelOf(primaryCat),
+          catLabel: resolvedCatLabel,
           badge: badgeParts.length > 0 ? badgeParts.join(' · ') : 'Locandina',
         });
         continue;
@@ -244,7 +249,7 @@ export default function MediaGalleryView({
             ? 'Calendario'
             : isNataleMainPoster
               ? ''
-              : categoryLabelOf(primaryCat),
+              : resolvedCatLabel,
           badge: allImgs.length > 1 ? `${idx + 1}/${allImgs.length}` : null,
         });
       });

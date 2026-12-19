@@ -131,9 +131,11 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, onOpenP
   const backLabel =
     article.type === 'evento'
       ? 'Torna agli appuntamenti'
-      : article.type === 'avviso'
-        ? 'Torna agli avvisi'
-        : 'Torna alle notizie';
+      : article.type === 'attrazione'
+        ? 'Torna ad Attrazioni & Divertimento'
+        : article.type === 'avviso'
+          ? 'Torna agli avvisi'
+          : 'Torna alle notizie';
 
   return (
     <ScrollView
@@ -155,7 +157,9 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, onOpenP
         >
           {articleTypeLabel(article.type)}
         </Text>
-        {article.type !== 'evento' && article.published_at ? (
+        {article.type !== 'evento' &&
+        article.type !== 'attrazione' &&
+        article.published_at ? (
           <Text style={styles.metaDate}>{formatDate(article.published_at)}</Text>
         ) : null}
       </View>
@@ -241,9 +245,13 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, onOpenP
         </View>
       ) : null}
 
-      {article.type === 'evento' ? (
+      {article.type === 'evento' || article.type === 'attrazione' ? (
         <View style={styles.reviewsSection}>
-          <Text style={styles.galleryHeading}>Recensioni sull’evento</Text>
+          <Text style={styles.galleryHeading}>
+            {article.type === 'attrazione'
+              ? 'Recensioni sull’attrazione'
+              : 'Recensioni sull’evento'}
+          </Text>
           <EventReviewsBlock
             fixedSlug={article.slug}
             fixedTitle={article.title}

@@ -83,7 +83,9 @@ export default function ArchivePage() {
   }, []);
 
   const events = useMemo(() => {
-    const list = rows.filter((r) => r.type === 'evento' && r.slug !== 'video-sidebar-home');
+    const list = rows.filter(
+      (r) => (r.type === 'evento' || r.type === 'attrazione') && r.slug !== 'video-sidebar-home'
+    );
     const needle = q.trim().toLowerCase();
     const filtered = !needle
       ? list
@@ -106,7 +108,9 @@ export default function ArchivePage() {
   const allEventOptions = useMemo(
     () =>
       rows
-        .filter((r) => r.type === 'evento' && r.slug !== 'video-sidebar-home')
+        .filter(
+          (r) => (r.type === 'evento' || r.type === 'attrazione') && r.slug !== 'video-sidebar-home'
+        )
         .sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'it')),
     [rows]
   );

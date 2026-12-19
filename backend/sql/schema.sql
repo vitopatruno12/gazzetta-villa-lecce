@@ -24,7 +24,7 @@ CREATE TABLE articles (
   subtitle     TEXT,
   body         TEXT NOT NULL DEFAULT '',
   type         TEXT NOT NULL DEFAULT 'notizia'
-               CHECK (type IN ('notizia', 'evento', 'avviso', 'sponsorizzato')),
+               CHECK (type IN ('notizia', 'evento', 'avviso', 'sponsorizzato', 'attrazione')),
   status       TEXT NOT NULL DEFAULT 'draft'
                CHECK (status IN ('draft', 'published', 'archived')),
   cover_url    TEXT,

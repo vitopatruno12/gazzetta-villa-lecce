@@ -105,6 +105,7 @@ export function articleTypeLabel(type) {
   if (type === 'notizia') return 'Comunicato';
   if (type === 'avviso') return 'Avviso';
   if (type === 'evento') return 'Evento';
+  if (type === 'attrazione') return 'Attrazione & Divertimento';
   return type || 'Articolo';
 }
 

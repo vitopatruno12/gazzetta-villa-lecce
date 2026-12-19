@@ -6,6 +6,7 @@ import { api, uploadFile } from '../api/client';
 const TYPE_LABELS = {
   notizia: 'Comunicato',
   evento: 'Evento',
+  attrazione: 'Attrazione / Giostra',
   avviso: 'Avviso',
   sponsorizzato: 'Sponsorizzato',
 };
@@ -129,6 +130,9 @@ export default function ArticlesPage() {
           <Button as={Link} to="/articoli/nuovo?tipo=avviso" variant="warning">
             + Nuovo avviso
           </Button>
+          <Button as={Link} to="/articoli/nuovo?tipo=attrazione" variant="success">
+            + Nuova Giostra / Attrazione
+          </Button>
           <Button as={Link} to="/articoli/nuovo">
             + Nuovo articolo / evento
           </Button>
@@ -153,6 +157,7 @@ export default function ArticlesPage() {
             { id: 'avviso', label: 'Solo Avvisi' },
             { id: 'notizia', label: 'Comunicati / Notizie' },
             { id: 'evento', label: 'Eventi' },
+            { id: 'attrazione', label: 'Attrazioni & Giostre' },
           ].map((tab) => (
             <Button
               key={tab.id}
@@ -212,7 +217,15 @@ export default function ArticlesPage() {
                   </Badge>
                 </td>
                 <td>
-                  <Badge bg={r.type === 'avviso' ? 'danger' : 'secondary'}>
+                  <Badge
+                    bg={
+                      r.type === 'avviso'
+                        ? 'danger'
+                        : r.type === 'attrazione'
+                          ? 'success'
+                          : 'secondary'
+                    }
+                  >
                     {TYPE_LABELS[r.type] || r.type}
                   </Badge>
                 </td>

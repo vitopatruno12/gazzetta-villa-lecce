@@ -66,6 +66,7 @@ const TOP_NAV_ITEMS = [
   { id: 'foto', label: 'Archivio' },
   { id: 'cronaca', label: 'Notizie' },
   { id: 'eventi', label: 'Appuntamenti' },
+  { id: 'attrazioni', label: 'Attrazioni' },
   { id: 'avvisi', label: 'Avvisi' },
   { id: 'recensioni', label: 'Recensioni' },
   { id: 'contatti', label: 'Contatti' },
@@ -322,6 +323,11 @@ function VillaAppContent() {
 
   const cronacaList = useMemo(
     () => sortArticlesByRecency(publicArticles.filter((a) => a.type === 'notizia')),
+    [publicArticles]
+  );
+
+  const attrazioniList = useMemo(
+    () => sortArticlesByRecency(publicArticles.filter((a) => a.type === 'attrazione')),
     [publicArticles]
   );
 
@@ -901,6 +907,36 @@ function VillaAppContent() {
             )}
             <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
           </ScrollView>
+        ) : activeTab === 'attrazioni' ? (
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => loadData({ isRefresh: true })}
+              />
+            }
+          >
+            <Text style={styles.kicker}>Lungo Periodo · Giardini Giuseppe Garibaldi</Text>
+            <Text style={styles.sectionHead}>
+              Attrazioni & Divertimento · Giostre ({attrazioniList.length})
+            </Text>
+            <Text style={[styles.mutedText, { textAlign: 'left', marginBottom: 14 }]}>
+              Giostre e attrazioni presenti per lunghi periodi nella Villa Comunale di Lecce per
+              bambini, ragazzi e famiglie.
+            </Text>
+            {attrazioniList.length === 0 ? (
+              <Text style={styles.mutedText}>
+                Le schede delle giostre e attrazioni compariranno automaticamente qui non appena
+                pubblicate dal pannello Admin.
+              </Text>
+            ) : (
+              attrazioniList.map((item) => (
+                <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+              ))
+            )}
+            <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
+          </ScrollView>
         ) : activeTab === 'partner' ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
@@ -1235,6 +1271,21 @@ function VillaAppContent() {
               </>
             ) : null}
 
+            {/* 6b. Attrazioni & Divertimento (Giostre) */}
+            {attrazioniList.length > 0 ? (
+              <>
+                <Text style={styles.sectionHead}>Attrazioni & Divertimento · Giostre</Text>
+                {attrazioniList.slice(0, 6).map((item) => (
+                  <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+                ))}
+                <Pressable style={styles.allEventsBtn} onPress={() => switchTab('attrazioni')}>
+                  <Text style={styles.allEventsBtnText}>
+                    Vedi tutte le giostre e attrazioni →
+                  </Text>
+                </Pressable>
+              </>
+            ) : null}
+
             {/* 7. Eventi (ordinati come sul sito: in programma e nuovi in cima) */}
             <Text style={styles.sectionHead}>Eventi</Text>
 
@@ -1385,7 +1436,9 @@ function ArticleCard({ item, onPress }) {
   const subDate =
     item.type === 'evento'
       ? formatDate(item.event_start) || item.location || ''
-      : formatDate(item.published_at || item.updated_at);
+      : item.type === 'attrazione'
+        ? formatDate(item.event_start) || 'Presente in Villa · Lungo periodo'
+        : formatDate(item.published_at || item.updated_at);
 
   return (
     <Pressable style={styles.articleCard} onPress={onPress}>

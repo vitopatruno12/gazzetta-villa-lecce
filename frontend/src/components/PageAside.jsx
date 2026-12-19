@@ -12,6 +12,7 @@ const MENU = [
   { to: '/foto', label: 'Archivio' },
   { to: '/sezione/notizia', label: 'Notizie' },
   { to: '/sezione/evento', label: 'Appuntamenti' },
+  { to: '/sezione/attrazione', label: 'Attrazioni & Giostre' },
   { to: '/sezione/avviso', label: 'Avvisi' },
   { to: '/contatti', label: 'Contatti' },
   { to: '/progetto', label: 'Il progetto' },
@@ -80,6 +81,7 @@ const PROJECT_SLIDE_GROUPS = [
 const TYPE_LABEL = {
   notizia: 'comunicato',
   evento: 'Evento',
+  attrazione: 'Attrazione',
   avviso: 'Avviso',
   sponsorizzato: 'Sponsor',
 };

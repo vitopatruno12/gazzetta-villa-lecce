@@ -14,6 +14,7 @@ import { typeLabel } from '../data/typeLabels';
 
 const BACK = {
   evento: { to: '/sezione/evento', label: 'Torna agli eventi e calendari' },
+  attrazione: { to: '/sezione/attrazione', label: 'Torna ad Attrazioni & Divertimento' },
   notizia: { to: '/sezione/notizia', label: 'Torna a News e Notizie' },
   avviso: { to: '/sezione/avviso', label: 'Torna agli avvisi' },
   sponsorizzato: { to: '/sponsor', label: 'Torna ai partner' },
@@ -261,7 +262,9 @@ export default function ArticlePage() {
               {(article.is_sponsored || article.type === 'sponsorizzato') && (
                 <Badge className="badge-sponsored me-2">Contenuto sponsorizzato</Badge>
               )}
-              {article.published_at && article.type !== 'evento' && (
+              {article.published_at &&
+                article.type !== 'evento' &&
+                article.type !== 'attrazione' && (
                 <span>
                   {new Date(article.published_at).toLocaleDateString('it-IT', {
                     day: 'numeric',
@@ -270,7 +273,7 @@ export default function ArticlePage() {
                   })}
                 </span>
               )}
-              {article.type === 'evento' && (
+              {(article.type === 'evento' || article.type === 'attrazione') && (
                 <a href="#recensioni" className="article-review-jump">
                   ★{' '}
                   {reviewSummary.total > 0
@@ -439,7 +442,7 @@ export default function ArticlePage() {
               </p>
             )}
 
-            {article.type === 'evento' && (
+            {(article.type === 'evento' || article.type === 'attrazione') && (
               <>
                 <EventReviewsSection
                   fixedSlug={article.slug}

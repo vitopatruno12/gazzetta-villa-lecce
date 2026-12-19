@@ -14,7 +14,7 @@ function parseArrayField(raw) {
   }
 }
 
-const VALID_TYPES = ['notizia', 'evento', 'avviso', 'sponsorizzato'];
+const VALID_TYPES = ['notizia', 'evento', 'attrazione', 'avviso', 'sponsorizzato'];
 
 const empty = {
   title: '',
@@ -409,11 +409,19 @@ export default function ArticleEditPage() {
         navigate(
           archiveMode
             ? `/articoli/${created.id}?sezione=archivio`
-            : '/articoli'
+            : payload.type === 'attrazione'
+              ? '/attrazioni'
+              : '/articoli'
         );
       } else {
         await api.put(`/api/articles/${id}`, payload);
-        navigate(archiveMode ? '/archivio' : '/articoli');
+        navigate(
+          archiveMode
+            ? '/archivio'
+            : payload.type === 'attrazione'
+              ? '/attrazioni'
+              : '/articoli'
+        );
       }
     } catch (err) {
       setError(err.message);
@@ -438,16 +446,27 @@ export default function ArticleEditPage() {
             : isNew
               ? form.type === 'avviso'
                 ? 'Nuovo avviso'
-                : 'Nuovo articolo / evento / avviso'
+                : form.type === 'attrazione'
+                  ? 'Nuova Giostra / Attrazione'
+                  : 'Nuovo articolo / evento / avviso'
               : form.type === 'avviso'
                 ? 'Modifica avviso'
-                : 'Modifica articolo / evento'}
+                : form.type === 'attrazione'
+                  ? 'Modifica Giostra / Attrazione'
+                  : 'Modifica articolo / evento'}
         </h1>
-        {(archiveMode || form.type === 'evento') && (
-          <Button as={Link} to="/archivio" variant="outline-secondary" size="sm">
-            ← Torna all’Archivio
-          </Button>
-        )}
+        <div className="d-flex flex-wrap gap-2">
+          {form.type === 'attrazione' && (
+            <Button as={Link} to="/attrazioni" variant="outline-success" size="sm">
+              ← Torna ad Attrazioni &amp; Divertimento
+            </Button>
+          )}
+          {(archiveMode || form.type === 'evento' || form.type === 'attrazione') && (
+            <Button as={Link} to="/archivio" variant="outline-secondary" size="sm">
+              ← Torna all’Archivio
+            </Button>
+          )}
+        </div>
       </div>
       {form.status !== 'published' && (
         <Alert variant="warning" className="d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -472,6 +491,14 @@ export default function ArticleEditPage() {
           della serata e i video. Con stato <strong>Pubblicato</strong> compare subito in Archivio.
         </Alert>
       )}
+      {!archiveMode && form.type === 'attrazione' && (
+        <Alert variant="success">
+          <strong>Sezione Attrazioni &amp; Divertimento (Giostre):</strong> dedicata alle giostre e
+          alle attrazioni presenti per un periodo lungo o continuativo in Villa Comunale. Le date
+          qui sotto sono <strong>facoltative</strong> (lasciale vuote se l’attrazione è attiva
+          stabilmente per un lungo periodo).
+        </Alert>
+      )}
       {error && <Alert variant="danger">{error}</Alert>}
       <Form onSubmit={onSubmit} className="bg-white p-3 rounded shadow-sm">
         <Form.Group className="mb-3">
@@ -493,6 +520,7 @@ export default function ArticleEditPage() {
               <Form.Select value={form.type} onChange={set('type')}>
                 <option value="notizia">Comunicato</option>
                 <option value="evento">Evento</option>
+                <option value="attrazione">Attrazione &amp; Divertimento (Giostre)</option>
                 <option value="avviso">Avviso</option>
                 <option value="sponsorizzato">Sponsorizzato</option>
               </Form.Select>
@@ -537,13 +565,21 @@ export default function ArticleEditPage() {
         <Row>
           <Col md={6}>
             <Form.Group className="mb-3">
-              <Form.Label>Data inizio evento</Form.Label>
+              <Form.Label>
+                {form.type === 'attrazione'
+                  ? 'Data inizio permanenza (opzionale — lascia vuoto se attiva stabilmente)'
+                  : 'Data inizio evento'}
+              </Form.Label>
               <Form.Control type="date" value={form.event_start || ''} onChange={set('event_start')} />
             </Form.Group>
           </Col>
           <Col md={6}>
             <Form.Group className="mb-3">
-              <Form.Label>Data fine evento</Form.Label>
+              <Form.Label>
+                {form.type === 'attrazione'
+                  ? 'Data fine permanenza (opzionale)'
+                  : 'Data fine evento'}
+              </Form.Label>
               <Form.Control type="date" value={form.event_end || ''} onChange={set('event_end')} />
             </Form.Group>
           </Col>

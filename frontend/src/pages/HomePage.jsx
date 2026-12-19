@@ -153,7 +153,9 @@ function GridArticleCard({ article: a, forceUniformThumb = false, showExcerpt = 
           <p className="home-card-excerpt mb-1">{shortBodyExcerpt(a.body, 145)}</p>
         )}
         <p className="text-muted small mb-0">
-          {formatDate(a.event_start || a.published_at)}
+          {a.type === 'attrazione' && !a.event_start
+            ? 'Presente in Villa · Lungo periodo'
+            : formatDate(a.event_start || a.published_at)}
         </p>
       </div>
     </article>
@@ -325,6 +327,12 @@ export default function HomePage() {
     return [
       { type: 'avviso', title: 'Avvisi', to: '/sezione/avviso', maxItems: 4 },
       { type: 'notizia', title: 'News e Notizie', to: '/sezione/notizia', maxItems: 4 },
+      {
+        type: 'attrazione',
+        title: 'Attrazioni & Divertimento · Giostre',
+        to: '/sezione/attrazione',
+        maxItems: 8,
+      },
       { type: 'evento', title: 'Eventi', to: '/sezione/evento', maxItems: 24 },
     ]
       .map((group) => {
