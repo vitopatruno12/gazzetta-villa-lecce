@@ -14,6 +14,36 @@ function parseArrayField(raw) {
   }
 }
 
+function posterFileName(src, idx) {
+  try {
+    const path = String(src || '').split('?')[0];
+    const base = decodeURIComponent(path.split('/').pop() || '');
+    if (base && /\.(jpe?g|png|webp|gif|avif)$/i.test(base)) return base;
+  } catch {
+    /* ignore malformed URL */
+  }
+  return `locandina-${idx + 1}.jpg`;
+}
+
+async function downloadPoster(src, idx) {
+  const filename = posterFileName(src, idx);
+  try {
+    const res = await fetch(src);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  } catch {
+    window.open(src, '_blank', 'noopener,noreferrer');
+  }
+}
+
 const VALID_TYPES = ['notizia', 'evento', 'attrazione', 'avviso', 'sponsorizzato'];
 
 const empty = {
@@ -700,7 +730,7 @@ export default function ArticleEditPage() {
                 <div
                   key={`${src}-${idx}`}
                   className={`border rounded p-2 bg-white text-center shadow-sm${idx === 0 ? ' border-danger border-2' : ''}`}
-                  style={{ width: 155 }}
+                  style={{ width: 168 }}
                 >
                   <div className="mb-1">
                     {idx === 0 ? (
@@ -719,7 +749,7 @@ export default function ArticleEditPage() {
                       style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                     />
                   </div>
-                  <div className="d-flex justify-content-center gap-1 flex-wrap">
+                  <div className="d-flex justify-content-center gap-1 flex-wrap mb-1">
                     <Button
                       type="button"
                       size="sm"
@@ -754,6 +784,18 @@ export default function ArticleEditPage() {
                         ★ 1ª
                       </Button>
                     )}
+                  </div>
+                  <div className="d-flex justify-content-center gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline-primary"
+                      className="px-2 py-0"
+                      title="Scarica questa locandina"
+                      onClick={() => downloadPoster(src, idx)}
+                    >
+                      Scarica
+                    </Button>
                     <Button
                       type="button"
                       size="sm"
