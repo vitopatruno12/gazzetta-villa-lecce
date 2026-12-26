@@ -30,14 +30,12 @@ export function statusForDate(map, isoDate) {
   return (map && map[toIsoDate(isoDate)]) || '';
 }
 
-export function statusForArticle(article, map, todayIso = todayIsoLocal()) {
+export function statusForArticle(article, map) {
   if (!article || article.type !== 'evento' || !map) return '';
   const start = toIsoDate(article.event_start);
   const end = toIsoDate(article.event_end) || start;
   if (!start) return '';
-  if (start === end) return map[start] || '';
-  if (todayIso && todayIso >= start && todayIso <= end && map[todayIso]) {
-    return map[todayIso];
-  }
-  return '';
+  // Solo eventi di un solo giorno: le locandine di più giorni e il calendario restano invariati.
+  if (start !== end) return '';
+  return map[start] || '';
 }

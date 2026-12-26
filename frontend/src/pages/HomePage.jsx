@@ -609,12 +609,10 @@ export default function HomePage() {
       {spotlight && (
         <article className="home-highlight">
           <Link className="home-highlight-poster" to={`/articolo/${spotlight.slug}`}>
-            <LocandinaStamp status={statusForArticle(spotlight, dayStatusMap)}>
-              <img
-                src={spotlight.cover_url}
-                alt="Locandina Natale in Villa – Eventi della Villa Comunale di Lecce"
-              />
-            </LocandinaStamp>
+            <img
+              src={spotlight.cover_url}
+              alt="Locandina Natale in Villa – Eventi della Villa Comunale di Lecce"
+            />
           </Link>
           <div className="home-highlight-copy">
             <div className="section-kicker">In evidenza · Dicembre 2026 – Gennaio 2027</div>
@@ -677,16 +675,14 @@ export default function HomePage() {
                 {isEventSection && (
                   <article className="article-card article-card-next">
                     <Link to={`/articolo/${NATALE_SLUG}`} className="calendar-poster-frame">
-                      <LocandinaStamp status={statusForArticle(spotlight, dayStatusMap)}>
-                        <img
-                          className="article-cover"
-                          src={calendarPoster.posterUrl}
-                          alt={
-                            calendarPoster.title ||
-                            'Calendario ufficiale eventi della Villa Comunale di Lecce'
-                          }
-                        />
-                      </LocandinaStamp>
+                      <img
+                        className="article-cover"
+                        src={calendarPoster.posterUrl}
+                        alt={
+                          calendarPoster.title ||
+                          'Calendario ufficiale eventi della Villa Comunale di Lecce'
+                        }
+                      />
                     </Link>
                     {(calendarPoster.extraUrls || []).map((extraUrl, idx) => (
                       <Link
