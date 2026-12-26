@@ -129,7 +129,11 @@ function GridArticleCard({
   const thumb = articleThumbUrl(a);
   const dayStatus = statusForArticle(a, dayStatusMap);
   return (
-    <article className="article-card home-stack-card" data-card-id={a.id}>
+    <article
+      className={`article-card home-stack-card${a.type === 'attrazione' ? ' is-attrazione' : ''}`}
+      data-card-id={a.id}
+      data-type={a.type}
+    >
       {thumb && (
         <Link
           to={`/articolo/${a.slug}`}
@@ -720,7 +724,7 @@ export default function HomePage() {
                 {!isEventSection && gridItems.length === 1 ? (
                   <GridArticleCard
                     article={gridItems[0]}
-                    forceUniformThumb
+                    forceUniformThumb={group.type !== 'attrazione'}
                     showExcerpt
                     dayStatusMap={dayStatusMap}
                   />
@@ -734,7 +738,7 @@ export default function HomePage() {
                         <GridArticleCard
                           key={a.id}
                           article={a}
-                          forceUniformThumb={!isEventSection}
+                          forceUniformThumb={!isEventSection && group.type !== 'attrazione'}
                           showExcerpt={
                             group.type === 'avviso' ||
                             (isEventSection && enrichLeftLast && idx === leftList.length - 1)
@@ -749,7 +753,7 @@ export default function HomePage() {
                         <GridArticleCard
                           key={a.id}
                           article={a}
-                          forceUniformThumb={!isEventSection}
+                          forceUniformThumb={!isEventSection && group.type !== 'attrazione'}
                           showExcerpt={
                             group.type === 'avviso' ||
                             (isEventSection && enrichRightLast && idx === rightList.length - 1)

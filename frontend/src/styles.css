@@ -2180,6 +2180,24 @@ a:hover {
   display: block;
 }
 
+/* Solo locandina Giostre: riempie il riquadro a tutta larghezza, senza bande vuote. */
+.home-stack-card.is-attrazione .home-natural-thumb,
+.home-stack-card.is-attrazione .home-uniform-thumb {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+
+.home-stack-card.is-attrazione .article-cover {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center top;
+}
+
 .home-card-excerpt {
   font-family: var(--font-body);
   font-size: 0.94rem;
