@@ -15,6 +15,13 @@ import {
 import { sortArticlesByRecency, sortEventsForListing } from '../data/contentSort';
 import { CATEGORY_SEO_MAP } from '../data/seoKeywords';
 import { typeLabel } from '../data/typeLabels';
+import {
+  mapDayStatusRows,
+  statusForArticle,
+  statusForDate,
+  statusLabel,
+} from '../data/eventDayStatus';
+import LocandinaStamp from '../components/LocandinaStamp';
 
 const SECTION_TITLES = {
   notizia: 'News e Notizie',
@@ -155,11 +162,12 @@ function articlePostersOf(article) {
   }
 }
 
-function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
+function EventCardItem({ article: a, isEvents, isNext, onSelectCategory, dayStatusMap }) {
   const posters = articlePostersOf(a);
   const [slideIdx, setSlideIdx] = useState(0);
   const safeIdx = posters.length ? slideIdx % posters.length : 0;
   const thumb = posters[safeIdx] || '';
+  const dayStatus = statusForArticle(a, dayStatusMap);
   const [wide, setWide] = useState(() => isInitiallyWide(thumb));
   const cats = isEvents ? SLUG_CATEGORIES[a.slug] || [] : [];
   const paragraphs = extractEditorialParagraphs(a.body, 1180);
@@ -178,20 +186,22 @@ function EventCardItem({ article: a, isEvents, isNext, onSelectCategory }) {
       {thumb && (
         <div className="news-thumb position-relative">
           <Link className="d-block" to={`/articolo/${a.slug}`}>
-            <img
-              src={thumb}
-              alt={`${a.title} – Villa Comunale Lecce`}
-              onLoad={(e) => {
-                if (isForcedWidePoster(thumb)) {
-                  setWide(true);
-                  return;
-                }
-                const { naturalWidth, naturalHeight } = e.currentTarget;
-                if (naturalWidth && naturalHeight) {
-                  setWide(naturalWidth / naturalHeight >= 1.15);
-                }
-              }}
-            />
+            <LocandinaStamp status={dayStatus}>
+              <img
+                src={thumb}
+                alt={`${a.title} – Villa Comunale Lecce`}
+                onLoad={(e) => {
+                  if (isForcedWidePoster(thumb)) {
+                    setWide(true);
+                    return;
+                  }
+                  const { naturalWidth, naturalHeight } = e.currentTarget;
+                  if (naturalWidth && naturalHeight) {
+                    setWide(naturalWidth / naturalHeight >= 1.15);
+                  }
+                }}
+              />
+            </LocandinaStamp>
           </Link>
           {posters.length > 1 && (
             <>
@@ -286,6 +296,7 @@ export default function SectionPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [articles, setArticles] = useState([]);
   const [calendars, setCalendars] = useState([]);
+  const [dayStatusMap, setDayStatusMap] = useState({});
   const [loading, setLoading] = useState(true);
 
   const isEvents = type === 'evento';
@@ -323,7 +334,10 @@ export default function SectionPage() {
             .catch(() => {}),
         ])
       : Promise.resolve(setCalendars([]));
-    Promise.all([articlesReq, calendarReq]).finally(() => setLoading(false));
+    const statusReq = apiGet('/api/calendar/day-status')
+      .then((rows) => setDayStatusMap(mapDayStatusRows(rows)))
+      .catch(() => setDayStatusMap({}));
+    Promise.all([articlesReq, calendarReq, statusReq]).finally(() => setLoading(false));
   }, [type, isEvents]);
 
   function onSelectCategory(nextCategory) {
@@ -504,6 +518,7 @@ export default function SectionPage() {
                     <ul className="calendar-entry-list list-unstyled mb-0">
                       {block.entries.map((entry, idx) => {
                         const isToday = Boolean(entry.isoDate && entry.isoDate === todayIso);
+                        const dayStatus = entry.dayStatus || statusForDate(dayStatusMap, entry.isoDate);
                         return (
                           <li
                             key={`${block.id}-${idx}`}
@@ -518,6 +533,9 @@ export default function SectionPage() {
                               ) : entry.timeBadge ? (
                                 <span className="calendar-time-sub">{entry.timeBadge}</span>
                               ) : null}
+                              {dayStatus && (
+                                <span className="calendar-day-status-pill">{statusLabel(dayStatus)}</span>
+                              )}
                             </div>
 
                             <div className="calendar-entry-body">
@@ -531,11 +549,14 @@ export default function SectionPage() {
                                         src: entry.poster,
                                         title: entry.title,
                                         slug: entry.slug,
+                                        dayStatus,
                                       })
                                     }
                                     aria-label={`Ingrandisci locandina: ${entry.title}`}
                                   >
-                                    <img src={entry.poster} alt={entry.title} loading="lazy" />
+                                    <LocandinaStamp status={dayStatus}>
+                                      <img src={entry.poster} alt={entry.title} loading="lazy" />
+                                    </LocandinaStamp>
                                   </button>
                                 )}
 
@@ -572,6 +593,7 @@ export default function SectionPage() {
                                             src: entry.poster,
                                             title: entry.title,
                                             slug: entry.slug,
+                                            dayStatus,
                                           })
                                         }
                                       >
@@ -622,6 +644,7 @@ export default function SectionPage() {
                   isEvents={isEvents}
                   isNext={Boolean(nextEvent && a.id === nextEvent.id)}
                   onSelectCategory={onSelectCategory}
+                  dayStatusMap={dayStatusMap}
                 />
               ))}
             </ul>
@@ -670,12 +693,14 @@ export default function SectionPage() {
         </Modal.Header>
         <Modal.Body className="p-3 text-center bg-dark">
           {zoomEntryPoster && (
+            <LocandinaStamp status={zoomEntryPoster.dayStatus}>
             <img
               src={zoomEntryPoster.src}
               alt={zoomEntryPoster.title}
               className="img-fluid rounded"
               style={{ maxHeight: '82vh', width: 'auto' }}
             />
+            </LocandinaStamp>
           )}
         </Modal.Body>
         {zoomEntryPoster?.slug && (

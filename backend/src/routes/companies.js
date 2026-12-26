@@ -2,6 +2,7 @@ import { Router } from 'express';
 import slugify from 'slugify';
 import { query } from '../db.js';
 import { requireStaff } from '../middleware/auth.js';
+import { syncPartnerSidebarAd } from '../partnerAds.js';
 
 const router = Router();
 
@@ -44,6 +45,7 @@ router.post('/', requireStaff, async (req, res) => {
       b.active,
     ]
   );
+  await syncPartnerSidebarAd(rows[0]);
   res.status(201).json(rows[0]);
 });
 
@@ -74,6 +76,7 @@ router.put('/:id', requireStaff, async (req, res) => {
     ]
   );
   if (!rows[0]) return res.status(404).json({ error: 'Azienda non trovata' });
+  await syncPartnerSidebarAd(rows[0]);
   res.json(rows[0]);
 });
 

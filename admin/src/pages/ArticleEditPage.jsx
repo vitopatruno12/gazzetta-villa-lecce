@@ -585,6 +585,72 @@ export default function ArticleEditPage() {
           </Col>
         </Row>
 
+        {form.type === 'avviso' && (
+          <Alert variant="warning" className="mb-3">
+            <div className="fw-semibold mb-2">Avviso di sospensione eventi</div>
+            <p className="small mb-2">
+              Imposta la data del giorno interessato, salva l’avviso, poi premi un pulsante: sulle
+              locandine di quel giorno compare Sospeso o Annullato.
+            </p>
+            <div className="d-flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="warning"
+                disabled={!form.event_start}
+                onClick={async () => {
+                  try {
+                    await api.put(`/api/calendar/day-status/${form.event_start}`, {
+                      status: 'sospeso',
+                      noticeSlug: form.slug || '',
+                    });
+                    window.alert('Locandine del giorno segnate come SOSPESE.');
+                  } catch (err) {
+                    setError(err.message);
+                  }
+                }}
+              >
+                Segna locandine sospese
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                disabled={!form.event_start}
+                onClick={async () => {
+                  try {
+                    await api.put(`/api/calendar/day-status/${form.event_start}`, {
+                      status: 'annullato',
+                      noticeSlug: form.slug || '',
+                    });
+                    window.alert('Locandine del giorno segnate come ANNULLATE.');
+                  } catch (err) {
+                    setError(err.message);
+                  }
+                }}
+              >
+                Segna locandine annullate
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline-secondary"
+                disabled={!form.event_start}
+                onClick={async () => {
+                  try {
+                    await api.del(`/api/calendar/day-status/${form.event_start}`);
+                    window.alert('Locandine del giorno ripristinate.');
+                  } catch (err) {
+                    setError(err.message);
+                  }
+                }}
+              >
+                Ripristina giorno
+              </Button>
+            </div>
+          </Alert>
+        )}
+
         <Form.Group className="mb-3 p-3 border border-dark rounded bg-light">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div>

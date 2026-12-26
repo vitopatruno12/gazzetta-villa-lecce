@@ -60,11 +60,14 @@ function normalizeExtraCategories(val) {
   return '[]';
 }
 
-function mapEntryRow(row) {
-  const isoDate =
-    row.iso_date instanceof Date
-      ? row.iso_date.toISOString().slice(0, 10)
-      : String(row.iso_date || '').slice(0, 10);
+function isoDateOf(value) {
+  if (!value) return '';
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  return String(value).slice(0, 10);
+}
+
+function mapEntryRow(row, dayStatusMap = {}) {
+  const isoDate = isoDateOf(row.iso_date);
   return {
     id: row.id,
     periodId: row.period_id,
@@ -78,7 +81,30 @@ function mapEntryRow(row) {
     extraCategories: parseExtraCategories(row.extra_categories),
     slug: row.article_slug || '',
     sortOrder: row.sort_order ?? 0,
+    dayStatus: dayStatusMap[isoDate] || '',
   };
+}
+
+async function loadDayStatusMap() {
+  try {
+    const { rows } = await query(
+      `SELECT iso_date, status, notice_slug, updated_at FROM event_day_status ORDER BY iso_date ASC`
+    );
+    const map = {};
+    const list = rows.map((row) => {
+      const isoDate = isoDateOf(row.iso_date);
+      map[isoDate] = row.status;
+      return {
+        isoDate,
+        status: row.status,
+        noticeSlug: row.notice_slug || '',
+        updatedAt: row.updated_at,
+      };
+    });
+    return { map, list };
+  } catch {
+    return { map: {}, list: [] };
+  }
 }
 
 async function loadGroupedCalendars() {
@@ -92,10 +118,11 @@ async function loadGroupedCalendars() {
      FROM calendar_entries
      ORDER BY iso_date ASC, sort_order ASC, id ASC`
   );
+  const { map } = await loadDayStatusMap();
   const byPeriod = new Map();
   for (const e of entries) {
     const list = byPeriod.get(e.period_id) || [];
-    list.push(mapEntryRow(e));
+    list.push(mapEntryRow(e, map));
     byPeriod.set(e.period_id, list);
   }
   return periods.map((p) => ({
@@ -277,6 +304,54 @@ router.put('/poster', requireStaff, async (req, res) => {
     res.json(updatedConfig);
   } catch (err) {
     res.status(500).json({ error: err.message || 'Errore salvataggio foto calendario' });
+  }
+});
+
+/** Pubblico: giorni con eventi sospesi o annullati */
+router.get('/day-status', async (_req, res) => {
+  try {
+    const { list } = await loadDayStatusMap();
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Errore stato eventi' });
+  }
+});
+
+/** Admin: segna un giorno come sospeso o annullato */
+router.put('/day-status/:isoDate', requireStaff, async (req, res) => {
+  try {
+    const isoDate = String(req.params.isoDate || '').slice(0, 10);
+    const status = String(req.body?.status || '').trim().toLowerCase();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+      return res.status(400).json({ error: 'Data non valida' });
+    }
+    if (!['sospeso', 'annullato'].includes(status)) {
+      return res.status(400).json({ error: 'Stato ammesso: sospeso o annullato' });
+    }
+    await query(
+      `INSERT INTO event_day_status (iso_date, status, notice_slug, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (iso_date) DO UPDATE
+         SET status = EXCLUDED.status,
+             notice_slug = EXCLUDED.notice_slug,
+             updated_at = NOW()`,
+      [isoDate, status, String(req.body?.noticeSlug || req.body?.notice_slug || '').trim()]
+    );
+    const { list } = await loadDayStatusMap();
+    res.json(list.find((row) => row.isoDate === isoDate) || { isoDate, status });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Errore aggiornamento stato' });
+  }
+});
+
+/** Admin: togli sospeso/annullato da un giorno */
+router.delete('/day-status/:isoDate', requireStaff, async (req, res) => {
+  try {
+    const isoDate = String(req.params.isoDate || '').slice(0, 10);
+    await query('DELETE FROM event_day_status WHERE iso_date = $1', [isoDate]);
+    res.status(204).end();
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Errore ripristino giorno' });
   }
 });
 

@@ -8,6 +8,8 @@ import {
   formatShortItalianDate,
   getUpcomingVillaEvents,
 } from '../data/upcomingEvents';
+import { mapDayStatusRows, statusForDate, statusLabel } from '../data/eventDayStatus';
+import LocandinaStamp from './LocandinaStamp';
 
 const SESSION_SEEN_KEY = 'villa_upcoming_banner_seen_v1';
 
@@ -20,6 +22,7 @@ export default function UpcomingEventsBanner() {
     hiddenKeys: [],
   });
   const [loaded, setLoaded] = useState(false);
+  const [dayStatusMap, setDayStatusMap] = useState({});
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -32,7 +35,8 @@ export default function UpcomingEventsBanner() {
         popupEnabled: true,
         hiddenKeys: [],
       })),
-    ]).then(([artRows, calRows, cfg]) => {
+      apiGet('/api/calendar/day-status').catch(() => []),
+    ]).then(([artRows, calRows, cfg, statusRows]) => {
       if (cancelled) return;
       setArticles(Array.isArray(artRows) ? artRows : []);
       setCalendars(Array.isArray(calRows) ? calRows : []);
@@ -43,6 +47,7 @@ export default function UpcomingEventsBanner() {
           hiddenKeys: Array.isArray(cfg.hiddenKeys) ? cfg.hiddenKeys : [],
         });
       }
+      setDayStatusMap(mapDayStatusRows(statusRows));
       setLoaded(true);
     });
     return () => {
@@ -97,6 +102,7 @@ export default function UpcomingEventsBanner() {
   const heroHref =
     nextEvent.to || (nextEvent.slug ? `/articolo/${nextEvent.slug}` : '/sezione/evento#calendario');
   const heroCtaLabel = nextEvent.slug ? 'Scopri l’evento →' : 'Vedi nel calendario →';
+  const nextStatus = statusForDate(dayStatusMap, nextEvent.date);
 
   return (
     <>
@@ -111,6 +117,7 @@ export default function UpcomingEventsBanner() {
             <span className="upcoming-strip-date">{fullDate}:</span>
             <Link to={heroHref} className="upcoming-strip-title">
               {nextEvent.title}
+              {nextStatus ? ` · ${statusLabel(nextStatus)}` : ''}
             </Link>
           </div>
           <div className="upcoming-strip-actions">
@@ -161,7 +168,9 @@ export default function UpcomingEventsBanner() {
                     className="upcoming-hero-media"
                     onClick={() => setOpen(false)}
                   >
-                    <img src={nextEvent.image} alt={nextEvent.title} />
+                    <LocandinaStamp status={nextStatus}>
+                      <img src={nextEvent.image} alt={nextEvent.title} />
+                    </LocandinaStamp>
                   </Link>
                 )}
                 <div className="upcoming-hero-copy">
@@ -217,7 +226,9 @@ export default function UpcomingEventsBanner() {
                         >
                           {ev.image && (
                             <span className="upcoming-next-thumb">
-                              <img src={ev.image} alt={ev.title} loading="lazy" />
+                              <LocandinaStamp status={statusForDate(dayStatusMap, ev.date)}>
+                                <img src={ev.image} alt={ev.title} loading="lazy" />
+                              </LocandinaStamp>
                             </span>
                           )}
                           <span className="upcoming-next-info">

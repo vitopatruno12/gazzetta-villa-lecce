@@ -80,6 +80,7 @@ async function ensurePressVillaTornaASplendere() {
 }
 
 const SPONSOR_LOGOS = [
+  ['bppb', 'BPPB · Banca Popolare di Puglia e Basilicata', '/pubblicita/bppb.png', 'https://www.bppb.it/'],
   ['le-mani-in-pasta', 'Le Mani in Pasta', '/pubblicita/le-mani-in-pasta.jpg', null],
   ['gazza-ladra', 'Gazza Ladra', '/pubblicita/gazza-ladra.jpg', null],
   ['le-mucche-volanti', 'Le Mucche Volanti', '/pubblicita/le-mucche-volanti.jpg', null],
@@ -104,6 +105,13 @@ async function ensureCompanyLogos() {
   await queryImpl(
     `UPDATE companies SET logo_url = NULL
      WHERE slug IN ('bar-del-parco', 'farmacia-centro', 'ristorante-salento', 'andromeda-prog', 'tele-norba', 'radio-norba')`
+  );
+  await queryImpl(
+    `UPDATE companies
+     SET logo_url = '/pubblicita/bppb.png',
+         website = COALESCE(website, 'https://www.bppb.it/'),
+         active = TRUE
+     WHERE slug = 'bppb'`
   );
 }
 
@@ -195,6 +203,8 @@ export async function initDb() {
   await ensureReviewsAndCollaborations();
   await ensurePosterCarouselConsolidation();
   await ensureCoverFromGallery();
+  const { syncAllPartnerSidebarAds } = await import('./partnerAds.js');
+  await syncAllPartnerSidebarAds();
   await ensureAdminFromEnv();
 }
 
@@ -375,6 +385,14 @@ async function ensureCalendarTables() {
     `CREATE INDEX IF NOT EXISTS idx_calendar_entries_period_date
        ON calendar_entries (period_id, iso_date, sort_order)`
   );
+  await queryImpl(`
+    CREATE TABLE IF NOT EXISTS event_day_status (
+      iso_date DATE PRIMARY KEY,
+      status TEXT NOT NULL CHECK (status IN ('sospeso', 'annullato')),
+      notice_slug TEXT DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
 
   await queryImpl(`
     CREATE TABLE IF NOT EXISTS site_settings (
@@ -541,6 +559,12 @@ const DISPLAY_AD_SLOTS = [
 ];
 
 const DISPLAY_AD_CREATIVES = [
+  {
+    company: 'bppb',
+    campaign: 'Display · BPPB',
+    priority: 21,
+    slots: [['sidebar-home', 'BPPB · Banca Popolare di Puglia e Basilicata', '/pubblicita/bppb.png', 'https://www.bppb.it/']],
+  },
   {
     company: 'quarta-caffe',
     campaign: 'Display · Quarta Stefania',

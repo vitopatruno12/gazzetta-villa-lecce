@@ -21,7 +21,7 @@ router.get('/serve/:slotCode', async (req, res) => {
        AND (ca.starts_at IS NULL OR ca.starts_at <= NOW())
        AND (ca.ends_at IS NULL OR ca.ends_at >= NOW())
      ORDER BY ca.priority DESC, RANDOM()
-     LIMIT 10`,
+     LIMIT 40`,
     [req.params.slotCode]
   );
   res.json(rows);
@@ -32,11 +32,20 @@ router.post('/events', async (req, res) => {
   if (!creative_id || !['impression', 'click'].includes(event_type)) {
     return res.status(400).json({ error: 'creative_id e event_type richiesti' });
   }
-  await query(
-    'INSERT INTO ad_events (creative_id, event_type) VALUES ($1, $2)',
-    [creative_id, event_type]
-  );
-  res.status(201).json({ ok: true });
+  try {
+    const existing = await query('SELECT id FROM ad_creatives WHERE id = $1', [creative_id]);
+    if (!existing.rows[0]) {
+      return res.status(204).end();
+    }
+    await query(
+      'INSERT INTO ad_events (creative_id, event_type) VALUES ($1, $2)',
+      [creative_id, event_type]
+    );
+    res.status(201).json({ ok: true });
+  } catch (err) {
+    console.error('[ads] evento non registrato:', err.message || err);
+    res.status(204).end();
+  }
 });
 
 router.get('/slots', requireStaff, async (_req, res) => {

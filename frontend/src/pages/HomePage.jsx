@@ -13,6 +13,8 @@ import {
 } from '../data/contentSort';
 import { PROJECT_ARTICLE_SLUG } from '../data/project';
 import { typeLabel } from '../data/typeLabels';
+import { mapDayStatusRows, statusForArticle } from '../data/eventDayStatus';
+import LocandinaStamp from '../components/LocandinaStamp';
 
 function parseJsonArray(raw) {
   if (!raw) return [];
@@ -117,8 +119,15 @@ function packBalancedColumns(pool, _targetHeight, colWidth, heightCache, ratioCa
   return { left, right, hLeft, hRight };
 }
 
-function GridArticleCard({ article: a, forceUniformThumb = false, showExcerpt = false, onRatio }) {
+function GridArticleCard({
+  article: a,
+  forceUniformThumb = false,
+  showExcerpt = false,
+  onRatio,
+  dayStatusMap,
+}) {
   const thumb = articleThumbUrl(a);
+  const dayStatus = statusForArticle(a, dayStatusMap);
   return (
     <article className="article-card home-stack-card" data-card-id={a.id}>
       {thumb && (
@@ -126,18 +135,20 @@ function GridArticleCard({ article: a, forceUniformThumb = false, showExcerpt = 
           to={`/articolo/${a.slug}`}
           className={forceUniformThumb ? 'home-uniform-thumb' : 'home-natural-thumb'}
         >
-          <img
-            className="article-cover"
-            src={thumb}
-            alt={`${a.title} – Eventi della Villa Comunale di Lecce`}
-            loading="lazy"
-            onLoad={(e) => {
-              const { naturalWidth, naturalHeight } = e.currentTarget;
-              if (naturalWidth && naturalHeight && onRatio) {
-                onRatio(a.slug, naturalHeight / naturalWidth);
-              }
-            }}
-          />
+          <LocandinaStamp status={dayStatus}>
+            <img
+              className="article-cover"
+              src={thumb}
+              alt={`${a.title} – Eventi della Villa Comunale di Lecce`}
+              loading="lazy"
+              onLoad={(e) => {
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (naturalWidth && naturalHeight && onRatio) {
+                  onRatio(a.slug, naturalHeight / naturalWidth);
+                }
+              }}
+            />
+          </LocandinaStamp>
         </Link>
       )}
       <div className="article-card-copy">
@@ -179,6 +190,7 @@ export default function HomePage() {
     subtitle:
       'Dal 5 dicembre al 9 gennaio · Mercatini di Natale, musica dal vivo, jam session, passeggiate con i pony, spettacolo con i falchi, laboratori e Holistic Yoga Walking',
   });
+  const [dayStatusMap, setDayStatusMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [packedEvents, setPackedEvents] = useState(null);
@@ -193,6 +205,9 @@ export default function HomePage() {
       .then(setArticles)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
+    apiGet('/api/calendar/day-status')
+      .then((rows) => setDayStatusMap(mapDayStatusRows(rows)))
+      .catch(() => setDayStatusMap({}));
   }, []);
 
   const spotlight = articles.find((article) => article.slug === NATALE_SLUG);
@@ -594,10 +609,12 @@ export default function HomePage() {
       {spotlight && (
         <article className="home-highlight">
           <Link className="home-highlight-poster" to={`/articolo/${spotlight.slug}`}>
-            <img
-              src={spotlight.cover_url}
-              alt="Locandina Natale in Villa – Eventi della Villa Comunale di Lecce"
-            />
+            <LocandinaStamp status={statusForArticle(spotlight, dayStatusMap)}>
+              <img
+                src={spotlight.cover_url}
+                alt="Locandina Natale in Villa – Eventi della Villa Comunale di Lecce"
+              />
+            </LocandinaStamp>
           </Link>
           <div className="home-highlight-copy">
             <div className="section-kicker">In evidenza · Dicembre 2026 – Gennaio 2027</div>
@@ -660,14 +677,16 @@ export default function HomePage() {
                 {isEventSection && (
                   <article className="article-card article-card-next">
                     <Link to={`/articolo/${NATALE_SLUG}`} className="calendar-poster-frame">
-                      <img
-                        className="article-cover"
-                        src={calendarPoster.posterUrl}
-                        alt={
-                          calendarPoster.title ||
-                          'Calendario ufficiale eventi della Villa Comunale di Lecce'
-                        }
-                      />
+                      <LocandinaStamp status={statusForArticle(spotlight, dayStatusMap)}>
+                        <img
+                          className="article-cover"
+                          src={calendarPoster.posterUrl}
+                          alt={
+                            calendarPoster.title ||
+                            'Calendario ufficiale eventi della Villa Comunale di Lecce'
+                          }
+                        />
+                      </LocandinaStamp>
                     </Link>
                     {(calendarPoster.extraUrls || []).map((extraUrl, idx) => (
                       <Link
@@ -707,6 +726,7 @@ export default function HomePage() {
                     article={gridItems[0]}
                     forceUniformThumb
                     showExcerpt
+                    dayStatusMap={dayStatusMap}
                   />
                 ) : (
                   <div
@@ -724,6 +744,7 @@ export default function HomePage() {
                             (isEventSection && enrichLeftLast && idx === leftList.length - 1)
                           }
                           onRatio={isEventSection ? handleRatio : undefined}
+                          dayStatusMap={dayStatusMap}
                         />
                       ))}
                     </div>
@@ -738,6 +759,7 @@ export default function HomePage() {
                             (isEventSection && enrichRightLast && idx === rightList.length - 1)
                           }
                           onRatio={isEventSection ? handleRatio : undefined}
+                          dayStatusMap={dayStatusMap}
                         />
                       ))}
                     </div>

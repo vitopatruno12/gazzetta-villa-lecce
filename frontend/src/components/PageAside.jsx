@@ -282,7 +282,7 @@ export default function PageAside({ excludeSlug = '', activeTo = '', skipType = 
           <section className="sidebar-block" data-block-key="partners-grid">
             <h2 className="section-head">Partner della Villa</h2>
             <div className="aside-partner-grid">
-              {companies.slice(0, 6).map((company) => {
+              {companies.map((company) => {
                 const internalTo = SPONSOR_LINKS[company.slug];
                 const externalHref =
                   !internalTo && company.website && !company.website.includes('example.com')

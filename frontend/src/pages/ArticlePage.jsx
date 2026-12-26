@@ -11,6 +11,8 @@ import SeoHead, { SITE_URL, toAbsoluteUrl } from '../components/SeoHead';
 import { PROJECT_ARTICLE_SLUG, PROJECT_PATH } from '../data/project';
 import { buildArticleSeo } from '../data/seoKeywords';
 import { typeLabel } from '../data/typeLabels';
+import { mapDayStatusRows, statusForArticle, statusLabel } from '../data/eventDayStatus';
+import LocandinaStamp from '../components/LocandinaStamp';
 
 const BACK = {
   evento: { to: '/sezione/evento', label: 'Torna agli eventi e calendari' },
@@ -64,6 +66,7 @@ export default function ArticlePage() {
   const { slug } = useParams();
   const [article, setArticle] = useState(null);
   const [posterSlideIdx, setPosterSlideIdx] = useState(0);
+  const [dayStatusMap, setDayStatusMap] = useState({});
   const [wideCover, setWideCover] = useState(false);
   const [zoomIndex, setZoomIndex] = useState(-1);
   const [reviewSummary, setReviewSummary] = useState({ total: 0, average: 0 });
@@ -97,6 +100,9 @@ export default function ArticlePage() {
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
+    apiGet('/api/calendar/day-status')
+      .then((rows) => setDayStatusMap(mapDayStatusRows(rows)))
+      .catch(() => setDayStatusMap({}));
   }, [slug]);
 
   useEffect(() => {
@@ -285,6 +291,13 @@ export default function ArticlePage() {
             <h1 className="hero-article mb-2" style={{ fontSize: 'clamp(1.7rem, 3vw, 2.4rem)', fontWeight: 700 }}>
               {article.title}
             </h1>
+            {statusForArticle(article, dayStatusMap) && (
+              <p className="mb-2">
+                <span className="calendar-day-status-pill">
+                  {statusLabel(statusForArticle(article, dayStatusMap))}
+                </span>
+              </p>
+            )}
             {article.subtitle && <p className="lead text-muted">{article.subtitle}</p>}
             {(article.event_start || article.location) && (
               <p className="text-muted">
@@ -328,11 +341,13 @@ export default function ArticlePage() {
                   >
                     ‹
                   </button>
-                  <img
-                    src={posters[posterSlideIdx % posters.length]}
-                    alt={`${article.title} – Locandina ${(posterSlideIdx % posters.length) + 1}`}
-                    className="article-poster-carousel-img"
-                  />
+                  <LocandinaStamp status={statusForArticle(article, dayStatusMap)}>
+                    <img
+                      src={posters[posterSlideIdx % posters.length]}
+                      alt={`${article.title} – Locandina ${(posterSlideIdx % posters.length) + 1}`}
+                      className="article-poster-carousel-img"
+                    />
+                  </LocandinaStamp>
                   <button
                     type="button"
                     className="media-card-carousel-btn is-next"
@@ -362,25 +377,27 @@ export default function ArticlePage() {
                 </div>
               </div>
             ) : article.cover_url ? (
-              <img
-                src={article.cover_url}
-                alt={`${article.title} – Villa Comunale Giuseppe Garibaldi Lecce`}
-                className={wideCover ? 'article-cover article-cover-wide' : 'article-cover'}
-                onLoad={(e) => {
-                  const url = article.cover_url || '';
-                  if (
-                    url.includes('locandina-natale') ||
-                    url.includes('natale-in-villa/locandina')
-                  ) {
-                    setWideCover(true);
-                    return;
-                  }
-                  const { naturalWidth, naturalHeight } = e.currentTarget;
-                  if (naturalWidth && naturalHeight) {
-                    setWideCover(naturalWidth / naturalHeight >= 1.15);
-                  }
-                }}
-              />
+              <LocandinaStamp status={statusForArticle(article, dayStatusMap)}>
+                <img
+                  src={article.cover_url}
+                  alt={`${article.title} – Villa Comunale Giuseppe Garibaldi Lecce`}
+                  className={wideCover ? 'article-cover article-cover-wide' : 'article-cover'}
+                  onLoad={(e) => {
+                    const url = article.cover_url || '';
+                    if (
+                      url.includes('locandina-natale') ||
+                      url.includes('natale-in-villa/locandina')
+                    ) {
+                      setWideCover(true);
+                      return;
+                    }
+                    const { naturalWidth, naturalHeight } = e.currentTarget;
+                    if (naturalWidth && naturalHeight) {
+                      setWideCover(naturalWidth / naturalHeight >= 1.15);
+                    }
+                  }}
+                />
+              </LocandinaStamp>
             ) : (
               videos[0] && <FacebookVideo url={videos[0]} title={article.title} />
             )}

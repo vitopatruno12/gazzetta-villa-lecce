@@ -53,10 +53,13 @@ function slugifyPeriodId(label) {
 export default function CalendarPage() {
   const [calendars, setCalendars] = useState([]);
   const [articles, setArticles] = useState([]);
+  const [notices, setNotices] = useState([]);
+  const [dayStatuses, setDayStatuses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [saving, setSaving] = useState(false);
+  const [statusBusy, setStatusBusy] = useState('');
 
   // Stato Foto / Locandina Ufficiale del Calendario
   const [posterUrl, setPosterUrl] = useState(DEFAULT_POSTER_URL);
@@ -87,13 +90,13 @@ export default function CalendarPage() {
       api.get('/api/calendar/admin/all'),
       api.get('/api/articles/admin/all').catch(() => []),
       api.get('/api/calendar/poster').catch(() => null),
+      api.get('/api/calendar/day-status').catch(() => []),
     ])
-      .then(([cals, arts, posterCfg]) => {
+      .then(([cals, arts, posterCfg, statuses]) => {
+        const allArts = Array.isArray(arts) ? arts : [];
         setCalendars(Array.isArray(cals) ? cals : []);
         setArticles(
-          (Array.isArray(arts) ? arts : []).filter(
-            (a) => a.type === 'evento' && a.slug !== 'video-sidebar-home'
-          )
+          allArts.filter((a) => a.type === 'evento' && a.slug !== 'video-sidebar-home')
         );
         if (posterCfg) {
           setPosterUrl(posterCfg.posterUrl || DEFAULT_POSTER_URL);
@@ -101,6 +104,14 @@ export default function CalendarPage() {
           setPosterTitle(posterCfg.title || '');
           setPosterSubtitle(posterCfg.subtitle || '');
         }
+        setNotices(
+          allArts.filter((a) => {
+            if (a.type !== 'avviso' || a.status !== 'published') return false;
+            const text = `${a.title || ''} ${a.subtitle || ''} ${a.body || ''}`.toLowerCase();
+            return /sospes|annull|chius|allerta/.test(text);
+          })
+        );
+        setDayStatuses(Array.isArray(statuses) ? statuses : []);
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
@@ -381,6 +392,38 @@ export default function CalendarPage() {
     }
   }
 
+  function isoOf(value) {
+    return value ? String(value).slice(0, 10) : '';
+  }
+
+  function statusOfDate(isoDate) {
+    return dayStatuses.find((row) => row.isoDate === isoDate)?.status || '';
+  }
+
+  async function applyDayStatus(isoDate, status, noticeSlug = '') {
+    if (!isoDate) {
+      setError('Manca la data dell’avviso: imposta la data inizio sull’avviso.');
+      return;
+    }
+    setError('');
+    setStatusBusy(`${isoDate}-${status || 'clear'}`);
+    try {
+      if (!status) {
+        await api.del(`/api/calendar/day-status/${isoDate}`);
+      } else {
+        await api.put(`/api/calendar/day-status/${isoDate}`, {
+          status,
+          noticeSlug,
+        });
+      }
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setStatusBusy('');
+    }
+  }
+
   if (loading && !calendars.length) return <Spinner animation="border" />;
 
   return (
@@ -409,6 +452,75 @@ export default function CalendarPage() {
           {successMsg}
         </Alert>
       )}
+
+      <div className="bg-white border rounded p-3 mb-3">
+        <h2 className="h5 mb-2">Sospensione o annullamento eventi</h2>
+        <p className="small text-muted mb-3">
+          Se c’è un avviso di sospensione, scegli la data e premi il pulsante: sulle locandine di
+          quel giorno compare <strong>Sospeso</strong> o <strong>Annullato</strong>.
+        </p>
+        {notices.length === 0 ? (
+          <p className="small text-muted mb-3">Nessun avviso di sospensione pubblicato al momento.</p>
+        ) : (
+          <div className="d-grid gap-2 mb-3">
+            {notices.map((notice) => {
+              const isoDate = isoOf(notice.event_start) || isoOf(notice.event_end);
+              const current = statusOfDate(isoDate);
+              return (
+                <div
+                  key={notice.id}
+                  className="border rounded p-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                >
+                  <div>
+                    <div className="fw-semibold">{notice.title}</div>
+                    <div className="small text-muted">
+                      {isoDate || 'Data non impostata'}
+                      {notice.subtitle ? ` · ${notice.subtitle}` : ''}
+                      {current ? ` · ora: ${current}` : ''}
+                    </div>
+                  </div>
+                  <div className="d-flex flex-wrap gap-1">
+                    <Button
+                      size="sm"
+                      variant="warning"
+                      disabled={!isoDate || Boolean(statusBusy)}
+                      onClick={() => applyDayStatus(isoDate, 'sospeso', notice.slug)}
+                    >
+                      Segna sospeso
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={!isoDate || Boolean(statusBusy)}
+                      onClick={() => applyDayStatus(isoDate, 'annullato', notice.slug)}
+                    >
+                      Segna annullato
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline-secondary"
+                      disabled={!isoDate || !current || Boolean(statusBusy)}
+                      onClick={() => applyDayStatus(isoDate, '')}
+                    >
+                      Ripristina
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {dayStatuses.length > 0 && (
+          <div className="small">
+            Giorni già segnati:{' '}
+            {dayStatuses.map((row) => (
+              <span key={row.isoDate} className="badge text-bg-danger me-1">
+                {row.isoDate} · {row.status}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* SEZIONE DEDICATA: GESTIONE & ANNULLAMENTO EVENTI NEL BANNER "PROSSIMI EVENTI A BREVE" */}
       <UpcomingBannerManager
@@ -629,6 +741,7 @@ export default function CalendarPage() {
                 <th>Data</th>
                 <th>Titolo</th>
                 <th>Categoria</th>
+                <th>Stato giorno</th>
                 <th>Scheda</th>
                 <th></th>
               </tr>
@@ -657,6 +770,41 @@ export default function CalendarPage() {
                       </span>
                     ))}
                   </td>
+                  <td className="text-nowrap">
+                    {statusOfDate(en.isoDate) ? (
+                      <span className="badge text-bg-danger">{statusOfDate(en.isoDate)}</span>
+                    ) : (
+                      <span className="text-muted small">in programma</span>
+                    )}
+                    <div className="d-flex flex-wrap gap-1 mt-1">
+                      <Button
+                        size="sm"
+                        variant="outline-warning"
+                        disabled={Boolean(statusBusy)}
+                        onClick={() => applyDayStatus(en.isoDate, 'sospeso')}
+                      >
+                        Sospeso
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline-danger"
+                        disabled={Boolean(statusBusy)}
+                        onClick={() => applyDayStatus(en.isoDate, 'annullato')}
+                      >
+                        Annullato
+                      </Button>
+                      {statusOfDate(en.isoDate) ? (
+                        <Button
+                          size="sm"
+                          variant="outline-secondary"
+                          disabled={Boolean(statusBusy)}
+                          onClick={() => applyDayStatus(en.isoDate, '')}
+                        >
+                          Ripristina
+                        </Button>
+                      ) : null}
+                    </div>
+                  </td>
                   <td className="small">{en.slug || '—'}</td>
                   <td className="text-end text-nowrap">
                     <Button
@@ -675,7 +823,7 @@ export default function CalendarPage() {
               ))}
               {!(block.entries || []).length && (
                 <tr>
-                  <td colSpan={5} className="text-muted">
+                  <td colSpan={6} className="text-muted">
                     Nessun appuntamento in questo periodo.
                   </td>
                 </tr>

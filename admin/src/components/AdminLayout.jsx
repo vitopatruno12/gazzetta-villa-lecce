@@ -26,7 +26,7 @@ export default function AdminLayout() {
             <NavLink to="/video-sidebar">Video sidebar Home</NavLink>
             <NavLink to="/calendario">Calendario Appuntamenti</NavLink>
             <NavLink to="/banner-prossimi">Banner Prossimi Eventi</NavLink>
-            <NavLink to="/aziende">Aziende</NavLink>
+            <NavLink to="/aziende">Partner</NavLink>
             <NavLink to="/pubblicita">Pubblicità</NavLink>
             <NavLink to="/community">Recensioni & Collabora</NavLink>
           </nav>

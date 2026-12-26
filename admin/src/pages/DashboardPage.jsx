@@ -77,6 +77,9 @@ export default function DashboardPage() {
         <Link className="btn btn-outline-secondary" to="/articoli/nuovo?sezione=archivio">
           Nuova sezione Archivio
         </Link>
+        <Link className="btn btn-outline-secondary" to="/aziende">
+          Partner e loghi
+        </Link>
         <Link className="btn btn-outline-secondary" to="/pubblicita">
           Gestisci pubblicità
         </Link>

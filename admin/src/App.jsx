@@ -41,6 +41,7 @@ export default function App() {
         <Route path="calendario" element={<CalendarPage />} />
         <Route path="banner-prossimi" element={<UpcomingBannerManager standalone />} />
         <Route path="aziende" element={<CompaniesPage />} />
+        <Route path="partner" element={<CompaniesPage />} />
         <Route path="pubblicita" element={<AdsPage />} />
         <Route path="community" element={<CommunityPage />} />
       </Route>
