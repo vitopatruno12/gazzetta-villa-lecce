@@ -36,7 +36,13 @@ app.use(
 app.use(express.json({ limit: '2mb' }));
 app.use(
   '/uploads',
-  express.static(path.resolve(__dirname, '..', process.env.UPLOAD_DIR || 'uploads'))
+  express.static(path.resolve(__dirname, '..', process.env.UPLOAD_DIR || 'uploads'), {
+    maxAge: '30d',
+    immutable: true,
+    setHeaders(res) {
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    },
+  })
 );
 app.use(express.static(path.resolve(__dirname, '..', '..', 'frontend', 'public')));
 

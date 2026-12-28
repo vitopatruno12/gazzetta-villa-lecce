@@ -1030,7 +1030,7 @@ export default function MediaGalleryPage() {
                                 ) : isDirectVideoPath(vUrl) ? (
                                   <video
                                     src={`${vUrl}#t=0.15`}
-                                    preload="metadata"
+                                    preload="none"
                                     muted
                                     playsInline
                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -1265,7 +1265,7 @@ function MediaVideoMatrixCard({ video, index, total, onPlay }) {
               className="media-video-matrix-preview"
               src={previewSrc}
               poster={video.posterUrl}
-              preload="metadata"
+              preload="none"
               muted
               playsInline
             />

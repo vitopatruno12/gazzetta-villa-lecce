@@ -169,7 +169,7 @@ export default function UpcomingEventsBanner() {
                     onClick={() => setOpen(false)}
                   >
                     <LocandinaStamp status={nextStatus}>
-                      <img src={nextEvent.image} alt={nextEvent.title} />
+                      <img src={nextEvent.image} alt={nextEvent.title} decoding="async" />
                     </LocandinaStamp>
                   </Link>
                 )}
@@ -227,7 +227,7 @@ export default function UpcomingEventsBanner() {
                           {ev.image && (
                             <span className="upcoming-next-thumb">
                               <LocandinaStamp status={statusForDate(dayStatusMap, ev.date)}>
-                                <img src={ev.image} alt={ev.title} loading="lazy" />
+                                <img src={ev.image} alt={ev.title} loading="lazy" decoding="async" />
                               </LocandinaStamp>
                             </span>
                           )}

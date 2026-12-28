@@ -346,6 +346,7 @@ export default function ArticlePage() {
                       src={posters[posterSlideIdx % posters.length]}
                       alt={`${article.title} – Locandina ${(posterSlideIdx % posters.length) + 1}`}
                       className="article-poster-carousel-img"
+                      decoding="async"
                     />
                   </LocandinaStamp>
                   <button
@@ -382,6 +383,7 @@ export default function ArticlePage() {
                   src={article.cover_url}
                   alt={`${article.title} – Villa Comunale Giuseppe Garibaldi Lecce`}
                   className={wideCover ? 'article-cover article-cover-wide' : 'article-cover'}
+                  decoding="async"
                   onLoad={(e) => {
                     const url = article.cover_url || '';
                     if (
@@ -412,7 +414,7 @@ export default function ArticlePage() {
                     className="article-gallery-btn"
                     onClick={() => setZoomIndex(0)}
                   >
-                    <img src={gallery[0]} alt={article.title} />
+                    <img src={gallery[0]} alt={article.title} loading="lazy" decoding="async" />
                   </button>
                 </div>
               </section>
@@ -431,7 +433,12 @@ export default function ArticlePage() {
                         src.includes('logo-') || src.includes('/schede/') ? ' is-logo' : ''
                       }`}
                     >
-                      <img src={src} alt={`${article.title}, foto ${index + 1}`} loading="lazy" />
+                      <img
+                        src={src}
+                        alt={`${article.title}, foto ${index + 1}`}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </button>
                   ))}
                 </div>

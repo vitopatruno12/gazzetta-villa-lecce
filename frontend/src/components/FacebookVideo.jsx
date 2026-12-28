@@ -70,7 +70,13 @@ function embedFacebookSrc(url, width) {
   }
 }
 
-export default function FacebookVideo({ url, poster, title, autoPlay = false }) {
+export default function FacebookVideo({
+  url,
+  poster,
+  title,
+  autoPlay = false,
+  preload = 'none',
+}) {
   const wrapRef = useRef(null);
   const videoRef = useRef(null);
   const [width, setWidth] = useState(0);
@@ -129,7 +135,7 @@ export default function FacebookVideo({ url, poster, title, autoPlay = false }) 
           className="native-video-player"
           controls
           playsInline
-          preload="auto"
+          preload={autoPlay ? 'auto' : preload}
           poster={resolvedPoster}
           autoPlay={autoPlay}
           aria-label={title || 'Video La Villa Comunale di Lecce'}

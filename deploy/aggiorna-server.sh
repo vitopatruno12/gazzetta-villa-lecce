@@ -78,6 +78,18 @@ echo "[4/6] Build frontend e admin..."
 npm --prefix "$FRONTEND" run build
 npm --prefix "$ADMIN" run build
 
+echo "[extra] Ottimizzazione foto/video già caricati..."
+if command -v ffmpeg >/dev/null 2>&1; then
+  echo "ffmpeg trovato: comprimo anche i video pesanti."
+else
+  echo "ffmpeg assente: ottimizzo le immagini; i video non verranno più precaricati dal sito."
+fi
+# PGlite accetta un solo processo: ferma il backend prima di aggiornare il database.
+if command -v pm2 >/dev/null 2>&1 && pm2 describe villa-backend >/dev/null 2>&1; then
+  pm2 stop villa-backend || true
+fi
+npm --prefix "$BACKEND" run optimize:uploads || echo "ATTENZIONE: ottimizzazione upload non completata."
+
 echo "[5/6] Avvio / riavvio backend con PM2 (villa-backend)..."
 if command -v pm2 >/dev/null 2>&1; then
   if pm2 describe villa-backend >/dev/null 2>&1; then

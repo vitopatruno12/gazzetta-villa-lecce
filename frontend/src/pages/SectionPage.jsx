@@ -190,6 +190,8 @@ function EventCardItem({ article: a, isEvents, isNext, onSelectCategory, dayStat
               <img
                 src={thumb}
                 alt={`${a.title} – Villa Comunale Lecce`}
+                loading="lazy"
+                decoding="async"
                 onLoad={(e) => {
                   if (isForcedWidePoster(thumb)) {
                     setWide(true);

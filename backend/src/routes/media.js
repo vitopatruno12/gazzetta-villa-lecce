@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { requireStaff } from '../middleware/auth.js';
+import { optimizeImageFile, isOptimizableImage } from '../imageOptimize.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadRoot = path.resolve(
@@ -78,15 +79,34 @@ router.post('/upload', requireStaff, (req, res) => {
       return res.status(400).json({ error: err.message || 'Errore upload' });
     }
     if (!req.file) return res.status(400).json({ error: 'File mancante' });
-    console.log(
-      `[media] OK ${req.file.filename} (${req.file.size} bytes, ${req.file.mimetype})`
-    );
-    return res.status(201).json({
-      url: `/uploads/${req.file.filename}`,
-      filename: req.file.filename,
-      mimetype: req.file.mimetype,
-      size: req.file.size,
-    });
+
+    const finish = (fileInfo) => {
+      console.log(`[media] OK ${fileInfo.filename} (${fileInfo.size} bytes, ${fileInfo.mimetype})`);
+      return res.status(201).json({
+        url: `/uploads/${fileInfo.filename}`,
+        filename: fileInfo.filename,
+        mimetype: fileInfo.mimetype,
+        size: fileInfo.size,
+      });
+    };
+
+    if (!isOptimizableImage(req.file.path)) {
+      return finish(req.file);
+    }
+
+    optimizeImageFile(req.file.path, { force: true })
+      .then((optimized) => {
+        if (!optimized) return finish(req.file);
+        return finish({
+          filename: optimized.filename,
+          size: optimized.size,
+          mimetype: optimized.mimetype,
+        });
+      })
+      .catch((optErr) => {
+        console.warn('[media] ottimizzazione saltata:', optErr.message || optErr);
+        return finish(req.file);
+      });
   });
 });
 

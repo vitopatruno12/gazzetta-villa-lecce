@@ -145,6 +145,7 @@ function GridArticleCard({
               src={thumb}
               alt={`${a.title} – Eventi della Villa Comunale di Lecce`}
               loading="lazy"
+              decoding="async"
               onLoad={(e) => {
                 const { naturalWidth, naturalHeight } = e.currentTarget;
                 if (naturalWidth && naturalHeight && onRatio) {
@@ -616,6 +617,7 @@ export default function HomePage() {
             <img
               src={spotlight.cover_url}
               alt="Locandina Natale in Villa – Eventi della Villa Comunale di Lecce"
+              decoding="async"
             />
           </Link>
           <div className="home-highlight-copy">
@@ -686,6 +688,8 @@ export default function HomePage() {
                           calendarPoster.title ||
                           'Calendario ufficiale eventi della Villa Comunale di Lecce'
                         }
+                        loading="lazy"
+                        decoding="async"
                       />
                     </Link>
                     {(calendarPoster.extraUrls || []).map((extraUrl, idx) => (
@@ -698,6 +702,8 @@ export default function HomePage() {
                           className="article-cover"
                           src={extraUrl}
                           alt={`${calendarPoster.title || 'Calendario ufficiale'} – Pagina ${idx + 2}`}
+                          loading="lazy"
+                          decoding="async"
                         />
                       </Link>
                     ))}
@@ -778,7 +784,12 @@ export default function HomePage() {
                 <h2 className="section-head home-side-video-title">
                   {vid.heading || `Video · ${vid.title}`}
                 </h2>
-                <FacebookVideo url={vid.videoUrl} poster={vid.posterUrl} title={vid.title} />
+                <FacebookVideo
+                  url={vid.videoUrl}
+                  poster={vid.posterUrl}
+                  title={vid.title}
+                  preload="none"
+                />
               </section>
             ))}
             <p className="mb-3">
