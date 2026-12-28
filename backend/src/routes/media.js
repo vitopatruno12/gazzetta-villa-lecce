@@ -5,6 +5,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { requireStaff } from '../middleware/auth.js';
 import { optimizeImageFile, isOptimizableImage } from '../imageOptimize.js';
+import { extractVideoPoster, isVideoFile } from '../videoPoster.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadRoot = path.resolve(
@@ -89,6 +90,15 @@ router.post('/upload', requireStaff, (req, res) => {
         size: fileInfo.size,
       });
     };
+
+    if (isVideoFile(req.file.path)) {
+      try {
+        extractVideoPoster(req.file.path, { force: true });
+      } catch (posterErr) {
+        console.warn('[media] poster video saltato:', posterErr.message || posterErr);
+      }
+      return finish(req.file);
+    }
 
     if (!isOptimizableImage(req.file.path)) {
       return finish(req.file);

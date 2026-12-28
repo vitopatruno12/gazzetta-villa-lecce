@@ -80,7 +80,7 @@ npm --prefix "$ADMIN" run build
 
 echo "[extra] Ottimizzazione foto/video già caricati..."
 if command -v ffmpeg >/dev/null 2>&1; then
-  echo "ffmpeg trovato: comprimo anche i video pesanti."
+  echo "ffmpeg trovato: comprimo i video pesanti e creo le anteprime al 2° secondo."
 else
   echo "ffmpeg assente: ottimizzo le immagini; i video non verranno più precaricati dal sito."
 fi

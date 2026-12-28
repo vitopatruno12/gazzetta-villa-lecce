@@ -315,7 +315,7 @@ export default function MediaGalleryPage() {
         subtitle:
           'Video ufficiale di presentazione degli spazi per eventi, mercatini, laboratori, ludoteca, bar e aree verdi.',
         videoUrl: PROJECT_VIDEO,
-        posterUrl: videoPosterOf(PROJECT_VIDEO),
+        posterUrl: videoPosterOf(PROJECT_VIDEO) || '/progetto/slide-01.jpg',
         badgeLabel: 'Il Progetto',
         to: PROJECT_PATH,
         linkLabel: 'Scopri il progetto →',
@@ -1260,17 +1260,17 @@ function MediaVideoMatrixCard({ video, index, total, onPlay }) {
           onClick={onPlay}
           aria-label={`Riproduci video: ${video.title}`}
         >
-          {directVideo ? (
+          {video.posterUrl ? (
+            <img src={video.posterUrl} alt={video.title} loading="lazy" />
+          ) : directVideo ? (
             <video
               className="media-video-matrix-preview"
               src={previewSrc}
               poster={video.posterUrl}
-              preload="none"
+              preload="metadata"
               muted
               playsInline
             />
-          ) : video.posterUrl ? (
-            <img src={video.posterUrl} alt={video.title} loading="lazy" />
           ) : (
             <div className="media-video-matrix-fallback" />
           )}

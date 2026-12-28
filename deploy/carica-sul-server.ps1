@@ -35,11 +35,26 @@ Write-Host "`n[Step 2/3] Scaricamento intero progetto sul server e invio video p
 $GitSync = "if [ ! -d $RemoteRepo/.git ]; then mkdir -p `$(dirname $RemoteRepo) && git clone https://github.com/vitopatruno12/gazzetta-villa-lecce.git $RemoteRepo; else cd $RemoteRepo && git pull origin main; fi && mkdir -p $RemoteRepo/frontend/public/progetto"
 ssh -p $ServerPort $Target $GitSync
 
-# Carica anche il video grande escluso da GitHub (>100MB)
-$BigVideo = Join-Path $ProjectRoot "frontend\public\progetto\nuovo-volto-villa.mp4"
-if (Test-Path $BigVideo) {
-    Write-Host "Caricamento video progetto (nuovo-volto-villa.mp4, 125 MB) via SCP..." -ForegroundColor Yellow
-    scp -P $ServerPort $BigVideo "${Target}:${RemoteRepo}/frontend/public/progetto/nuovo-volto-villa.mp4"
+# I video grandi sono esclusi da GitHub: vanno copiati a mano sul server.
+$PublicRoot = Join-Path $ProjectRoot "frontend\public"
+$ProjectDir = Join-Path $PublicRoot "progetto"
+$Villa6 = Join-Path $ProjectDir "villa6.mp4"
+$NuovoVolto = Join-Path $ProjectDir "nuovo-volto-villa.mp4"
+if ((Test-Path $Villa6) -and -not (Test-Path $NuovoVolto)) {
+    Copy-Item $Villa6 $NuovoVolto -Force
+}
+if ((Test-Path $NuovoVolto) -and -not (Test-Path $Villa6)) {
+    Copy-Item $NuovoVolto $Villa6 -Force
+}
+
+$LocalVideos = Get-ChildItem -Path $PublicRoot -Recurse -Include *.mp4,*.mov -File -ErrorAction SilentlyContinue
+foreach ($video in $LocalVideos) {
+    $relative = $video.FullName.Substring($PublicRoot.Length).TrimStart('\','/').Replace('\','/')
+    $remoteDir = Split-Path "$RemoteRepo/frontend/public/$relative" -Parent
+    $remoteDirUnix = ($remoteDir -replace '\\','/')
+    Write-Host "Caricamento video $relative ($([Math]::Round($video.Length/1MB,1)) MB)..." -ForegroundColor Yellow
+    ssh -p $ServerPort $Target "mkdir -p `"$remoteDirUnix`""
+    scp -P $ServerPort $video.FullName "${Target}:${RemoteRepo}/frontend/public/$relative"
 }
 
 # 3. Esegue build completo, PM2 e deploy Nginx sul server

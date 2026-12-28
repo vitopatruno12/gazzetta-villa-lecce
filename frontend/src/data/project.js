@@ -3,7 +3,7 @@ export const PROJECT_PHOTOS_PATH = '/progetto/foto';
 export const PROJECT_ARTICLE_SLUG = 'nuovo-volto-villa-comunale-lecce';
 export const PROJECT_PRESS_VIDEO_URL = 'https://www.facebook.com/watch/?v=886800934367716';
 export const PROJECT_PDF = '/progetto/villa-comunale-presentazione.pdf';
-export const PROJECT_VIDEO = '/progetto/villa6.mp4';
+export const PROJECT_VIDEO = '/progetto/nuovo-volto-villa.mp4';
 export const PROJECT_VIDEO_TYPE = 'video/mp4';
 
 export const PROJECT_PHOTOS = [

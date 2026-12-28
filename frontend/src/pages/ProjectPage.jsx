@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Col, Container, Row } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { apiGet } from '../api/client';
-import FacebookVideo from '../components/FacebookVideo';
+import FacebookVideo, { videoPosterOf } from '../components/FacebookVideo';
 import SeoHead from '../components/SeoHead';
 import {
   PROJECT_AREAS,
@@ -54,7 +54,13 @@ export default function ProjectPage() {
         Progettazione Giliberti S.r.l., società di ingegneria.
       </p>
 
-      <video className="project-video" controls playsInline preload="metadata">
+      <video
+        className="project-video"
+        controls
+        playsInline
+        preload="none"
+        poster={videoPosterOf(PROJECT_VIDEO)}
+      >
         <source src={PROJECT_VIDEO} type={PROJECT_VIDEO_TYPE} />
         <source src={PROJECT_VIDEO} type="video/mp4" />
       </video>

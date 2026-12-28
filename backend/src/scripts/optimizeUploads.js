@@ -9,6 +9,12 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { initDb, query } from '../db.js';
 import { optimizeImageFile, isOptimizableImage } from '../imageOptimize.js';
+import {
+  extractVideoPoster,
+  hasFfmpeg,
+  isVideoFile,
+  walkVideoFiles,
+} from '../videoPoster.js';
 
 dotenv.config();
 
@@ -16,11 +22,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadRoot = path.resolve(__dirname, '..', '..', process.env.UPLOAD_DIR || 'uploads');
 const VIDEO_EXT = new Set(['.mp4', '.webm', '.mov', '.m4v']);
 const VIDEO_MIN_BYTES = 12 * 1024 * 1024;
-
-function hasFfmpeg() {
-  const probe = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
-  return probe.status === 0;
-}
+const publicRoot = path.resolve(__dirname, '..', '..', '..', 'frontend', 'public');
 
 function compressVideo(inputPath) {
   const tempPath = `${inputPath}.opt.mp4`;
@@ -153,11 +155,30 @@ async function main() {
     }
   }
 
-  if (!ffmpegOk) {
+  let posters = 0;
+  if (ffmpegOk) {
+    const posterTargets = [
+      ...fs.readdirSync(uploadRoot)
+        .map((name) => path.join(uploadRoot, name))
+        .filter((full) => fs.existsSync(full) && fs.statSync(full).isFile() && isVideoFile(full)),
+      ...walkVideoFiles(publicRoot),
+    ];
+    for (const videoPath of posterTargets) {
+      try {
+        const poster = extractVideoPoster(videoPath, { atSeconds: 2 });
+        if (poster && !poster.skipped) {
+          posters += 1;
+          console.log(`[optimize] poster ${path.basename(videoPath)} -> ${poster.filename}`);
+        }
+      } catch (err) {
+        console.warn(`[optimize] poster ${path.basename(videoPath)}: ${err.message}`);
+      }
+    }
+  } else {
     console.log('[optimize] ffmpeg non trovato: i video restano invariati, il sito non li precarica più.');
   }
   console.log(
-    `[optimize] fatto. immagini=${images} video=${videos} risparmio=${(saved / 1024 / 1024).toFixed(1)}MB`
+    `[optimize] fatto. immagini=${images} video=${videos} poster=${posters} risparmio=${(saved / 1024 / 1024).toFixed(1)}MB`
   );
 }
 
