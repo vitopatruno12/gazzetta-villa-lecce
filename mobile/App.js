@@ -51,6 +51,13 @@ import {
 } from './src/contentSort';
 import AccountView from './src/screens/AccountView';
 import ArticleDetailView from './src/screens/ArticleDetailView';
+import {
+  cleanEditorialText,
+  mapDayStatusRows,
+  statusForArticle,
+  statusForDate,
+  statusLabel,
+} from './src/eventDayStatus';
 import { AboutView, ContactsView, PrivacyView } from './src/screens/InfoViews';
 import MediaGalleryView from './src/screens/MediaGalleryView';
 import ProjectView from './src/screens/ProjectView';
@@ -58,6 +65,7 @@ import ReviewsView from './src/screens/ReviewsView';
 import { COLORS, SANS, SERIF } from './src/theme';
 
 const LOGO_IMG = require('./assets/logo-villa-comunale.png');
+const BEIN_PARTNER_IMG = require('./assets/bein-partner.png');
 
 const TOP_NAV_ITEMS = [
   { id: 'home', label: 'Home' },
@@ -145,6 +153,7 @@ function VillaAppContent() {
   const [articles, setArticles] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [calendars, setCalendars] = useState([]);
+  const [dayStatusMap, setDayStatusMap] = useState({});
   const [calendarPoster, setCalendarPoster] = useState({
     posterUrl: '/uploads/1797330808999-29idyf.webp',
     extraUrls: [],
@@ -174,7 +183,7 @@ function VillaAppContent() {
     if (!silent) setError('');
 
     try {
-      const [artRows, sidebarRow, compRows, calRows, adRows, posterCfg, bannerCfg] =
+      const [artRows, sidebarRow, compRows, calRows, adRows, posterCfg, bannerCfg, dayStatusRows] =
         await Promise.all([
           apiGet('/api/articles?limit=200'),
           apiGet('/api/articles/slug/video-sidebar-home').catch(() => null),
@@ -183,6 +192,7 @@ function VillaAppContent() {
           apiGet('/api/ads/serve/sidebar-home').catch(() => []),
           apiGet('/api/calendar/poster').catch(() => null),
           apiGet('/api/calendar/upcoming-banner').catch(() => null),
+          apiGet('/api/calendar/day-status').catch(() => []),
         ]);
       const baseArticles = Array.isArray(artRows) ? artRows : [];
       const mergedArticles = sidebarRow?.slug
@@ -191,6 +201,7 @@ function VillaAppContent() {
       setArticles(mergedArticles);
       setCompanies(Array.isArray(compRows) ? compRows.filter((c) => c.logo_url) : []);
       setCalendars(Array.isArray(calRows) ? calRows : []);
+      setDayStatusMap(mapDayStatusRows(dayStatusRows));
       setHomeAds(Array.isArray(adRows) ? adRows : []);
       if (posterCfg && posterCfg.posterUrl) {
         setCalendarPoster((prev) => ({ ...prev, ...posterCfg }));
@@ -477,8 +488,9 @@ function VillaAppContent() {
           isToday: iso === todayIso,
           dateLabel: entry.dates || formatShortIsoDate(iso),
           timeBadge: entry.timeBadge || '',
+          dayStatus: entry.dayStatus || statusForDate(dayStatusMap, iso),
           hasDedicatedEvent: Boolean(matchedEv || entry.poster || entry.timeBadge),
-          title: entry.title,
+          title: cleanEditorialText(entry.title),
           detail: entry.detail || matchedEv?.subtitle || '',
           slug: matchedEv?.slug || entry.slug || NATALE_SLUG,
         });
@@ -503,8 +515,9 @@ function VillaAppContent() {
         isToday: effectiveIso === todayIso,
         dateLabel: formatShortIsoDate(effectiveIso),
         timeBadge: '',
+        dayStatus: statusForDate(dayStatusMap, effectiveIso),
         hasDedicatedEvent: true,
-        title: ev.title,
+        title: cleanEditorialText(ev.title),
         detail: ev.subtitle || '',
         slug: ev.slug,
       });
@@ -519,7 +532,7 @@ function VillaAppContent() {
       return 0;
     });
     return items.slice(0, 10);
-  }, [calendars, allSortedEvents, todayIso, upcomingBannerCfg]);
+  }, [calendars, allSortedEvents, todayIso, upcomingBannerCfg, dayStatusMap]);
 
   const leadUpcoming = upcomingItems[0] || null;
 
@@ -713,6 +726,11 @@ function VillaAppContent() {
                 {leadUpcoming.timeBadge ? (
                   <Text style={styles.upcomingTime}>⏰ {leadUpcoming.timeBadge}</Text>
                 ) : null}
+                {leadUpcoming.dayStatus ? (
+                  <Text style={styles.dayStatusBadge}>
+                    {statusLabel(leadUpcoming.dayStatus)}
+                  </Text>
+                ) : null}
               </View>
               <Text style={styles.upcomingLeadTitle} numberOfLines={1}>
                 {leadUpcoming.title}
@@ -741,6 +759,7 @@ function VillaAppContent() {
                   <Text style={styles.upcomingDrawerDate}>
                     {u.isToday ? 'OGGI' : u.dateLabel}
                     {u.timeBadge ? ` · ${u.timeBadge}` : ''}
+                    {u.dayStatus ? ` · ${statusLabel(u.dayStatus).toUpperCase()}` : ''}
                   </Text>
                   <Text style={styles.upcomingDrawerTitle} numberOfLines={2}>
                     {u.title}
@@ -812,6 +831,7 @@ function VillaAppContent() {
         {selectedSlug ? (
           <ArticleDetailView
             slug={selectedSlug}
+            dayStatusMap={dayStatusMap}
             onBack={() => setSelectedSlug(null)}
             onOpenArticle={openArticle}
             onOpenPrivacy={() => switchTab('privacy')}
@@ -826,7 +846,12 @@ function VillaAppContent() {
               <Text style={styles.mutedText}>Nessun contenuto trovato.</Text>
             ) : (
               searchResults.map((item) => (
-                <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+                <ArticleCard
+                  key={item.id}
+                  item={item}
+                  dayStatusMap={dayStatusMap}
+                  onPress={() => openArticle(item.slug)}
+                />
               ))
             )}
           </ScrollView>
@@ -855,6 +880,7 @@ function VillaAppContent() {
           <MediaGalleryView
             articles={articles}
             calendarPoster={calendarPoster}
+            dayStatusMap={dayStatusMap}
             activeCategory={mediaCategory}
             onChangeCategory={setMediaCategory}
             onOpenArticle={openArticle}
@@ -932,7 +958,12 @@ function VillaAppContent() {
               </Text>
             ) : (
               attrazioniList.map((item) => (
-                <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+                <ArticleCard
+                  key={item.id}
+                  item={item}
+                  dayStatusMap={dayStatusMap}
+                  onPress={() => openArticle(item.slug)}
+                />
               ))
             )}
             <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
@@ -1025,6 +1056,8 @@ function VillaAppContent() {
                 </View>
                 {block.entries.map((entry, idx) => {
                   const isTodayEntry = String(entry.isoDate || '').slice(0, 10) === todayIso;
+                  const entryDayStatus =
+                    entry.dayStatus || statusForDate(dayStatusMap, entry.isoDate);
                   const posterUri = entry.poster ? resolveMediaUrl(entry.poster) : null;
                   return (
                     <Pressable
@@ -1047,10 +1080,15 @@ function VillaAppContent() {
                               {entry.timeBadge ? (
                                 <Text style={styles.calTimeBadge}>⏰ {entry.timeBadge}</Text>
                               ) : null}
+                              {entryDayStatus ? (
+                                <Text style={styles.dayStatusBadge}>
+                                  {statusLabel(entryDayStatus)}
+                                </Text>
+                              ) : null}
                             </View>
                             <Text style={styles.calPill}>{categoryLabelOf(entry.category)}</Text>
                           </View>
-                          <Text style={styles.calTitle}>{entry.title}</Text>
+                          <Text style={styles.calTitle}>{cleanEditorialText(entry.title)}</Text>
                           {entry.detail ? (
                             <Text style={styles.calDetail}>{entry.detail}</Text>
                           ) : null}
@@ -1076,7 +1114,12 @@ function VillaAppContent() {
                 : `Schede · ${categoryLabelOf(eventCategory)} (${eventsList.length})`}
             </Text>
             {eventsList.map((item) => (
-              <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+              <ArticleCard
+                key={item.id}
+                item={item}
+                dayStatusMap={dayStatusMap}
+                onPress={() => openArticle(item.slug)}
+              />
             ))}
             <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
           </ScrollView>
@@ -1092,7 +1135,12 @@ function VillaAppContent() {
           >
             <Text style={styles.sectionHead}>Comunicati e Notizie ({cronacaList.length})</Text>
             {cronacaList.map((item) => (
-              <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+              <ArticleCard
+                key={item.id}
+                item={item}
+                dayStatusMap={dayStatusMap}
+                onPress={() => openArticle(item.slug)}
+              />
             ))}
             <EditorialFooter onSwitchTab={switchTab} onOpenCollaborate={openCollaborate} />
           </ScrollView>
@@ -1266,7 +1314,12 @@ function VillaAppContent() {
               <>
                 <Text style={styles.sectionHead}>News e Notizie</Text>
                 {cronacaList.slice(0, 4).map((item) => (
-                  <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+                  <ArticleCard
+                    key={item.id}
+                    item={item}
+                    dayStatusMap={dayStatusMap}
+                    onPress={() => openArticle(item.slug)}
+                  />
                 ))}
               </>
             ) : null}
@@ -1276,7 +1329,12 @@ function VillaAppContent() {
               <>
                 <Text style={styles.sectionHead}>Attrazioni & Divertimento · Giostre</Text>
                 {attrazioniList.slice(0, 6).map((item) => (
-                  <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+                  <ArticleCard
+                    key={item.id}
+                    item={item}
+                    dayStatusMap={dayStatusMap}
+                    onPress={() => openArticle(item.slug)}
+                  />
                 ))}
                 <Pressable style={styles.allEventsBtn} onPress={() => switchTab('attrazioni')}>
                   <Text style={styles.allEventsBtnText}>
@@ -1331,7 +1389,12 @@ function VillaAppContent() {
               .filter((a) => a.slug !== NATALE_SLUG)
               .slice(0, 8)
               .map((item) => (
-                <ArticleCard key={item.id} item={item} onPress={() => openArticle(item.slug)} />
+                <ArticleCard
+                  key={item.id}
+                  item={item}
+                  dayStatusMap={dayStatusMap}
+                  onPress={() => openArticle(item.slug)}
+                />
               ))}
             <Pressable style={styles.allEventsBtn} onPress={() => switchTab('eventi')}>
               <Text style={styles.allEventsBtnText}>Vedi tutti gli appuntamenti e i calendari →</Text>
@@ -1396,64 +1459,87 @@ function AvvisoAlertCard({ item, onPress }) {
 function SponsorGrid({ companies, onOpenArticle, showName = false }) {
   return (
     <View style={styles.partnerGrid}>
-      {companies.map((c) => (
-        <Pressable
-          key={c.id}
-          style={styles.partnerCard}
-          onPress={() => {
-            if (c.slug === 'quarta-caffe') {
-              onOpenArticle('stefania-quarta-casa-quarta');
-            } else if (c.slug === 'cristiana-vergari-academy') {
-              onOpenArticle('cristiana-vergari-yoga-villa-comunale');
-            } else if (c.website) {
-              Linking.openURL(c.website).catch(() => {});
-            }
-          }}
-        >
-          <SmartImage
-            uri={resolveMediaUrl(c.logo_url)}
-            defaultRatio={
-              c.slug === 'quarta-caffe' || c.slug === 'andromeda-prog' ? 1.6 : 1
-            }
-            minRatio={0.85}
-            maxRatio={1.65}
-            bordered={false}
-          />
-          {showName ? (
-            <View style={styles.partnerCaption}>
-              <Text style={styles.partnerCardName}>{c.name}</Text>
-              {c.city ? <Text style={styles.partnerCardCity}>{c.city}</Text> : null}
+      {companies.map((c) => {
+        const isSvg = String(c.logo_url || '').toLowerCase().endsWith('.svg');
+        return (
+          <Pressable
+            key={c.id}
+            style={styles.partnerCard}
+            onPress={() => {
+              if (c.slug === 'quarta-caffe') {
+                onOpenArticle('stefania-quarta-casa-quarta');
+              } else if (c.slug === 'cristiana-vergari-academy') {
+                onOpenArticle('cristiana-vergari-yoga-villa-comunale');
+              } else if (c.website) {
+                Linking.openURL(c.website).catch(() => {});
+              }
+            }}
+          >
+            <View style={{ padding: 6, backgroundColor: '#ffffff' }}>
+              <SmartImage
+                uri={isSvg ? null : resolveMediaUrl(c.logo_url)}
+                localSource={isSvg ? BEIN_PARTNER_IMG : null}
+                defaultRatio={1.5}
+                minRatio={0.95}
+                maxRatio={2.4}
+                resizeMode="contain"
+                bordered={false}
+              />
             </View>
-          ) : null}
-        </Pressable>
-      ))}
+            {showName ? (
+              <View style={styles.partnerCaption}>
+                <Text style={styles.partnerCardName}>{c.name}</Text>
+                {c.city ? <Text style={styles.partnerCardCity}>{c.city}</Text> : null}
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-function ArticleCard({ item, onPress }) {
+function ArticleCard({ item, dayStatusMap, onPress }) {
   const thumbUri = resolveMediaUrl(firstArticleImage(item));
+  const dayStatus = statusForArticle(item, dayStatusMap);
+  const isAttrazione = item.type === 'attrazione';
   const subDate =
     item.type === 'evento'
       ? formatDate(item.event_start) || item.location || ''
-      : item.type === 'attrazione'
+      : isAttrazione
         ? formatDate(item.event_start) || 'Presente in Villa · Lungo periodo'
         : formatDate(item.published_at || item.updated_at);
 
   return (
     <Pressable style={styles.articleCard} onPress={onPress}>
       {thumbUri ? (
-        <SmartImage uri={thumbUri} minRatio={0.68} maxRatio={2.4} style={styles.cardImage} />
+        <SmartImage
+          uri={thumbUri}
+          minRatio={isAttrazione ? 0.42 : 0.52}
+          maxRatio={2.4}
+          resizeMode={isAttrazione ? 'contain' : 'cover'}
+          stampStatus={dayStatus}
+          style={styles.cardImage}
+        />
       ) : null}
       <View style={styles.cardBody}>
-        <Text style={[styles.badgeSmall, item.type === 'avviso' && styles.badgeSmallAvviso]}>
-          {articleTypeLabel(item.type)}
-        </Text>
-        <Text style={styles.cardTitle}>{item.title}</Text>
-        {item.subtitle ? <Text style={styles.cardSubtitle}>{item.subtitle}</Text> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+          <Text style={[styles.badgeSmall, item.type === 'avviso' && styles.badgeSmallAvviso]}>
+            {articleTypeLabel(item.type)}
+          </Text>
+          {dayStatus ? (
+            <Text style={[styles.dayStatusBadge, { marginBottom: 5 }]}>
+              {statusLabel(dayStatus)}
+            </Text>
+          ) : null}
+        </View>
+        <Text style={styles.cardTitle}>{cleanEditorialText(item.title)}</Text>
+        {item.subtitle ? (
+          <Text style={styles.cardSubtitle}>{cleanEditorialText(item.subtitle)}</Text>
+        ) : null}
         {item.body ? (
           <Text style={styles.cardExcerpt} numberOfLines={5}>
-            {String(item.body).replace(/\s+/g, ' ').trim()}
+            {cleanEditorialText(item.body).replace(/\s+/g, ' ')}
           </Text>
         ) : null}
         {subDate ? <Text style={styles.cardMeta}>{subDate}</Text> : null}
@@ -1765,6 +1851,17 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '700',
     color: COLORS.muted,
+  },
+  dayStatusBadge: {
+    backgroundColor: '#b42318',
+    color: '#ffffff',
+    fontFamily: SANS,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
   },
   upcomingLeadTitle: {
     fontFamily: SERIF,

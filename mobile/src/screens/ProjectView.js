@@ -129,14 +129,40 @@ export default function ProjectView({
           <View style={styles.actionsRow}>
             <Pressable
               style={styles.primaryBtn}
+              onPress={() => {
+                const vidUri = resolveMediaUrl('/progetto/nuovo-volto-villa.mp4');
+                if (vidUri) Linking.openURL(vidUri).catch(() => {});
+              }}
+            >
+              <Text style={styles.primaryBtnText}>▶ Guarda il video del progetto</Text>
+            </Pressable>
+            <Pressable
+              style={styles.outlineBtn}
               onPress={() => onOpenArticle('nuovo-volto-villa-comunale-lecce')}
             >
-              <Text style={styles.primaryBtnText}>Articolo e Video di presentazione</Text>
+              <Text style={styles.outlineBtnText}>Articolo di presentazione</Text>
             </Pressable>
             <Pressable style={styles.outlineBtn} onPress={() => setSubView('foto')}>
               <Text style={styles.outlineBtnText}>Foto del progetto</Text>
             </Pressable>
           </View>
+
+          <Pressable
+            style={styles.photoFigure}
+            onPress={() => {
+              const vidUri = resolveMediaUrl('/progetto/nuovo-volto-villa.mp4');
+              if (vidUri) Linking.openURL(vidUri).catch(() => {});
+            }}
+          >
+            <SmartImage
+              uri={resolveMediaUrl('/progetto/nuovo-volto-villa-poster.jpg')}
+              defaultRatio={16 / 9}
+            />
+            <Text style={styles.photoCaption}>
+              ▶ Video ufficiale · Il nuovo volto dei Giardini pubblici Giuseppe Garibaldi (tocca per
+              avviare il video).
+            </Text>
+          </Pressable>
 
           <Text style={styles.sectionHead}>Le aree del progetto</Text>
           {AREAS.map((area) => (

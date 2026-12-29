@@ -9,8 +9,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { apiDelete, apiPost, PROD_ORIGIN } from '../api';
-import { PRIVACY_POLICY_URL } from '../contentSort';
+import { apiDelete, apiPost } from '../api';
+import { CONTACT_EMAIL, DELETE_ACCOUNT_URL, PRIVACY_POLICY_URL } from '../contentSort';
 import { COLORS, SANS, SERIF } from '../theme';
 
 const EMPTY_REG = {
@@ -106,22 +106,63 @@ export default function AccountView({
         </Pressable>
 
         <View style={styles.deleteZone}>
-          <Text style={styles.deleteZoneTitle}>Privacy & Cancellazione Account</Text>
+          <Text style={styles.deleteZoneTitle}>Eliminazione account</Text>
           <Text style={styles.deleteZoneText}>
-            Puoi eliminare in qualsiasi momento il tuo account Area Cliente e tutti i dati personali
-            associati (anagrafica, contatti e comunicazioni inviate).
+            Dalla tua pagina personale puoi richiedere ed eseguire in qualsiasi momento la
+            cancellazione definitiva del tuo account registrato su La Villa Comunale.
           </Text>
 
+          <View style={styles.infoDetailBox}>
+            <Text style={styles.infoDetailHead}>• Come richiedere la cancellazione</Text>
+            <Text style={styles.infoDetailBody}>
+              Tocca «Elimina il mio account» qui sotto e conferma per la rimozione immediata, oppure
+              usa la pagina web villacomunalelecce.it/eliminazione-account o scrivi a{' '}
+              {CONTACT_EMAIL}.
+            </Text>
+
+            <Text style={styles.infoDetailHead}>• Quali dati vengono eliminati</Text>
+            <Text style={styles.infoDetailBody}>
+              Email, password cifrata, nome, cognome, ragione sociale, P.IVA, città, indirizzo,
+              comunicazione di registrazione, richieste di collaborazione e recensioni associate.
+            </Text>
+
+            <Text style={styles.infoDetailHead}>
+              • Quali dati vengono conservati e per quanto tempo
+            </Text>
+            <Text style={styles.infoDetailBody}>
+              Nel database attivo non resta alcun dato del profilo (0 giorni). Eventuali copie di
+              backup cifrate si sovrascrivono entro 30 giorni e i log di sicurezza entro 90 giorni;
+              eventuali documenti fiscali obbligatori sono conservati solo se previsti per legge
+              (fino a 10 anni, art. 2220 c.c.).
+            </Text>
+
+            <Text style={styles.infoDetailHead}>• Come contattare l’assistenza</Text>
+            <Text style={styles.infoDetailBody}>
+              Scrivi a {CONTACT_EMAIL} (Titolare: Andiamo S.r.l.s. – Lecce; risposta entro 48h ed
+              evasione richieste manuali entro 7 giorni lavorativi).
+            </Text>
+          </View>
+
           {!confirmDelete ? (
-            <Pressable
-              style={styles.deleteBtnOutline}
-              onPress={() => {
-                setError('');
-                setConfirmDelete(true);
-              }}
-            >
-              <Text style={styles.deleteBtnOutlineText}>Elimina il mio account</Text>
-            </Pressable>
+            <View style={{ gap: 8 }}>
+              <Pressable
+                style={styles.deleteBtnOutline}
+                onPress={() => {
+                  setError('');
+                  setConfirmDelete(true);
+                }}
+              >
+                <Text style={styles.deleteBtnOutlineText}>Elimina il mio account</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => Linking.openURL(DELETE_ACCOUNT_URL).catch(() => {})}
+                style={{ paddingVertical: 4 }}
+              >
+                <Text style={styles.webDeleteLink}>
+                  Apri pagina web completa villacomunalelecce.it/eliminazione-account ↗
+                </Text>
+              </Pressable>
+            </View>
           ) : (
             <View style={styles.confirmBox}>
               <Text style={styles.confirmWarning}>
@@ -246,10 +287,10 @@ export default function AccountView({
 
           <Pressable
             style={{ marginTop: 14 }}
-            onPress={() => Linking.openURL(`${PROD_ORIGIN}/elimina-account`).catch(() => {})}
+            onPress={() => Linking.openURL(DELETE_ACCOUNT_URL).catch(() => {})}
           >
             <Text style={styles.webDeleteLink}>
-              Richiedi o esegui l’eliminazione di un account esistente →
+              Eliminazione account e informazioni sulla gestione dati →
             </Text>
           </Pressable>
         </View>
@@ -377,6 +418,16 @@ export default function AccountView({
               <Text style={styles.switchNoteLink}>Torna al Login</Text>
             </Pressable>
           </View>
+
+          <Pressable
+            style={{ marginTop: 12 }}
+            onPress={() => Linking.openURL(DELETE_ACCOUNT_URL).catch(() => {})}
+          >
+            <Text style={styles.webDeleteLink}>
+              Subito dopo la registrazione troverai nel profilo anche la sezione Eliminazione
+              account →
+            </Text>
+          </Pressable>
         </View>
       )}
     </ScrollView>
@@ -563,6 +614,28 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     lineHeight: 20,
     marginBottom: 12,
+  },
+  infoDetailBox: {
+    borderWidth: 1,
+    borderColor: COLORS.rule,
+    backgroundColor: COLORS.paperSoft,
+    padding: 12,
+    marginBottom: 14,
+  },
+  infoDetailHead: {
+    fontFamily: SANS,
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: COLORS.ink,
+    marginTop: 6,
+    marginBottom: 2,
+  },
+  infoDetailBody: {
+    fontFamily: SERIF,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: COLORS.muted,
+    marginBottom: 4,
   },
   deleteBtnOutline: {
     borderWidth: 1,

@@ -18,7 +18,7 @@ export default function DeleteAccountPage() {
   const [error, setError] = useState('');
   const [doneMessage, setDoneMessage] = useState(
     alreadyCompleted
-      ? 'Il tuo account e i dati personali associati sono stati eliminati definitivamente.'
+      ? 'Il tuo account e tutti i dati personali associati sono stati eliminati definitivamente dal database attivo.'
       : ''
   );
 
@@ -32,7 +32,7 @@ export default function DeleteAccountPage() {
       logout();
       setDoneMessage(
         res?.message ||
-          'Il tuo account e i dati personali associati sono stati eliminati definitivamente.'
+          'Il tuo account e tutti i dati personali associati sono stati eliminati definitivamente.'
       );
     } catch (err) {
       setError(err.message || 'Impossibile completare l’eliminazione dell’account.');
@@ -60,7 +60,7 @@ export default function DeleteAccountPage() {
       setConfirmed(false);
       setDoneMessage(
         res?.message ||
-          'Il tuo account e i dati personali associati sono stati eliminati definitivamente.'
+          'Il tuo account e tutti i dati personali associati sono stati eliminati definitivamente.'
       );
     } catch (err) {
       setError(err.message || 'Credenziali non valide o account già eliminato.');
@@ -72,9 +72,9 @@ export default function DeleteAccountPage() {
   return (
     <Container className="py-4 sheet-section">
       <SeoHead
-        title="Eliminazione Account e Dati Personali – App e Sito La Villa Comunale di Lecce"
-        description="Procedura immediata per eliminare il proprio account Area Cliente e i dati personali associati dall’app mobile La Villa Comunale (it.villacomunalelecce.app) e dal sito villacomunalelecce.it, gestiti da Andiamo S.r.l.s."
-        canonicalPath="/elimina-account"
+        title="Eliminazione Account e Dati Personali – La Villa Comunale di Lecce"
+        description="Informazioni ufficiali e procedura immediata per l’eliminazione dell’account Area Cliente sull’app mobile La Villa Comunale (it.villacomunalelecce.app) e sul sito villacomunalelecce.it: modalità di richiesta, dati eliminati, tempi di conservazione e contatti assistenza."
+        canonicalPath="/eliminazione-account"
       />
       <Row className="g-4 sheet-frame">
         <Col lg={8} className="sheet-main">
@@ -84,16 +84,18 @@ export default function DeleteAccountPage() {
             </div>
             <h1 className="page-title">Eliminazione dell’Account e dei Dati Personali</h1>
             <p className="social-lead">
-              Pagina ufficiale per la cancellazione immediata dell’account registrato sull’app mobile{' '}
-              <strong>«La Villa Comunale»</strong> (<code>it.villacomunalelecce.app</code>) e sul
-              portale <strong>villacomunalelecce.it</strong>, gestiti da{' '}
-              <strong>Andiamo S.r.l.s.</strong>
+              Pagina ufficiale dedicata alla richiesta e all’esecuzione immediata della cancellazione
+              dell’account registrato sull’applicazione mobile{' '}
+              <strong>«La Villa Comunale»</strong> (pacchetto Android/iOS{' '}
+              <code>it.villacomunalelecce.app</code>) e sul portale{' '}
+              <strong>villacomunalelecce.it</strong>, gestiti da <strong>Andiamo S.r.l.s.</strong>
             </p>
 
+            {/* Modulo operativo immediato */}
             {doneMessage ? (
               <div className="p-4 border border-success bg-light rounded my-4">
                 <div className="fw-bold text-success text-uppercase small mb-1">
-                  Operazione completata
+                  Cancellazione completata
                 </div>
                 <p className="mb-3">{doneMessage}</p>
                 <Link to="/" className="paper-button text-decoration-none">
@@ -107,20 +109,26 @@ export default function DeleteAccountPage() {
                   Elimina subito il tuo account ({user.email})
                 </h2>
                 <p className="small text-muted mb-3">
-                  Sei attualmente autenticato. Cliccando il pulsante qui sotto il tuo account e i
-                  dati personali associati verranno rimossi immediatamente e in modo definitivo.
+                  Sei attualmente autenticato con il tuo profilo Area Cliente. Cliccando il pulsante
+                  qui sotto il tuo account e i dati personali associati verranno cancellati
+                  immediatamente e in modo irreversibile.
                 </p>
                 {error && <p className="paper-form-error">{error}</p>}
-                <button
-                  type="button"
-                  className="btn btn-danger fw-bold"
-                  disabled={pending}
-                  onClick={handleDeleteLoggedUser}
-                >
-                  {pending
-                    ? 'Eliminazione in corso…'
-                    : 'Elimina definitivamente il mio account adesso'}
-                </button>
+                <div className="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-danger fw-bold"
+                    disabled={pending}
+                    onClick={handleDeleteLoggedUser}
+                  >
+                    {pending
+                      ? 'Eliminazione in corso…'
+                      : 'Elimina definitivamente il mio account adesso'}
+                  </button>
+                  <Link to="/profilo" className="btn btn-outline-dark btn-sm d-flex align-items-center">
+                    Torna alla Pagina Personale
+                  </Link>
+                </div>
               </div>
             ) : (
               <form
@@ -128,12 +136,12 @@ export default function DeleteAccountPage() {
                 className="paper-form p-3 p-md-4 border bg-white my-4"
               >
                 <h2 className="h5 fw-bold mb-2">
-                  Elimina il tuo account direttamente dal Web (senza aprire l’app)
+                  Modulo di cancellazione immediata via Web (anche senza aprire l’app)
                 </h2>
                 <p className="small text-muted mb-3">
                   Inserisci l’indirizzo email e la password del tuo profilo{' '}
-                  <strong>Area Cliente</strong> per cancellare subito il tuo account e i dati
-                  associati dal nostro database.
+                  <strong>Area Cliente</strong> per eliminare istantaneamente il tuo account e i dati
+                  associati dal database di <strong>La Villa Comunale</strong>.
                 </p>
 
                 <label htmlFor="del-email">Email dell’account *</label>
@@ -182,51 +190,165 @@ export default function DeleteAccountPage() {
               </form>
             )}
 
+            {/* 1. Come richiedere la cancellazione */}
             <section className="mt-4">
-              <h2 className="h5 fw-bold">Come eliminare l’account direttamente dall’App Mobile</h2>
+              <h2 className="h5 fw-bold">1. Come richiedere la cancellazione dell’account</h2>
+              <p className="small text-muted mb-2">
+                Puoi richiedere o eseguire autonomamente la cancellazione del tuo account{' '}
+                <strong>La Villa Comunale</strong> in qualsiasi momento attraverso una delle seguenti
+                modalità gratuite:
+              </p>
               <ol className="small text-muted ps-3">
-                <li className="mb-1">
-                  Apri l’app <strong>«La Villa Comunale»</strong> su iOS o Android.
+                <li className="mb-2">
+                  <strong>Dalla tua Pagina Personale (dopo registrazione o dopo login):</strong>
+                  <ul className="mt-1">
+                    <li>
+                      <strong>Sul Sito Web:</strong> effettua il <Link to="/accedi">Login</Link> (o
+                      completa la <Link to="/adesione">Registrazione</Link>) per aprire la tua{' '}
+                      <Link to="/profilo">Pagina Personale (/profilo)</Link>, scorri fino alla
+                      sezione <strong>«Eliminazione account»</strong> e clicca su{' '}
+                      <strong>«Elimina il mio account»</strong> →{' '}
+                      <strong>«Conferma eliminazione definitiva»</strong>.
+                    </li>
+                    <li>
+                      <strong>Sull’App Mobile «La Villa Comunale» (Android / iOS):</strong> apri il
+                      menu <strong>☰</strong> in alto a sinistra, entra in{' '}
+                      <strong>Area Cliente → Il tuo profilo</strong>, scorri fino alla sezione{' '}
+                      <strong>«Eliminazione account»</strong> e tocca{' '}
+                      <strong>«Elimina il mio account»</strong> →{' '}
+                      <strong>«Conferma eliminazione»</strong>.
+                    </li>
+                  </ul>
+                </li>
+                <li className="mb-2">
+                  <strong>Direttamente da questa pagina Web (senza app installata):</strong>{' '}
+                  compilando il modulo qui sopra su{' '}
+                  <code>https://villacomunalelecce.it/eliminazione-account</code> con l’email e la
+                  password del tuo account.
                 </li>
                 <li className="mb-1">
-                  Tocca il menu <strong>☰</strong> in alto a sinistra e apri{' '}
-                  <strong>Area Cliente → Il tuo profilo</strong> (effettuando il login se non sei
-                  già connesso).
-                </li>
-                <li className="mb-1">
-                  Scorri fino alla sezione <strong>Privacy &amp; Cancellazione Account</strong>,
-                  tocca <strong>«Elimina il mio account»</strong> e conferma con{' '}
-                  <strong>«Conferma eliminazione»</strong>.
+                  <strong>Tramite richiesta all’assistenza via email (es. password smarrita):</strong>{' '}
+                  se non ricordi la password o preferisci assistenza dedicata, invia un’email
+                  dall’indirizzo associato all’account a{' '}
+                  <a href="mailto:info@villacomunalelecce.it?subject=Richiesta%20eliminazione%20account">
+                    info@villacomunalelecce.it
+                  </a>{' '}
+                  con oggetto <em>«Richiesta eliminazione account»</em>.
                 </li>
               </ol>
             </section>
 
+            {/* 2. Quali dati vengono eliminati */}
             <section className="mt-4">
-              <h2 className="h5 fw-bold">Quali dati vengono eliminati e tempi di conservazione</h2>
+              <h2 className="h5 fw-bold">2. Quali dati vengono eliminati</h2>
+              <p className="small text-muted mb-2">
+                Con la conferma della cancellazione vengono rimossi <strong>immediatamente</strong> e
+                in modo definitivo dal database attivo di produzione tutti i seguenti dati:
+              </p>
               <ul className="small text-muted ps-3">
                 <li className="mb-1">
-                  <strong>Dati cancellati immediatamente:</strong> credenziali di accesso, nome e
-                  cognome, ragione sociale, partita IVA, città, indirizzo, email, comunicazioni
-                  inviate in fase di registrazione, eventuali richieste di collaborazione e
-                  recensioni associate allo stesso indirizzo email.
+                  <strong>Credenziali di autenticazione:</strong> indirizzo email registrato e hash
+                  cifrato della password.
                 </li>
                 <li className="mb-1">
-                  <strong>Tempi di cancellazione:</strong> la rimozione dal database attivo di
-                  produzione avviene <strong>istantaneamente</strong> al momento della conferma.
+                  <strong>Dati anagrafici e aziendali del profilo Area Cliente:</strong> nome,
+                  cognome, ragione sociale, partita IVA, città e indirizzo.
                 </li>
                 <li className="mb-1">
-                  <strong>Hai smarrito la password?</strong> Se non ricordi la password puoi
-                  richiedere la cancellazione manuale scrivendo dall’indirizzo email registrato a{' '}
-                  <a href="mailto:info@villacomunalelecce.it">info@villacomunalelecce.it</a>{' '}
-                  (Titolare del trattamento: <strong>Andiamo S.r.l.s.</strong>, Lecce — evasione
-                  entro massimo 7 giorni lavorativi).
+                  <strong>Comunicazioni di adesione:</strong> il testo della comunicazione inviata in
+                  fase di registrazione del profilo.
+                </li>
+                <li className="mb-1">
+                  <strong>Richieste e contenuti collegati all’email:</strong> eventuali richieste
+                  inviate tramite il modulo «Collabora / Richiedi Informazioni» e recensioni sugli
+                  eventi associate allo stesso indirizzo email.
                 </li>
               </ul>
+            </section>
+
+            {/* 3. Quali dati eventualmente vengono conservati e per quanto tempo */}
+            <section className="mt-4">
+              <h2 className="h5 fw-bold">
+                3. Quali dati vengono eventualmente conservati e per quanto tempo
+              </h2>
+              <ul className="small text-muted ps-3">
+                <li className="mb-2">
+                  <strong>Database attivo dell’app e del sito (0 giorni):</strong> nessun dato
+                  personale del profilo viene mantenuto nel database attivo dopo l’esecuzione della
+                  cancellazione; l’account cessa immediatamente di esistere.
+                </li>
+                <li className="mb-2">
+                  <strong>Copie di backup tecniche del server (massimo 30 giorni):</strong> per sole
+                  finalità di continuità operativa e ripristino di emergenza dell’infrastruttura,
+                  eventuali copie di sicurezza cifrate del database vengono sovrascritte ed eliminate
+                  automaticamente entro <strong>30 giorni</strong> dalla cancellazione.
+                </li>
+                <li className="mb-2">
+                  <strong>Log tecnici di sicurezza informatica (massimo 90 giorni):</strong> i soli
+                  registri tecnici di sistema necessari alla prevenzione di frodi, attacchi
+                  informatici o abusi (art. 6, par. 1, lett. f GDPR) vengono rimossi entro un massimo
+                  di <strong>90 giorni</strong>.
+                </li>
+                <li className="mb-1">
+                  <strong>Documentazione fiscale, contabile o contrattuale (fino a 10 anni, solo se applicabile):</strong>{' '}
+                  qualora tra l’utente/partner e il gestore sia intercorso uno specifico rapporto
+                  contrattuale o di fatturazione (es. sponsorizzazioni o concessioni spazi), i soli
+                  documenti amministrativi e fiscali obbligatori per legge vengono conservati
+                  separatamente per il periodo imposto dalla normativa civile e tributaria italiana
+                  (fino a <strong>10 anni</strong> ai sensi dell’art. 2220 del Codice Civile), senza
+                  alcun utilizzo per comunicazioni commerciali.
+                </li>
+              </ul>
+            </section>
+
+            {/* 4. Come contattare l'assistenza */}
+            <section className="mt-4 p-3 p-md-4 border bg-light rounded">
+              <h2 className="h5 fw-bold">4. Come contattare l’assistenza</h2>
+              <p className="small text-muted mb-2">
+                Per qualsiasi supporto sulla cancellazione dell’account, recupero accesso, verifica
+                dello stato della richiesta o esercizio dei diritti previsti dagli artt. 15–22 del
+                GDPR puoi contattare direttamente il Titolare del trattamento:
+              </p>
+              <ul className="small text-muted ps-3 mb-3">
+                <li className="mb-1">
+                  <strong>Titolare del trattamento:</strong> Andiamo S.r.l.s. – Gestione eventi e
+                  attività presso i Giardini pubblici Giuseppe Garibaldi (Villa Comunale di Lecce,
+                  73100 Lecce, Italia).
+                </li>
+                <li className="mb-1">
+                  <strong>Email assistenza e privacy:</strong>{' '}
+                  <a
+                    href="mailto:info@villacomunalelecce.it?subject=Assistenza%20Eliminazione%20Account"
+                    className="fw-bold"
+                  >
+                    info@villacomunalelecce.it
+                  </a>
+                </li>
+                <li className="mb-1">
+                  <strong>Tempi di risposta e gestione:</strong> presa in carico entro{' '}
+                  <strong>48 ore lavorative</strong> ed evasione definitiva delle richieste manuali
+                  via email entro massimo <strong>7 giorni lavorativi</strong>.
+                </li>
+              </ul>
+              <div className="d-flex flex-wrap gap-2">
+                <a
+                  href="mailto:info@villacomunalelecce.it?subject=Assistenza%20Eliminazione%20Account"
+                  className="btn btn-dark btn-sm fw-bold"
+                >
+                  Scrivi all’assistenza (info@villacomunalelecce.it)
+                </a>
+                <Link to="/contatti" className="btn btn-outline-dark btn-sm fw-bold">
+                  Tutti i contatti e recapiti staff →
+                </Link>
+                <Link to="/privacy" className="btn btn-outline-dark btn-sm">
+                  Informativa sulla Privacy →
+                </Link>
+              </div>
             </section>
           </div>
         </Col>
         <Col lg={4} className="sheet-side">
-          <PageAside activeTo="/elimina-account" />
+          <PageAside activeTo="/eliminazione-account" />
         </Col>
       </Row>
     </Container>

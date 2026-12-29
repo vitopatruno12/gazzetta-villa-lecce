@@ -19,6 +19,7 @@ import {
   firstArticleImage,
   parseJsonArray,
 } from '../contentSort';
+import { cleanEditorialText, statusForArticle, statusLabel } from '../eventDayStatus';
 import { COLORS, SANS, SERIF } from '../theme';
 import { EventReviewsBlock } from './ReviewsView';
 
@@ -62,7 +63,14 @@ function LinkedBody({ text }) {
   );
 }
 
-export default function ArticleDetailView({ slug, onBack, onOpenArticle, onOpenPrivacy, session }) {
+export default function ArticleDetailView({
+  slug,
+  dayStatusMap = {},
+  onBack,
+  onOpenArticle,
+  onOpenPrivacy,
+  session,
+}) {
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -157,6 +165,11 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, onOpenP
         >
           {articleTypeLabel(article.type)}
         </Text>
+        {statusForArticle(article, dayStatusMap) ? (
+          <Text style={[styles.badgeType, styles.badgeAvviso]}>
+            {statusLabel(statusForArticle(article, dayStatusMap))}
+          </Text>
+        ) : null}
         {article.type !== 'evento' &&
         article.type !== 'attrazione' &&
         article.published_at ? (
@@ -164,8 +177,10 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, onOpenP
         ) : null}
       </View>
 
-      <Text style={styles.title}>{article.title}</Text>
-      {article.subtitle ? <Text style={styles.subtitle}>{article.subtitle}</Text> : null}
+      <Text style={styles.title}>{cleanEditorialText(article.title)}</Text>
+      {article.subtitle ? (
+        <Text style={styles.subtitle}>{cleanEditorialText(article.subtitle)}</Text>
+      ) : null}
 
       {dateRange || article.location ? (
         <Text style={styles.whenWhere}>
@@ -176,7 +191,14 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, onOpenP
       {coverUri ? (
         <View style={{ position: 'relative' }}>
           <Pressable onPress={() => setZoomUri(coverUri)}>
-            <SmartImage uri={coverUri} minRatio={0.5} maxRatio={2.4} style={styles.coverImage} />
+            <SmartImage
+              uri={coverUri}
+              minRatio={0.42}
+              maxRatio={2.4}
+              resizeMode={article.type === 'attrazione' ? 'contain' : 'cover'}
+              stampStatus={statusForArticle(article, dayStatusMap)}
+              style={styles.coverImage}
+            />
           </Pressable>
           {posterUris.length > 1 ? (
             <>
@@ -223,7 +245,7 @@ export default function ArticleDetailView({ slug, onBack, onOpenArticle, onOpenP
         </View>
       ) : null}
 
-      <LinkedBody text={article.body} />
+      <LinkedBody text={cleanEditorialText(article.body)} />
 
       {gallery.length > 0 ? (
         <View style={styles.galleryWrap}>

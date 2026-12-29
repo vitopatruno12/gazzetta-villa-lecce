@@ -74,8 +74,11 @@ export default function LoginPage() {
           </Link>
         </p>
         <p className="paper-form-note small text-muted mt-1">
-          Vuoi cancellare un account esistente?{' '}
-          <Link to="/elimina-account">Elimina account e dati personali</Link>
+          Dopo l’accesso troverai nella tua Pagina Personale anche la sezione{' '}
+          <strong>Eliminazione account</strong>, oppure puoi consultarla direttamente qui:{' '}
+          <Link to="/eliminazione-account" className="fw-semibold">
+            Eliminazione account e dati personali
+          </Link>
         </p>
       </div>
     </Container>

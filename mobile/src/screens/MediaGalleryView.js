@@ -26,6 +26,7 @@ import {
   parseJsonArray,
   sortEventsForListing,
 } from '../contentSort';
+import { cleanEditorialText, statusForArticle } from '../eventDayStatus';
 import { COLORS, SANS, SERIF } from '../theme';
 
 const MEDIA_FILTERS = [
@@ -40,12 +41,12 @@ const DEAD_LEGACY_VIDEO_URLS = new Set([
   '/eventi/villa-lab/video-villa-lab.mp4',
   '/eventi/villa-lab/video-laboratori-creativi.mp4',
   '/eventi/yoga-cristiana-vergari/video-yoga.mp4',
-  '/progetto/nuovo-volto-villa.mp4',
 ]);
 
 export default function MediaGalleryView({
   articles = [],
   calendarPoster = null,
+  dayStatusMap = {},
   activeCategory = 'tutti',
   onChangeCategory,
   onOpenArticle,
@@ -110,6 +111,16 @@ export default function MediaGalleryView({
     }
 
     const extraClips = [
+      {
+        id: 'vid-progetto-villa',
+        raw: '/progetto/nuovo-volto-villa.mp4',
+        title: 'Il nuovo volto della Villa Comunale di Lecce',
+        subtitle:
+          'Video di presentazione del progetto di recupero dei Giardini pubblici Giuseppe Garibaldi.',
+        slug: 'nuovo-volto-villa-comunale-lecce',
+        kicker: 'Video · Il Progetto',
+        categories: [],
+      },
       {
         id: 'vid-sabati-in-villa',
         raw: '/video/sabati-in-villa.mp4',
@@ -218,7 +229,8 @@ export default function MediaGalleryView({
           uri: resolveMediaUrl(cardSrc),
           posters: resolvedPosters,
           slug: ev.slug,
-          title: ev.title,
+          title: cleanEditorialText(ev.title),
+          dayStatus: statusForArticle(ev, dayStatusMap),
           isBandAlbum: true,
           allPhotos: allImgs.map((u) => resolveMediaUrl(u)).filter(Boolean),
           allVideos: evVideos.map((u) => resolveMediaUrl(u)).filter(Boolean),
@@ -242,7 +254,8 @@ export default function MediaGalleryView({
           id: `${ev.id}-${idx}`,
           uri: resolveMediaUrl(src),
           slug: ev.slug,
-          title: ev.title,
+          title: cleanEditorialText(ev.title),
+          dayStatus: statusForArticle(ev, dayStatusMap),
           isBandAlbum: false,
           categories: cats,
           catLabel: isCalendarPoster
@@ -255,7 +268,7 @@ export default function MediaGalleryView({
       });
     }
     return items;
-  }, [publicArticles, calendarPoster]);
+  }, [publicArticles, calendarPoster, dayStatusMap]);
 
   const filteredVideos = useMemo(() => {
     if (activeCategory === 'video') return videos;
@@ -377,6 +390,7 @@ export default function MediaGalleryView({
                         defaultRatio={1.25}
                         minRatio={0.85}
                         maxRatio={1.5}
+                        stampStatus={p.dayStatus}
                         bordered={false}
                       />
                       {p.badge ? (

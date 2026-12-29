@@ -183,6 +183,11 @@ export default function JoinPage() {
       <p className="paper-form-note">
         Hai già un profilo? <Link to="/accedi" className="fw-bold">Torna al Login</Link>
       </p>
+      <p className="paper-form-note small text-muted mt-1">
+        Subito dopo la registrazione potrai gestire o cancellare il profilo in autonomia dalla
+        sezione <strong>Eliminazione account</strong> nella tua Pagina Personale o su{' '}
+        <Link to="/eliminazione-account">villacomunalelecce.it/eliminazione-account</Link>.
+      </p>
       </div>
     </Container>
   );

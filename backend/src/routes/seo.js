@@ -73,6 +73,8 @@ const STATIC_PATHS = [
   { path: '/sponsor', changefreq: 'monthly', priority: '0.65' },
   { path: '/fai-pubblicita', changefreq: 'monthly', priority: '0.55' },
   { path: '/lavora-con-noi', changefreq: 'monthly', priority: '0.50' },
+  { path: '/privacy', changefreq: 'monthly', priority: '0.60' },
+  { path: '/eliminazione-account', changefreq: 'monthly', priority: '0.60' },
 ];
 
 router.get('/robots.txt', (_req, res) => {

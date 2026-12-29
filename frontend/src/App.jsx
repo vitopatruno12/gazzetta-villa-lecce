@@ -65,6 +65,7 @@ export default function App() {
           <Route path="accedi" element={<LoginPage />} />
           <Route path="adesione" element={<JoinPage />} />
           <Route path="profilo" element={<ProfilePage />} />
+          <Route path="eliminazione-account" element={<DeleteAccountPage />} />
           <Route path="elimina-account" element={<DeleteAccountPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="cerca" element={<SearchPage />} />

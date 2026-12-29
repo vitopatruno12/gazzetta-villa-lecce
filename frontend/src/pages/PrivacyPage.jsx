@@ -141,7 +141,11 @@ export default function PrivacyPage() {
                 </li>
                 <li className="mb-1">
                   <strong>Dal Sito Web (anche senza app installata):</strong> tramite la pagina
-                  dedicata <Link to="/elimina-account">villacomunalelecce.it/elimina-account</Link>.
+                  dedicata{' '}
+                  <Link to="/eliminazione-account">
+                    villacomunalelecce.it/eliminazione-account
+                  </Link>
+                  .
                 </li>
               </ul>
             </section>
@@ -198,8 +202,8 @@ export default function PrivacyPage() {
                 >
                   Cookie Policy ↗
                 </a>
-                <Link to="/elimina-account" className="btn btn-danger btn-sm fw-bold">
-                  Elimina Account e Dati →
+                <Link to="/eliminazione-account" className="btn btn-danger btn-sm fw-bold">
+                  Eliminazione Account e Dati →
                 </Link>
               </div>
             </div>

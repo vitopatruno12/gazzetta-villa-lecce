@@ -52,7 +52,7 @@ const FOOTER_COLUMNS = [
         label: 'Cookie Policy',
       },
       { href: '#', className: 'iubenda-cs-preferences-link', label: 'Preferenze Cookie' },
-      { to: '/elimina-account', label: 'Elimina account' },
+      { to: '/eliminazione-account', label: 'Eliminazione account' },
     ],
   },
 ];
