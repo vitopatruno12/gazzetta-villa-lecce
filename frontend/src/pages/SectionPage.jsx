@@ -16,6 +16,7 @@ import { sortArticlesByRecency, sortEventsForListing } from '../data/contentSort
 import { CATEGORY_SEO_MAP } from '../data/seoKeywords';
 import { typeLabel } from '../data/typeLabels';
 import {
+  flattenCalendarEntries,
   mapDayStatusRows,
   statusForArticle,
   statusForDate,
@@ -163,12 +164,12 @@ function articlePostersOf(article) {
   }
 }
 
-function EventCardItem({ article: a, isEvents, isNext, onSelectCategory, dayStatusMap }) {
+function EventCardItem({ article: a, isEvents, isNext, onSelectCategory, dayStatusMap, calendarEntries }) {
   const posters = articlePostersOf(a);
   const [slideIdx, setSlideIdx] = useState(0);
   const safeIdx = posters.length ? slideIdx % posters.length : 0;
   const thumb = posters[safeIdx] || '';
-  const dayStatus = statusForArticle(a, dayStatusMap);
+  const dayStatus = statusForArticle(a, dayStatusMap, calendarEntries);
   const [wide, setWide] = useState(() => isInitiallyWide(thumb));
   const cats = isEvents ? inferCategoriesForArticle(a) : [];
   const paragraphs = extractEditorialParagraphs(a.body, 1180);
@@ -648,6 +649,7 @@ export default function SectionPage() {
                   isNext={Boolean(nextEvent && a.id === nextEvent.id)}
                   onSelectCategory={onSelectCategory}
                   dayStatusMap={dayStatusMap}
+                  calendarEntries={flattenCalendarEntries(calendars)}
                 />
               ))}
             </ul>

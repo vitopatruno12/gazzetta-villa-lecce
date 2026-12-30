@@ -11,7 +11,13 @@ import SeoHead, { SITE_URL, toAbsoluteUrl } from '../components/SeoHead';
 import { PROJECT_ARTICLE_SLUG, PROJECT_PATH } from '../data/project';
 import { buildArticleSeo } from '../data/seoKeywords';
 import { typeLabel } from '../data/typeLabels';
-import { mapDayStatusRows, statusForArticle, statusLabel } from '../data/eventDayStatus';
+import {
+  flattenCalendarEntries,
+  mapDayStatusRows,
+  statusDatesForArticle,
+  statusForArticle,
+  statusLabel,
+} from '../data/eventDayStatus';
 import LocandinaStamp from '../components/LocandinaStamp';
 
 const BACK = {
@@ -80,6 +86,7 @@ export default function ArticlePage({ fixedSlug = '' }) {
   const [article, setArticle] = useState(null);
   const [posterSlideIdx, setPosterSlideIdx] = useState(0);
   const [dayStatusMap, setDayStatusMap] = useState({});
+  const [calendarEntries, setCalendarEntries] = useState([]);
   const [wideCover, setWideCover] = useState(false);
   const [zoomIndex, setZoomIndex] = useState(-1);
   const [reviewSummary, setReviewSummary] = useState({ total: 0, average: 0 });
@@ -117,6 +124,9 @@ export default function ArticlePage({ fixedSlug = '' }) {
     apiGet('/api/calendar/day-status')
       .then((rows) => setDayStatusMap(mapDayStatusRows(rows)))
       .catch(() => setDayStatusMap({}));
+    apiGet('/api/calendar')
+      .then((rows) => setCalendarEntries(flattenCalendarEntries(rows)))
+      .catch(() => setCalendarEntries([]));
   }, [slug]);
 
   useEffect(() => {
@@ -305,10 +315,21 @@ export default function ArticlePage({ fixedSlug = '' }) {
             <h1 className="hero-article mb-2" style={{ fontSize: 'clamp(1.7rem, 3vw, 2.4rem)', fontWeight: 700 }}>
               {article.title}
             </h1>
-            {statusForArticle(article, dayStatusMap) && (
+            {statusForArticle(article, dayStatusMap, calendarEntries) && (
               <p className="mb-2">
                 <span className="calendar-day-status-pill">
-                  {statusLabel(statusForArticle(article, dayStatusMap))}
+                  {statusLabel(statusForArticle(article, dayStatusMap, calendarEntries))}
+                  {(() => {
+                    const days = statusDatesForArticle(article, dayStatusMap, calendarEntries)
+                      .map((row) =>
+                        new Date(`${row.isoDate}T12:00:00`).toLocaleDateString('it-IT', {
+                          day: 'numeric',
+                          month: 'long',
+                        })
+                      )
+                      .join(', ');
+                    return days ? ` · ${days}` : '';
+                  })()}
                 </span>
               </p>
             )}
@@ -355,7 +376,7 @@ export default function ArticlePage({ fixedSlug = '' }) {
                   >
                     ‹
                   </button>
-                  <LocandinaStamp status={statusForArticle(article, dayStatusMap)}>
+                  <LocandinaStamp status={statusForArticle(article, dayStatusMap, calendarEntries)}>
                     <img
                       src={posters[posterSlideIdx % posters.length]}
                       alt={`${article.title} – Locandina ${(posterSlideIdx % posters.length) + 1}`}
@@ -392,7 +413,7 @@ export default function ArticlePage({ fixedSlug = '' }) {
                 </div>
               </div>
             ) : article.cover_url ? (
-              <LocandinaStamp status={statusForArticle(article, dayStatusMap)}>
+              <LocandinaStamp status={statusForArticle(article, dayStatusMap, calendarEntries)}>
                 <img
                   src={article.cover_url}
                   alt={`${article.title} – Villa Comunale Giuseppe Garibaldi Lecce`}

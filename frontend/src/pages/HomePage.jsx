@@ -13,7 +13,7 @@ import {
 } from '../data/contentSort';
 import { PROJECT_ARTICLE_SLUG } from '../data/project';
 import { typeLabel } from '../data/typeLabels';
-import { mapDayStatusRows, statusForArticle } from '../data/eventDayStatus';
+import { flattenCalendarEntries, mapDayStatusRows, statusForArticle } from '../data/eventDayStatus';
 import LocandinaStamp from '../components/LocandinaStamp';
 
 function parseJsonArray(raw) {
@@ -126,9 +126,10 @@ function GridArticleCard({
   showExcerpt = false,
   onRatio,
   dayStatusMap,
+  calendarEntries,
 }) {
   const thumb = articleThumbUrl(a);
-  const dayStatus = statusForArticle(a, dayStatusMap);
+  const dayStatus = statusForArticle(a, dayStatusMap, calendarEntries);
   return (
     <article
       className={`article-card home-stack-card${a.type === 'attrazione' ? ' is-attrazione' : ''}`}
@@ -197,6 +198,7 @@ export default function HomePage() {
       'Dal 5 dicembre al 9 gennaio · Mercatini di Natale, musica dal vivo, jam session, passeggiate con i pony, spettacolo con i falchi, laboratori e Holistic Yoga Walking',
   });
   const [dayStatusMap, setDayStatusMap] = useState({});
+  const [calendarEntries, setCalendarEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [packedEvents, setPackedEvents] = useState(null);
@@ -214,6 +216,9 @@ export default function HomePage() {
     apiGet('/api/calendar/day-status')
       .then((rows) => setDayStatusMap(mapDayStatusRows(rows)))
       .catch(() => setDayStatusMap({}));
+    apiGet('/api/calendar')
+      .then((rows) => setCalendarEntries(flattenCalendarEntries(rows)))
+      .catch(() => setCalendarEntries([]));
   }, []);
 
   const spotlight = articles.find((article) => article.slug === NATALE_SLUG);
@@ -734,6 +739,7 @@ export default function HomePage() {
                     forceUniformThumb={group.type !== 'attrazione'}
                     showExcerpt
                     dayStatusMap={dayStatusMap}
+                    calendarEntries={calendarEntries}
                   />
                 ) : (
                   <div
@@ -752,6 +758,7 @@ export default function HomePage() {
                           }
                           onRatio={isEventSection ? handleRatio : undefined}
                           dayStatusMap={dayStatusMap}
+                          calendarEntries={calendarEntries}
                         />
                       ))}
                     </div>
@@ -767,6 +774,7 @@ export default function HomePage() {
                           }
                           onRatio={isEventSection ? handleRatio : undefined}
                           dayStatusMap={dayStatusMap}
+                          calendarEntries={calendarEntries}
                         />
                       ))}
                     </div>
