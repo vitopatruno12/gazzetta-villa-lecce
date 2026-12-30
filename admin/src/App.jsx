@@ -12,6 +12,7 @@ import ArchivePage from './pages/ArchivePage';
 import AttractionsPage from './pages/AttractionsPage';
 import SidebarVideosPage from './pages/SidebarVideosPage';
 import CalendarPage from './pages/CalendarPage';
+import LogoPage from './pages/LogoPage';
 import UpcomingBannerManager from './components/UpcomingBannerManager';
 
 function PrivateRoute({ children }) {
@@ -32,6 +33,7 @@ export default function App() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="logo" element={<LogoPage />} />
         <Route path="articoli" element={<ArticlesPage />} />
         <Route path="articoli/nuovo" element={<ArticleEditPage />} />
         <Route path="articoli/:id" element={<ArticleEditPage />} />

@@ -116,6 +116,50 @@ export function uploadFile(file, { onProgress } = {}) {
   });
 }
 
+export function uploadLogoFile(file, { shape = 'circle', onProgress } = {}) {
+  if (!file) return Promise.reject(new Error('File mancante'));
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const fd = new FormData();
+    fd.append('file', file);
+    if (shape) fd.append('shape', shape);
+
+    xhr.open('POST', '/api/site-logo/upload');
+    const token = getToken();
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.timeout = 2 * 60 * 1000;
+
+    xhr.upload.onprogress = (ev) => {
+      if (!ev.lengthComputable || typeof onProgress !== 'function') return;
+      onProgress(Math.min(100, Math.round((ev.loaded / ev.total) * 100)));
+    };
+
+    xhr.onload = () => {
+      if (typeof onProgress === 'function') onProgress(100);
+      let data = {};
+      try {
+        data = JSON.parse(xhr.responseText || '{}');
+      } catch {
+        data = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && data.logoUrl) {
+        resolve(data);
+        return;
+      }
+      if (xhr.status === 401) {
+        reject(new Error('Sessione scaduta: esci e rientra nell’admin, poi riprova.'));
+        return;
+      }
+      reject(new Error(data.error || `Errore caricamento logo (${xhr.status})`));
+    };
+
+    xhr.onerror = () => reject(new Error('Connessione interrotta durante il caricamento del logo.'));
+    xhr.ontimeout = () => reject(new Error('Timeout caricamento logo.'));
+    xhr.send(fd);
+  });
+}
+
 export const api = {
   get: (path) => request(path),
   post: (path, body) =>
@@ -129,4 +173,5 @@ export const api = {
     request(path, { method: 'PATCH', body: JSON.stringify(body) }),
   del: (path) => request(path, { method: 'DELETE' }),
   uploadFile,
+  uploadLogoFile,
 };

@@ -272,6 +272,12 @@ export default function ArticleDetailView({
         <View style={styles.videoStack}>
           <Pressable
             style={styles.videoButton}
+            onPress={() => Linking.openURL('tel:+393277076235').catch(() => {})}
+          >
+            <Text style={styles.videoButtonText}>📞 Live Coach · 327 707 6235</Text>
+          </Pressable>
+          <Pressable
+            style={styles.videoButton}
             onPress={() => Linking.openURL('https://www.simonaquarta.com/').catch(() => {})}
           >
             <Text style={styles.videoButtonText}>🌐 Sito ufficiale · simonaquarta.com ↗</Text>

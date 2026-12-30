@@ -30,6 +30,13 @@ export const STAFF_CONTACTS = [
     phone: '3334132582',
     display: '333 4132582',
   },
+  {
+    id: 'simona',
+    area: 'Live Coach',
+    name: 'Simona Quarta',
+    phone: '3277076235',
+    display: '327 7076235',
+  },
 ];
 
 export const BROADCASTS = [];

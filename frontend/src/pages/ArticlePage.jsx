@@ -431,6 +431,12 @@ export default function ArticlePage({ fixedSlug = '' }) {
                 </p>
                 <div className="d-flex flex-wrap gap-2">
                   <a
+                    href="tel:+393277076235"
+                    className="paper-button text-decoration-none"
+                  >
+                    Telefono · 327 707 6235
+                  </a>
+                  <a
                     href="https://www.simonaquarta.com/"
                     target="_blank"
                     rel="noopener noreferrer"

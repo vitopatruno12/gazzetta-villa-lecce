@@ -16,6 +16,8 @@ function safeUnlink(filePath) {
 }
 
 export function isOptimizableImage(filePath) {
+  const base = path.basename(filePath || '');
+  if (base.startsWith('site-logo-')) return false;
   return IMAGE_EXT.has(path.extname(filePath || '').toLowerCase());
 }
 

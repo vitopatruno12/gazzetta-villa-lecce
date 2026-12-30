@@ -119,6 +119,7 @@ async function ensureCompanyLogos() {
      SET logo_url = COALESCE(logo_url, '/pubblicita/simona-quarta.png'),
          website = COALESCE(website, 'https://www.simonaquarta.com/'),
          email = COALESCE(email, 'info@simonaquarta.com'),
+         phone = COALESCE(phone, '327 707 6235'),
          active = TRUE
      WHERE slug = 'simona-quarta'`
   );
@@ -941,6 +942,7 @@ Simona Quarta nella Villa Comunale di Lecce
 All’interno del calendario di iniziative nei Giardini Pubblici Giuseppe Garibaldi di Lecce, Simona Quarta porta il progetto Elevation™ Coach tra i viali della Villa Comunale con appuntamenti esperienziali all’aria aperta — come «A Natale regala una possibilità» e «La prossima mossa è tua!» — dedicati a ragazzi, genitori, famiglie e sportivi di ogni età: giochi pratici, dialogo e momenti di condivisione per scoprire ciò che lo sport insegna dentro e fuori dal campo.
 
 Riferimenti, Sito Web e Canali Social Ufficiali
+Telefono (Live Coach): 327 707 6235
 Sito ufficiale: https://www.simonaquarta.com/
 Chi sono: https://www.simonaquarta.com/097329a4
 Il metodo Stabilità in Campo™: https://www.simonaquarta.com/ad98ac74
@@ -962,7 +964,29 @@ async function ensureSimonaQuartaPage() {
   const { rows: doneFlag } = await queryImpl(
     `SELECT value FROM site_settings WHERE key = 'seed_simona_quarta_partner_page_v1'`
   );
-  if (doneFlag[0]) return;
+  if (doneFlag[0]) {
+    const { rows: phoneFlag } = await queryImpl(
+      `SELECT value FROM site_settings WHERE key = 'update_simona_quarta_phone_v1'`
+    );
+    if (!phoneFlag[0]) {
+      await queryImpl(
+        `UPDATE articles
+         SET body = REPLACE(
+           body,
+           'Riferimenti, Sito Web e Canali Social Ufficiali\nSito ufficiale:',
+           'Riferimenti, Sito Web e Canali Social Ufficiali\nTelefono (Live Coach): 327 707 6235\nSito ufficiale:'
+         )
+         WHERE slug = 'simona-quarta-elevation-coach'
+           AND body NOT ILIKE '%327%707%6235%'`
+      ).catch(() => {});
+      await queryImpl(
+        `INSERT INTO site_settings (key, value, updated_at)
+         VALUES ('update_simona_quarta_phone_v1', '1', NOW())
+         ON CONFLICT (key) DO NOTHING`
+      );
+    }
+    return;
+  }
 
   const { rows: compRows } = await queryImpl(
     `SELECT id FROM companies WHERE slug = 'simona-quarta' LIMIT 1`

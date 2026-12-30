@@ -19,6 +19,7 @@ export default function AdminLayout() {
             <NavLink to="/" end>
               Dashboard
             </NavLink>
+            <NavLink to="/logo">Logo Ufficiale</NavLink>
             <NavLink to="/articoli">Articoli & Avvisi</NavLink>
             <NavLink to="/articoli/nuovo?tipo=avviso">+ Nuovo Avviso</NavLink>
             <NavLink to="/attrazioni">Attrazioni & Divertimento</NavLink>

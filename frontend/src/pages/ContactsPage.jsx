@@ -72,8 +72,8 @@ export default function ContactsPage() {
     <Container className="py-4">
       <SeoHead
         title="Contatti e Numeri Staff – Villa Comunale di Lecce"
-        description="Contatti della Villa Comunale Giuseppe Garibaldi di Lecce: email redazione e numeri di telefono dello staff per yoga, pony, laboratori creativi e mercatini."
-        keywords="contatti Villa Comunale Lecce, telefono staff Villa Comunale Lecce, numeri Natale in Villa, info@villacomunalelecce.it"
+        description="Contatti della Villa Comunale Giuseppe Garibaldi di Lecce: email redazione e numeri di telefono dello staff per yoga, pony, laboratori creativi, mercatini e live coach Simona Quarta."
+        keywords="contatti Villa Comunale Lecce, telefono staff Villa Comunale Lecce, numeri Natale in Villa, Simona Quarta telefono, info@villacomunalelecce.it"
         canonicalPath="/contatti"
         breadcrumbs={[
           { name: 'Home', path: '/' },

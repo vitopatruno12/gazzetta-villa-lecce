@@ -166,6 +166,13 @@ function VillaAppContent() {
     popupEnabled: true,
     hiddenKeys: [],
   });
+  const [siteLogo, setSiteLogo] = useState({
+    isCustom: false,
+    logoUrl: '',
+    shape: 'circle',
+    updatedAt: null,
+    loadFailed: false,
+  });
   const [homeAds, setHomeAds] = useState([]);
   const [adIdx, setAdIdx] = useState(0);
   const [weather, setWeather] = useState(null);
@@ -183,17 +190,27 @@ function VillaAppContent() {
     if (!silent) setError('');
 
     try {
-      const [artRows, sidebarRow, compRows, calRows, adRows, posterCfg, bannerCfg, dayStatusRows] =
-        await Promise.all([
-          apiGet('/api/articles?limit=200'),
-          apiGet('/api/articles/slug/video-sidebar-home').catch(() => null),
-          apiGet('/api/companies').catch(() => []),
-          apiGet('/api/calendar').catch(() => []),
-          apiGet('/api/ads/serve/sidebar-home').catch(() => []),
-          apiGet('/api/calendar/poster').catch(() => null),
-          apiGet('/api/calendar/upcoming-banner').catch(() => null),
-          apiGet('/api/calendar/day-status').catch(() => []),
-        ]);
+      const [
+        artRows,
+        sidebarRow,
+        compRows,
+        calRows,
+        adRows,
+        posterCfg,
+        bannerCfg,
+        dayStatusRows,
+        siteLogoCfg,
+      ] = await Promise.all([
+        apiGet('/api/articles?limit=200'),
+        apiGet('/api/articles/slug/video-sidebar-home').catch(() => null),
+        apiGet('/api/companies').catch(() => []),
+        apiGet('/api/calendar').catch(() => []),
+        apiGet('/api/ads/serve/sidebar-home').catch(() => []),
+        apiGet('/api/calendar/poster').catch(() => null),
+        apiGet('/api/calendar/upcoming-banner').catch(() => null),
+        apiGet('/api/calendar/day-status').catch(() => []),
+        apiGet('/api/site-logo').catch(() => null),
+      ]);
       const baseArticles = Array.isArray(artRows) ? artRows : [];
       const mergedArticles = sidebarRow?.slug
         ? [sidebarRow, ...baseArticles.filter((a) => a.slug !== sidebarRow.slug)]
@@ -212,6 +229,15 @@ function VillaAppContent() {
           popupEnabled: bannerCfg.popupEnabled !== false,
           hiddenKeys: Array.isArray(bannerCfg.hiddenKeys) ? bannerCfg.hiddenKeys : [],
         });
+      }
+      if (siteLogoCfg && typeof siteLogoCfg === 'object') {
+        setSiteLogo((prev) => ({
+          isCustom: Boolean(siteLogoCfg.isCustom && siteLogoCfg.logoUrl),
+          logoUrl: siteLogoCfg.logoUrl || '',
+          shape: siteLogoCfg.shape === 'free' ? 'free' : 'circle',
+          updatedAt: siteLogoCfg.updatedAt || null,
+          loadFailed: prev.logoUrl === siteLogoCfg.logoUrl ? prev.loadFailed : false,
+        }));
       }
       setError('');
       lastSyncRef.current = Date.now();
@@ -644,7 +670,27 @@ function VillaAppContent() {
           >
             LA VILLA
           </Text>
-          <Image source={LOGO_IMG} style={styles.mastheadLogo} />
+          {siteLogo.isCustom && siteLogo.logoUrl && !siteLogo.loadFailed ? (
+            <Image
+              source={{
+                uri: `${resolveMediaUrl(siteLogo.logoUrl)}${
+                  siteLogo.updatedAt
+                    ? `${siteLogo.logoUrl.includes('?') ? '&' : '?'}t=${encodeURIComponent(
+                        siteLogo.updatedAt,
+                      )}`
+                    : ''
+                }`,
+              }}
+              style={[
+                styles.mastheadLogo,
+                { borderRadius: siteLogo.shape === 'free' ? 0 : 22 },
+              ]}
+              resizeMode="contain"
+              onError={() => setSiteLogo((prev) => ({ ...prev, loadFailed: true }))}
+            />
+          ) : (
+            <Image source={LOGO_IMG} style={styles.mastheadLogo} resizeMode="contain" />
+          )}
           <Text
             style={[styles.mastheadTitle, styles.mastheadTitleRight]}
             numberOfLines={1}

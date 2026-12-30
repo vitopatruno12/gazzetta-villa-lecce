@@ -7,6 +7,7 @@ import SocialIcon from './SocialIcon';
 import UpcomingEventsBanner from './UpcomingEventsBanner';
 import CollaboratePopup, { openCollaboratePopup } from './CollaboratePopup';
 import WeatherBadge from './WeatherBadge';
+import { apiGet } from '../api/client';
 import { useClientAuth } from '../auth/ClientAuth';
 import { EVENT_CATEGORIES, FEATURED_DROPDOWN_EVENTS } from '../data/eventsCalendar';
 import { BROADCASTS, SOCIALS } from '../data/social';
@@ -153,10 +154,28 @@ function usePageTurn() {
   };
 }
 
+const DEFAULT_MASTHEAD_LOGO = '/assets/logo-villa-comunale.png?v=20261203c';
+const SITE_LOGO_CACHE_KEY = 'villa_site_logo_url';
+const SITE_LOGO_SHAPE_CACHE_KEY = 'villa_site_logo_shape';
+
 export default function Layout() {
   const { location, cssTurn } = usePageTurn();
   const { user } = useClientAuth();
   const client = user?.role === 'cliente' ? user : null;
+  const [siteLogoUrl, setSiteLogoUrl] = useState(() => {
+    try {
+      return localStorage.getItem(SITE_LOGO_CACHE_KEY) || DEFAULT_MASTHEAD_LOGO;
+    } catch {
+      return DEFAULT_MASTHEAD_LOGO;
+    }
+  });
+  const [siteLogoShape, setSiteLogoShape] = useState(() => {
+    try {
+      return localStorage.getItem(SITE_LOGO_SHAPE_CACHE_KEY) === 'free' ? 'free' : 'circle';
+    } catch {
+      return 'circle';
+    }
+  });
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoverMenu, setHoverMenu] = useState(null);
   const [pinnedMenu, setPinnedMenu] = useState(null);
@@ -190,6 +209,49 @@ export default function Layout() {
       document.removeEventListener('keydown', onEscape);
     };
   }, [openDropdown, closeAllDropdowns]);
+
+  useEffect(() => {
+    let alive = true;
+    apiGet('/api/site-logo')
+      .then((cfg) => {
+        if (!alive || !cfg) return;
+        const nextShape = cfg.shape === 'free' ? 'free' : 'circle';
+        setSiteLogoShape(nextShape);
+        try {
+          localStorage.setItem(SITE_LOGO_SHAPE_CACHE_KEY, nextShape);
+        } catch {
+          /* ignore */
+        }
+
+        if (cfg.isCustom && cfg.logoUrl) {
+          const resolved = cfg.updatedAt
+            ? `${cfg.logoUrl}${cfg.logoUrl.includes('?') ? '&' : '?'}t=${encodeURIComponent(cfg.updatedAt)}`
+            : cfg.logoUrl;
+          setSiteLogoUrl(resolved);
+          try {
+            localStorage.setItem(SITE_LOGO_CACHE_KEY, resolved);
+          } catch {
+            /* ignore */
+          }
+          document
+            .querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]')
+            .forEach((linkEl) => {
+              linkEl.setAttribute('href', resolved);
+            });
+        } else {
+          setSiteLogoUrl(DEFAULT_MASTHEAD_LOGO);
+          try {
+            localStorage.removeItem(SITE_LOGO_CACHE_KEY);
+          } catch {
+            /* ignore */
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [location.pathname]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -267,11 +329,18 @@ export default function Layout() {
           <Link to="/" className="masthead-brand">
             <span className="masthead-text masthead-text-left">LA VILLA</span>
             <img
-              className="stemma-lecce"
-              src="/assets/logo-villa-comunale.png?v=20261203c"
+              className={
+                siteLogoShape === 'free' ? 'stemma-lecce stemma-lecce-free' : 'stemma-lecce'
+              }
+              src={siteLogoUrl}
               alt="La Villa Comunale di Lecce"
               width="132"
               height="132"
+              onError={(e) => {
+                if (e.currentTarget.src && !e.currentTarget.src.includes('logo-villa-comunale.png')) {
+                  setSiteLogoUrl(DEFAULT_MASTHEAD_LOGO);
+                }
+              }}
             />
             <span className="masthead-text masthead-text-right">
               <span className="masthead-villa">COMUNALE</span>

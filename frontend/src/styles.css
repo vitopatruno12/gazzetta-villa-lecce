@@ -415,6 +415,10 @@ a:hover {
   border-radius: 50%;
 }
 
+.stemma-lecce.stemma-lecce-free {
+  border-radius: 0;
+}
+
 .site-tagline {
   color: var(--muted);
   font-size: 0.78rem;

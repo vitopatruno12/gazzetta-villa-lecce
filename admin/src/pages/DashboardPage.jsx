@@ -47,6 +47,9 @@ export default function DashboardPage() {
       </Row>
 
       <div className="d-flex flex-wrap gap-2 mb-4">
+        <Link className="btn btn-dark" to="/logo">
+          🏛️ Logo Ufficiale (Scarica / Carica)
+        </Link>
         <Link className="btn btn-warning" to="/articoli/nuovo?tipo=avviso">
           + Nuovo avviso
         </Link>
