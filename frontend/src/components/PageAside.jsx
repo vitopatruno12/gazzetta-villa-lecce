@@ -89,6 +89,7 @@ const TYPE_LABEL = {
 const SPONSOR_LINKS = {
   'quarta-caffe': '/articolo/stefania-quarta-casa-quarta',
   'cristiana-vergari-academy': '/articolo/cristiana-vergari-yoga-villa-comunale',
+  'simona-quarta': '/articolo/simona-quarta-elevation-coach',
 };
 
 const BASE_BLOCK_GAP = 22;

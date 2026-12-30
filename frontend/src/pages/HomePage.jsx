@@ -63,6 +63,7 @@ function pickNextEvent(articles) {
 function guessCoverRatio(url) {
   if (!url) return 0;
   if (url.includes('quarta-stefania')) return 0.36;
+  if (url.includes('simona-quarta')) return 0.68;
   if (url.includes('/schede/')) return 0.52;
   if (url.includes('runcore')) return 1.0;
   if (url.includes('falco') || url.includes('spettacolo-falchi')) return 1.18;

@@ -23,7 +23,7 @@ import { cleanEditorialText, statusForArticle, statusLabel } from '../eventDaySt
 import { COLORS, SANS, SERIF } from '../theme';
 import { EventReviewsBlock } from './ReviewsView';
 
-const URL_REGEX = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
+const URL_REGEX = /(https?:\/\/[^\s]+|www\.[^\s]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi;
 
 function formatDate(value) {
   if (!value) return '';
@@ -44,6 +44,21 @@ function LinkedBody({ text }) {
   return (
     <Text style={styles.bodyText}>
       {parts.map((part, idx) => {
+        if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/i.test(part)) {
+          const clean = part.replace(/[.,;)]+$/, '');
+          const trailing = part.slice(clean.length);
+          return (
+            <React.Fragment key={idx}>
+              <Text
+                style={styles.extLink}
+                onPress={() => Linking.openURL(`mailto:${clean}`).catch(() => {})}
+              >
+                {clean}
+              </Text>
+              {trailing}
+            </React.Fragment>
+          );
+        }
         if (/^(https?:\/\/|www\.)/i.test(part)) {
           const clean = part.replace(/[.,;)]+$/, '');
           const trailing = part.slice(clean.length);
@@ -195,7 +210,13 @@ export default function ArticleDetailView({
               uri={coverUri}
               minRatio={0.42}
               maxRatio={2.4}
-              resizeMode={article.type === 'attrazione' ? 'contain' : 'cover'}
+              resizeMode={
+                article.type === 'attrazione' ||
+                String(coverUri || '').includes('/quarta-stefania/') ||
+                String(coverUri || '').includes('/simona-quarta/')
+                  ? 'contain'
+                  : 'cover'
+              }
               stampStatus={statusForArticle(article, dayStatusMap)}
               style={styles.coverImage}
             />
@@ -246,6 +267,25 @@ export default function ArticleDetailView({
       ) : null}
 
       <LinkedBody text={cleanEditorialText(article.body)} />
+
+      {article.slug === 'simona-quarta-elevation-coach' ? (
+        <View style={styles.videoStack}>
+          <Pressable
+            style={styles.videoButton}
+            onPress={() => Linking.openURL('https://www.simonaquarta.com/').catch(() => {})}
+          >
+            <Text style={styles.videoButtonText}>🌐 Sito ufficiale · simonaquarta.com ↗</Text>
+          </Pressable>
+          <Pressable
+            style={styles.videoButton}
+            onPress={() =>
+              Linking.openURL('https://www.instagram.com/simonaquartalrs/').catch(() => {})
+            }
+          >
+            <Text style={styles.videoButtonText}>📸 Instagram · @simonaquartalrs ↗</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {gallery.length > 0 ? (
         <View style={styles.galleryWrap}>

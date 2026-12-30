@@ -13,7 +13,9 @@ export const SLUG_CATEGORIES = {
   'un-natale-in-villa': ['mercatini', 'laboratori', 'musica', 'famiglie', 'yoga', 'villaggio'],
   'stefania-quarta-casa-quarta': ['presepe-contemporaneo'],
   'cristiana-vergari-yoga-villa-comunale': ['yoga', 'famiglie'],
+  'simona-quarta-elevation-coach': ['yoga', 'famiglie'],
   'elevation-coach-mxpyf80q': ['yoga', 'famiglie'],
+  'la-prossima-mossa-e-tua-my5nayry': ['yoga', 'famiglie'],
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
   'villaggio-di-babbo-natale': ['villaggio', 'famiglie'],
@@ -54,6 +56,11 @@ export const FEATURED_DROPDOWN_EVENTS = [
     slug: 'cristiana-vergari-yoga-villa-comunale',
     label: 'Yoga, Pilates & Yoga Bambini · Cristiana Vergari',
     when: 'Tutti i venerdì',
+  },
+  {
+    slug: 'simona-quarta-elevation-coach',
+    label: 'Simona Quarta · Elevation™ Coach (Sport & Leadership)',
+    when: 'Sport & Crescita',
   },
   {
     slug: 'villa-lab-laboratori-bambini',

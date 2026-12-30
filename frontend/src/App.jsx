@@ -52,6 +52,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
           <Route path="articolo/:slug" element={<ArticlePage />} />
+          <Route path="simona-quarta" element={<ArticlePage fixedSlug="simona-quarta-elevation-coach" />} />
           <Route path="sezione/:type" element={<SectionPage />} />
           <Route path="recensioni" element={<ReviewsPage />} />
           <Route path="sponsor" element={<SponsorsPage />} />

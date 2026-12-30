@@ -39,12 +39,24 @@ function videosOf(article) {
   return [...new Set(all)];
 }
 
-const URL_REGEX = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
+const URL_REGEX = /(https?:\/\/[^\s]+|www\.[^\s]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi;
 
 function renderBodyWithLinks(text) {
   if (!text) return null;
   const parts = String(text).split(URL_REGEX);
   return parts.map((part, idx) => {
+    if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/i.test(part)) {
+      const clean = part.replace(/[.,;)]+$/, '');
+      const trailing = part.slice(clean.length);
+      return (
+        <Fragment key={idx}>
+          <a href={`mailto:${clean}`} className="article-ext-link">
+            {clean}
+          </a>
+          {trailing}
+        </Fragment>
+      );
+    }
     if (/^(https?:\/\/|www\.)/i.test(part)) {
       const clean = part.replace(/[.,;)]+$/, '');
       const trailing = part.slice(clean.length);
@@ -62,8 +74,9 @@ function renderBodyWithLinks(text) {
   });
 }
 
-export default function ArticlePage() {
-  const { slug } = useParams();
+export default function ArticlePage({ fixedSlug = '' }) {
+  const { slug: routeSlug } = useParams();
+  const slug = fixedSlug || routeSlug;
   const [article, setArticle] = useState(null);
   const [posterSlideIdx, setPosterSlideIdx] = useState(0);
   const [dayStatusMap, setDayStatusMap] = useState({});
@@ -91,6 +104,7 @@ export default function ArticlePage() {
         if (
           url.includes('yoga-cristiana-vergari/cover') ||
           url.includes('quarta-stefania/') ||
+          url.includes('simona-quarta/') ||
           url.includes('/schede/') ||
           url.includes('locandina-natale') ||
           url.includes('natale-in-villa/locandina')
@@ -404,6 +418,51 @@ export default function ArticlePage() {
               videos[0] && <FacebookVideo url={videos[0]} title={article.title} />
             )}
             <div className="article-body mb-4">{renderBodyWithLinks(article.body)}</div>
+
+            {article.slug === 'simona-quarta-elevation-coach' && (
+              <section className="collab-inline-banner mb-4 d-block">
+                <div className="section-kicker mb-1">Canali Ufficiali · Simona Quarta</div>
+                <h2 className="collab-inline-title mb-2">
+                  Scopri il metodo Stabilità in Campo™ e segui Simona Quarta sui canali ufficiali
+                </h2>
+                <p className="text-muted small mb-3">
+                  Percorsi di Leadership Realizzativa applicata allo Sport per atleti, allenatori,
+                  famiglie e società sportive a Lecce e online.
+                </p>
+                <div className="d-flex flex-wrap gap-2">
+                  <a
+                    href="https://www.simonaquarta.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="paper-button text-decoration-none"
+                  >
+                    Sito ufficiale · simonaquarta.com ↗
+                  </a>
+                  <a
+                    href="https://www.instagram.com/simonaquartalrs/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="paper-button text-decoration-none"
+                  >
+                    Instagram · @simonaquartalrs ↗
+                  </a>
+                  <a
+                    href="https://www.simonaquarta.com/bookacall"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-outline-dark btn-sm d-inline-flex align-items-center px-3"
+                  >
+                    Prenota call conoscitiva gratuita (15 min) ↗
+                  </a>
+                  <a
+                    href="mailto:info@simonaquarta.com"
+                    className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center px-3"
+                  >
+                    info@simonaquarta.com
+                  </a>
+                </div>
+              </section>
+            )}
 
             {gallery.length === 1 ? (
               <section className="mb-4">

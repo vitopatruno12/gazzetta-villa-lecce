@@ -86,6 +86,7 @@ const SPONSOR_LOGOS = [
   ['le-mucche-volanti', 'Le Mucche Volanti', '/pubblicita/le-mucche-volanti.jpg', null],
   ['quarta-caffe', 'Quarta Stefania · Casa Quarta', '/pubblicita/quarta-stefania.png', 'https://www.quartastore.it/'],
   ['cristiana-vergari-academy', 'Cristiana Vergari Academy', '/pubblicita/cristiana-vergari-academy.png', 'https://www.cristianavergari.com/'],
+  ['simona-quarta', 'Simona Quarta · Elevation™ Coach', '/pubblicita/simona-quarta.png', 'https://www.simonaquarta.com/'],
   ['bein-partner', 'Bein Partner', '/pubblicita/bein-partner.svg', null],
   ['caffe-izzo', 'Caffè Izzo', '/pubblicita/caffe-izzo.png', 'https://www.caffeizzo.it/'],
 ];
@@ -112,6 +113,14 @@ async function ensureCompanyLogos() {
          website = COALESCE(website, 'https://www.bppb.it/'),
          active = TRUE
      WHERE slug = 'bppb'`
+  );
+  await queryImpl(
+    `UPDATE companies
+     SET logo_url = COALESCE(logo_url, '/pubblicita/simona-quarta.png'),
+         website = COALESCE(website, 'https://www.simonaquarta.com/'),
+         email = COALESCE(email, 'info@simonaquarta.com'),
+         active = TRUE
+     WHERE slug = 'simona-quarta'`
   );
 }
 
@@ -203,6 +212,7 @@ export async function initDb() {
   await ensureReviewsAndCollaborations();
   await ensurePosterCarouselConsolidation();
   await ensureCoverFromGallery();
+  await ensureSimonaQuartaPage();
   const { syncAllPartnerSidebarAds } = await import('./partnerAds.js');
   await syncAllPartnerSidebarAds();
   await ensureAdminFromEnv();
@@ -592,6 +602,19 @@ const DISPLAY_AD_CREATIVES = [
     ],
   },
   {
+    company: 'simona-quarta',
+    campaign: 'Display · Simona Quarta',
+    priority: 19,
+    slots: [
+      [
+        'sidebar-home',
+        'Simona Quarta · Elevation™ Coach',
+        '/pubblicita/simona-quarta.png',
+        'https://www.simonaquarta.com/',
+      ],
+    ],
+  },
+  {
     company: 'le-mani-in-pasta',
     campaign: 'Display · Le Mani in Pasta',
     priority: 18,
@@ -881,7 +904,112 @@ const VILLA_LAB_VIDEOS = [
   '/eventi/villa-lab/video-laboratori-creativi.mp4',
 ];
 
+const SIMONA_QUARTA_PAGE = {
+  slug: 'simona-quarta-elevation-coach',
+  title: 'Simona Quarta · Elevation™ Coach | Leadership Realizzativa applicata allo Sport',
+  subtitle:
+    'Il metodo Stabilità in Campo™ per atleti, allenatori, famiglie e società sportive · Incontri, crescita personale e sport nella Villa Comunale di Lecce',
+  body: `Il tuo prossimo risultato non inizia dalla prossima gara. Inizia da chi sei in campo.
+
+Sono Simona Quarta, MentorCoach e Trainer di Leadership Realizzativa applicata allo Sport ed Elevation™ Coach a Lecce. Accompagno atleti, ragazzi, allenatori e società sportive a smettere di competere per evitare l’errore e a costruire un’identità competitiva solida, consapevole e capace di sostenere nel tempo i risultati desiderati.
+
+«L’atleta in eccellenza non è quello che non sbaglia. È quello che non perde se stesso dopo l’errore. Il risultato racconta ciò che è successo, non definisce chi sei.»
+
+Chi è Simona Quarta · Elevation™ Coach
+
+Il percorso professionale di Simona Quarta unisce l’architettura (da cui nasce l’attenzione ai dettagli e la capacità di osservare), l’esperienza nelle relazioni e nella costruzione di reti (il confronto con obiettivi, aspettative e scelte) e il volontariato (il valore dell’accoglienza), integrati attraverso la formazione in Elevitude nell’ambito della Realization Leadership™ / Leadership Realizzativa.
+
+Nello sport l’attenzione si concentra sul momento esatto in cui qualcosa cambia: un punto perso, un colpo sbagliato, un risultato che pesa o il timore del giudizio altrui. Non si tratta di motivazione superficiale né di reprimere le emozioni, ma di imparare a riconoscere i segnali del corpo e della mente sotto pressione per tornare presenti e liberi nell’azione successiva.
+
+Il Metodo Stabilità in Campo™ · I 4 Principi
+
+Dalla paura dell’errore alla libertà competitiva: Stabilità in Campo™ è il metodo sviluppato da Simona Quarta per portare la Leadership Realizzativa negli sport individuali e di squadra attraverso quattro pilastri fondamentali:
+
+• 01 · RESET dopo l’errore — Riconoscere l’errore come un fatto già passato senza trasformarlo nella propria identità, tornando subito disponibili all’azione successiva.
+• 02 · LUCIDITÀ nel presente — Distinguere l’episodio di gioco dai giudizi automatici («sto rovinando tutto», «non posso sbagliare ancora») per ritrovare chiarezza di scelta.
+• 03 · FOCUS sotto pressione — Riportare attenzione a respiro, postura e intenzione su ciò che è possibile fare adesso, quando il punteggio e la gara contano di più.
+• 04 · LIBERTÀ competitiva — Scegliere ed esprimere pienamente il proprio gioco con responsabilità e autonomia, senza trattenere il talento per paura di sbagliare.
+
+I Percorsi · Cura, Autonomia e Azione
+
+• Per gli Atleti (sport individuali e di squadra, giovani e agonisti) — Percorsi individuali e la community annuale Club Stabilità in Campo™ per superare blocchi, esitazioni e ansia da prestazione, portando in gara con continuità la qualità espressa in allenamento.
+• Per Allenatori e Maestri — Un lavoro su presenza, ascolto e comunicazione nella guida tecnica, perché l’errore diventi occasione di apprendimento e autonomia per l’atleta.
+• Per Club e Società Sportive — Progetti su misura per atleti, staff tecnico e dirigenti (in presenza a Lecce, presso i club o online), in piena integrazione con la preparazione tecnica, fisica e tattica dei professionisti dello sport.
+
+Simona Quarta nella Villa Comunale di Lecce
+
+All’interno del calendario di iniziative nei Giardini Pubblici Giuseppe Garibaldi di Lecce, Simona Quarta porta il progetto Elevation™ Coach tra i viali della Villa Comunale con appuntamenti esperienziali all’aria aperta — come «A Natale regala una possibilità» e «La prossima mossa è tua!» — dedicati a ragazzi, genitori, famiglie e sportivi di ogni età: giochi pratici, dialogo e momenti di condivisione per scoprire ciò che lo sport insegna dentro e fuori dal campo.
+
+Riferimenti, Sito Web e Canali Social Ufficiali
+Sito ufficiale: https://www.simonaquarta.com/
+Chi sono: https://www.simonaquarta.com/097329a4
+Il metodo Stabilità in Campo™: https://www.simonaquarta.com/ad98ac74
+Percorsi per Atleti: https://www.simonaquarta.com/atleti
+Allenatori e Società sportive: https://www.simonaquarta.com/allenatori-societa
+Blog Leadership Realizzativa Sportiva: https://blog.simonaquarta.com/
+Prenota una call conoscitiva gratuita (15 min): https://www.simonaquarta.com/bookacall
+Email: info@simonaquarta.com
+Instagram (@simonaquartalrs): https://www.instagram.com/simonaquartalrs/
+LinkedIn: https://www.linkedin.com/in/simona-quarta-289945297`,
+  cover: '/eventi/simona-quarta/logo.png',
+  gallery: null,
+  start: null,
+  end: null,
+  location: 'Villa Comunale Giuseppe Garibaldi, Lecce · Sport & Leadership Realizzativa',
+};
+
+async function ensureSimonaQuartaPage() {
+  const { rows: doneFlag } = await queryImpl(
+    `SELECT value FROM site_settings WHERE key = 'seed_simona_quarta_partner_page_v1'`
+  );
+  if (doneFlag[0]) return;
+
+  const { rows: compRows } = await queryImpl(
+    `SELECT id FROM companies WHERE slug = 'simona-quarta' LIMIT 1`
+  );
+  const companyId = compRows[0]?.id || null;
+
+  const { rows: relatedRows } = await queryImpl(
+    `SELECT cover_url
+     FROM articles
+     WHERE slug IN ('la-prossima-mossa-e-tua-my5nayry', 'elevation-coach-mxpyf80q')
+       AND cover_url IS NOT NULL
+     ORDER BY published_at DESC NULLS LAST`
+  );
+  const relatedCovers = [
+    ...new Set(relatedRows.map((r) => String(r.cover_url || '').trim()).filter(Boolean)),
+  ];
+  const galleryJson = relatedCovers.length ? JSON.stringify(relatedCovers) : null;
+
+  await queryImpl(
+    `INSERT INTO articles
+       (slug, title, subtitle, body, type, status, cover_url, gallery_urls, location, company_id, published_at)
+     VALUES ($1, $2, $3, $4, 'evento', 'published', $5, $6, $7, $8, NOW() - INTERVAL '1 day')
+     ON CONFLICT (slug) DO UPDATE
+       SET company_id = COALESCE(articles.company_id, EXCLUDED.company_id),
+           cover_url = COALESCE(articles.cover_url, EXCLUDED.cover_url),
+           gallery_urls = COALESCE(articles.gallery_urls, EXCLUDED.gallery_urls)`,
+    [
+      SIMONA_QUARTA_PAGE.slug,
+      SIMONA_QUARTA_PAGE.title,
+      SIMONA_QUARTA_PAGE.subtitle,
+      SIMONA_QUARTA_PAGE.body,
+      SIMONA_QUARTA_PAGE.cover,
+      galleryJson,
+      SIMONA_QUARTA_PAGE.location,
+      companyId,
+    ]
+  );
+
+  await queryImpl(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES ('seed_simona_quarta_partner_page_v1', '1', NOW())
+     ON CONFLICT (key) DO NOTHING`
+  );
+}
+
 const VILLA_PROGRAM_EVENTS = [
+  SIMONA_QUARTA_PAGE,
   {
     slug: 'stefania-quarta-casa-quarta',
     title: 'Presepe Contemporaneo · Stefania Quarta | Quarta Store & Casa Quarta',

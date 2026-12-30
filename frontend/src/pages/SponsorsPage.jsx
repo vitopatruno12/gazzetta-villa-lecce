@@ -7,6 +7,13 @@ import SeoHead from '../components/SeoHead';
 const PARTNER_ROUTES = {
   'quarta-caffe': '/articolo/stefania-quarta-casa-quarta',
   'cristiana-vergari-academy': '/articolo/cristiana-vergari-yoga-villa-comunale',
+  'simona-quarta': '/articolo/simona-quarta-elevation-coach',
+};
+
+const PARTNER_INSTAGRAM = {
+  'quarta-caffe': 'https://www.instagram.com/casaquartastore/',
+  'cristiana-vergari-academy': 'https://www.instagram.com/cristianavergari_academy/',
+  'simona-quarta': 'https://www.instagram.com/simonaquartalrs/',
 };
 
 export default function SponsorsPage() {
@@ -24,8 +31,8 @@ export default function SponsorsPage() {
     <Container className="py-4">
       <SeoHead
         title="Partner, Sponsor e Attività Locali – Eventi della Villa Comunale di Lecce"
-        description="Partner istituzionali e attività del territorio che sostengono gli eventi della Villa Comunale Giuseppe Garibaldi di Lecce: BPPB Banca Popolare di Puglia e Basilicata, Casa Quarta, Cristiana Vergari Academy, Caffè Izzo e realtà salentine."
-        keywords="partner Villa Comunale Lecce, sponsor eventi Villa Comunale Lecce, attività locali Lecce, BPPB Banca Popolare di Puglia e Basilicata, Casa Quarta Stefania Quarta, Cristiana Vergari Academy, Caffè Izzo"
+        description="Partner istituzionali e attività del territorio che sostengono gli eventi della Villa Comunale Giuseppe Garibaldi di Lecce: BPPB Banca Popolare di Puglia e Basilicata, Casa Quarta, Cristiana Vergari Academy, Simona Quarta Elevation Coach, Caffè Izzo e realtà salentine."
+        keywords="partner Villa Comunale Lecce, sponsor eventi Villa Comunale Lecce, attività locali Lecce, BPPB Banca Popolare di Puglia e Basilicata, Casa Quarta Stefania Quarta, Cristiana Vergari Academy, Simona Quarta Elevation Coach, Caffè Izzo"
         canonicalPath="/sponsor"
         breadcrumbs={[
           { name: 'Home', path: '/' },
@@ -46,8 +53,10 @@ export default function SponsorsPage() {
             .filter((c) => c.logo_url)
             .map((c) => {
               const target = PARTNER_ROUTES[c.slug];
-              const externalUrl =
-                !target && c.website && !c.website.includes('example.com') ? c.website : null;
+              const validSite =
+                c.website && !c.website.includes('example.com') ? c.website : null;
+              const externalUrl = !target ? validSite : null;
+              const igUrl = PARTNER_INSTAGRAM[c.slug] || null;
               return (
                 <Col md={6} lg={3} key={c.id}>
                   <Card className="h-100 border-0 shadow-sm partner-card">
@@ -74,6 +83,33 @@ export default function SponsorsPage() {
                         </>
                       )}
                       {c.city && <Card.Subtitle className="text-muted mt-auto">{c.city}</Card.Subtitle>}
+                      {target && (validSite || igUrl) && (
+                        <div className="d-flex justify-content-center flex-wrap gap-2 mt-2 small">
+                          <Link to={target} className="social-link">
+                            Pagina dedicata
+                          </Link>
+                          {validSite && (
+                            <a
+                              href={validSite}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="social-link"
+                            >
+                              Sito web ↗
+                            </a>
+                          )}
+                          {igUrl && (
+                            <a
+                              href={igUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="social-link"
+                            >
+                              Instagram ↗
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </Card.Body>
                   </Card>
                 </Col>

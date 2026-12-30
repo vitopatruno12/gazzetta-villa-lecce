@@ -183,6 +183,11 @@ export default function SideMenu({ open, onClose }) {
                           Yoga & Pilates · Cristiana Vergari
                         </Link>
                       </li>
+                      <li>
+                        <Link to="/articolo/simona-quarta-elevation-coach" onClick={onClose}>
+                          Simona Quarta · Elevation™ Coach
+                        </Link>
+                      </li>
                     </ul>
                   )}
                 </li>

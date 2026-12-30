@@ -63,6 +63,10 @@ export const CORE_SEO_KEYWORDS = [
   'Holistic Yoga Walking Child Lecce',
   'Yoga Bambini Lecce',
   'Cristiana Vergari Lecce',
+  'Simona Quarta Lecce',
+  'Simona Quarta Elevation Coach',
+  'Leadership Realizzativa applicata allo Sport',
+  'Stabilità in Campo Simona Quarta',
   'RUNCORE Christmas Run Lecce',
 ];
 
@@ -465,6 +469,23 @@ export const ARTICLE_SEO_BY_SLUG = {
       'Casa Quarta Lecce',
       'Stefania Quarta Lecce',
       'Natale in Villa Lecce',
+    ],
+  },
+  'simona-quarta-elevation-coach': {
+    seoTitle:
+      'Simona Quarta · Elevation™ Coach | Leadership Realizzativa applicata allo Sport – Villa Comunale di Lecce',
+    seoDescription:
+      'Simona Quarta, Elevation™ Coach e Trainer di Leadership Realizzativa applicata allo Sport a Lecce: il metodo Stabilità in Campo™ per atleti, allenatori, famiglie e società sportive e gli incontri nella Villa Comunale di Lecce.',
+    keywords: [
+      'Simona Quarta',
+      'Simona Quarta Lecce',
+      'Simona Quarta Elevation Coach',
+      'Leadership Realizzativa applicata allo Sport',
+      'Stabilità in Campo',
+      'Club Stabilità in Campo',
+      'simonaquartalrs',
+      'coaching sportivo Lecce',
+      'Villa Comunale di Lecce',
     ],
   },
   'nuovo-volto-villa-comunale-lecce': {

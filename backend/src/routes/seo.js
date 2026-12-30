@@ -70,6 +70,7 @@ const STATIC_PATHS = [
   { path: '/sezione/avviso', changefreq: 'weekly', priority: '0.75' },
   { path: '/progetto', changefreq: 'monthly', priority: '0.85' },
   { path: '/progetto/foto', changefreq: 'monthly', priority: '0.75' },
+  { path: '/simona-quarta', changefreq: 'weekly', priority: '0.90' },
   { path: '/sponsor', changefreq: 'monthly', priority: '0.65' },
   { path: '/fai-pubblicita', changefreq: 'monthly', priority: '0.55' },
   { path: '/lavora-con-noi', changefreq: 'monthly', priority: '0.50' },
@@ -166,6 +167,8 @@ const SLUG_SERVER_KEYWORDS = {
     'serate musicali, serate musicali Lecce, serate musicali Villa Comunale Lecce, jam session, jam session Lecce, concerti Villa Comunale Lecce, eventi della Villa Comunale Lecce',
   'un-natale-in-villa':
     'Natale in Villa Lecce, eventi della Villa Comunale Lecce, passeggiate con pony, volo con rapaci, serate musicali, jam session, mercatini di Natale Lecce, laboratori bambini Lecce',
+  'simona-quarta-elevation-coach':
+    'Simona Quarta, Simona Quarta Elevation Coach, Leadership Realizzativa applicata allo Sport, Stabilità in Campo, coaching sportivo Lecce, simonaquartalrs, Villa Comunale di Lecce',
 };
 
 /**
@@ -177,9 +180,12 @@ export async function renderSeoIndexHtml(indexHtmlPath, req) {
   const baseUrl = resolveSiteUrl();
   const pathname = req.path || '/';
 
+  const directSimona = /^\/simona-quarta\/?$/i.test(pathname);
   const articleMatch = pathname.match(/^\/articolo\/([^/?#]+)\/?$/i);
-  if (articleMatch) {
-    const slug = decodeURIComponent(articleMatch[1]);
+  if (articleMatch || directSimona) {
+    const slug = directSimona
+      ? 'simona-quarta-elevation-coach'
+      : decodeURIComponent(articleMatch[1]);
     const { rows } = await query(
       `SELECT slug, title, subtitle, body, type, cover_url
        FROM articles

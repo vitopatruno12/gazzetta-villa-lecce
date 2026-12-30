@@ -187,6 +187,7 @@ export default function MediaGalleryView({
       'cristiana-vergari-yoga-villa-comunale': '/eventi/yoga-cristiana-vergari/holistic-walking.jpg',
       'mercatini-di-natale-in-villa': '/eventi/mercatini-artigianato/logo-mercatini.jpg',
       'stefania-quarta-casa-quarta': '/eventi/quarta-stefania/logo.png',
+      'simona-quarta-elevation-coach': '/eventi/simona-quarta/logo.png',
       'villaggio-di-babbo-natale': '/eventi/villaggio-babbo-natale/locandina.jpg',
     };
 

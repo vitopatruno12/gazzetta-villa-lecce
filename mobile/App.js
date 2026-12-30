@@ -1470,6 +1470,8 @@ function SponsorGrid({ companies, onOpenArticle, showName = false }) {
                 onOpenArticle('stefania-quarta-casa-quarta');
               } else if (c.slug === 'cristiana-vergari-academy') {
                 onOpenArticle('cristiana-vergari-yoga-villa-comunale');
+              } else if (c.slug === 'simona-quarta') {
+                onOpenArticle('simona-quarta-elevation-coach');
               } else if (c.website) {
                 Linking.openURL(c.website).catch(() => {});
               }
