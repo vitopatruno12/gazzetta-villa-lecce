@@ -71,6 +71,7 @@ export default function CalendarPage() {
   const [savingPosterMeta, setSavingPosterMeta] = useState(false);
   const [showPosterTexts, setShowPosterTexts] = useState(false);
   const [zoomPreviewUrl, setZoomPreviewUrl] = useState('');
+  const [downloadingPoster, setDownloadingPoster] = useState(false);
 
   const mainPosterInputRef = useRef(null);
   const extraPosterInputRef = useRef(null);
@@ -222,6 +223,58 @@ export default function CalendarPage() {
       setError(err.message);
     } finally {
       setSavingPosterMeta(false);
+    }
+  }
+
+  async function handleDownloadCalendarImage(targetUrl, baseFileName = 'calendario-villa-comunale') {
+    if (!targetUrl) return;
+    setDownloadingPoster(true);
+    setError('');
+    try {
+      const res = await fetch(targetUrl, { cache: 'no-cache' });
+      if (!res.ok) throw new Error('Impossibile scaricare il file immagine.');
+      const srcBlob = await res.blob();
+
+      // Converte in PNG lossless a risoluzione piena così si apre in qualsiasi programma di grafica (anche se sul server è .webp)
+      const pngBlob = await new Promise((resolve) => {
+        const objUrl = URL.createObjectURL(srcBlob);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            canvas.toBlob((out) => {
+              URL.revokeObjectURL(objUrl);
+              resolve(out || srcBlob);
+            }, 'image/png');
+          } catch {
+            URL.revokeObjectURL(objUrl);
+            resolve(srcBlob);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          resolve(srcBlob);
+        };
+        img.src = objUrl;
+      });
+
+      const ext = pngBlob.type === 'image/png' ? 'png' : (srcBlob.type.split('/')[1] || 'jpg');
+      const dlUrl = URL.createObjectURL(pngBlob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = `${baseFileName}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 2000);
+    } catch (err) {
+      setError(err.message || 'Errore durante il download della foto calendario.');
+    } finally {
+      setDownloadingPoster(false);
     }
   }
 
@@ -593,6 +646,16 @@ export default function CalendarPage() {
                 </Button>
 
                 <Button
+                  variant="dark"
+                  disabled={!posterUrl || downloadingPoster}
+                  onClick={() =>
+                    handleDownloadCalendarImage(posterUrl, 'calendario-eventi-villa-comunale')
+                  }
+                >
+                  {downloadingPoster ? 'Download in corso…' : '⬇ Scarica foto calendario'}
+                </Button>
+
+                <Button
                   variant="outline-dark"
                   disabled={uploadingPoster}
                   onClick={() => extraPosterInputRef.current?.click()}
@@ -641,6 +704,20 @@ export default function CalendarPage() {
                           onClick={() => setZoomPreviewUrl(u)}
                         />
                         <span className="small">Pag. {idx + 2}</span>
+                        <Button
+                          size="sm"
+                          variant="outline-dark"
+                          title={`Scarica pagina ${idx + 2}`}
+                          disabled={downloadingPoster}
+                          onClick={() =>
+                            handleDownloadCalendarImage(
+                              u,
+                              `calendario-eventi-villa-comunale-pag-${idx + 2}`
+                            )
+                          }
+                        >
+                          ⬇
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline-danger"
@@ -853,6 +930,21 @@ export default function CalendarPage() {
             />
           )}
         </Modal.Body>
+        <Modal.Footer className="justify-content-between">
+          <Button
+            variant="dark"
+            size="sm"
+            disabled={!zoomPreviewUrl || downloadingPoster}
+            onClick={() =>
+              handleDownloadCalendarImage(zoomPreviewUrl, 'calendario-eventi-villa-comunale')
+            }
+          >
+            {downloadingPoster ? 'Download…' : '⬇ Scarica questa foto'}
+          </Button>
+          <Button variant="outline-secondary" size="sm" onClick={() => setZoomPreviewUrl('')}>
+            Chiudi
+          </Button>
+        </Modal.Footer>
       </Modal>
 
       <Modal show={showPeriodModal} onHide={() => setShowPeriodModal(false)} centered>
