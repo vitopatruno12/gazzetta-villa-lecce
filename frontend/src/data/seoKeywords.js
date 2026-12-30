@@ -114,6 +114,22 @@ export const CATEGORY_SEO_MAP = {
       'Giardini pubblici Giuseppe Garibaldi Lecce',
     ].join(', '),
   },
+  'sport-e-crescita': {
+    title:
+      'Sport e Crescita Villa Comunale Lecce – Simona Quarta · Elevation™ Coach (Leadership Realizzativa)',
+    description:
+      'Scopri la sezione Sport e Crescita nella Villa Comunale Giuseppe Garibaldi di Lecce con Simona Quarta · Elevation™ Coach: Leadership Realizzativa applicata allo Sport, il metodo Stabilità in Campo™ e incontri per ragazzi, genitori, atleti e società sportive.',
+    keywords: [
+      'Sport e Crescita Villa Comunale Lecce',
+      'Simona Quarta',
+      'Simona Quarta Elevation Coach',
+      'Leadership Realizzativa applicata allo Sport',
+      'Stabilità in Campo Simona Quarta',
+      'sport e crescita personale Lecce',
+      'simonaquartalrs',
+      'eventi della Villa Comunale Lecce',
+    ].join(', '),
+  },
   mercatini: {
     title:
       'Mercatini di Natale Villa Comunale Lecce – Artigianato Salentino ed Eventi di Natale in Villa',

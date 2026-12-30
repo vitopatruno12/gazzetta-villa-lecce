@@ -24,6 +24,7 @@ const FOOTER_COLUMNS = [
       { to: '/sezione/evento', label: 'Appuntamenti' },
       { to: '/sezione/attrazione', label: 'Attrazioni & Divertimento (Giostre)' },
       { to: '/sezione/evento?categoria=presepe-contemporaneo', label: 'Presepe Contemporaneo' },
+      { to: '/foto?categoria=sport-e-crescita', label: 'Sport e Crescita' },
       { to: '/recensioni', label: 'Recensioni eventi' },
       { to: '/sezione/avviso', label: 'Avvisi' },
       { to: '/contatti', label: 'Contatti' },

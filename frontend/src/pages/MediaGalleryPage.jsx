@@ -8,8 +8,8 @@ import SeoHead, { SITE_URL } from '../components/SeoHead';
 import { getOrderedSidebarVideoEntries } from '../data/contentSort';
 import {
   EVENT_CATEGORIES,
-  SLUG_CATEGORIES,
   categoryLabelOf,
+  inferCategoriesForArticle,
 } from '../data/eventsCalendar';
 import { PROJECT_PATH, PROJECT_PHOTOS_PATH, PROJECT_VIDEO } from '../data/project';
 
@@ -80,6 +80,23 @@ const CUSTOM_ALBUM_EVENTS = {
     emptyVideoText:
       'I video del Presepe Contemporaneo curato da Stefania Quarta verranno caricati qui.',
   },
+  'simona-quarta-elevation-coach': {
+    thumbSrc: '/eventi/simona-quarta/logo.png',
+    isLogoFit: true,
+    kickerKind: 'Sport e Crescita · Simona Quarta',
+    posterKicker: 'Logo ufficiale',
+    fotoTabLabel: 'Foto',
+    videoTabLabel: 'Video',
+    hintText:
+      'Seleziona qui sotto Foto oppure Video per scoprire le locandine degli incontri in Villa, il metodo Stabilità in Campo™ e i percorsi di Leadership Realizzativa applicata allo Sport con Simona Quarta · Elevation™ Coach.',
+    linkLabel: 'Vai alla pagina di Simona Quarta · Elevation™ Coach →',
+    emptyFotoTitle: 'Foto degli incontri in arrivo',
+    emptyFotoText:
+      'Le foto degli appuntamenti di Sport e Crescita con Simona Quarta in Villa Comunale verranno caricate qui.',
+    emptyVideoTitle: 'Video in arrivo',
+    emptyVideoText:
+      'I video degli incontri con Simona Quarta · Elevation™ Coach verranno caricati qui.',
+  },
   'villaggio-di-babbo-natale': {
     thumbSrc: '/eventi/villaggio-babbo-natale/locandina.jpg',
     isLogoFit: false,
@@ -142,6 +159,9 @@ const EVENT_PRIORITY = [
   'laboratorio-cartapesta-e-argilla',
   'mercatini-di-natale-in-villa',
   'stefania-quarta-casa-quarta',
+  'simona-quarta-elevation-coach',
+  'la-prossima-mossa-e-tua-my5nayry',
+  'elevation-coach-mxpyf80q',
   'festa-immacolata-villa-comunale',
   'runcore-christmas-run',
   'passeggiata-con-i-pony',
@@ -250,7 +270,9 @@ export default function MediaGalleryPage() {
         ? []
         : art.type === 'attrazione'
           ? ['giostre']
-          : SLUG_CATEGORIES[art.slug] || (art.type === 'evento' ? ['musica'] : []);
+          : art.type === 'evento'
+            ? inferCategoriesForArticle(art)
+            : [];
       const isNatale = art.slug === 'un-natale-in-villa';
       const isBandClip = !isSidebarList && isAlbumCardEvent(art, cats);
       const artPrimaryCover =
@@ -335,7 +357,7 @@ export default function MediaGalleryPage() {
       const cats =
         ev.type === 'attrazione'
           ? ['giostre']
-          : SLUG_CATEGORIES[ev.slug] || ['musica'];
+          : inferCategoriesForArticle(ev);
       const primaryCat = cats[0] || 'musica';
       const resolvedPrimaryLabel =
         primaryCat === 'giostre'

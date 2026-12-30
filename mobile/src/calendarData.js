@@ -1,6 +1,7 @@
 export const EVENT_CATEGORIES = [
   { id: 'tutti', label: 'Tutte', fullLabel: 'Tutte le categorie' },
   { id: 'presepe-contemporaneo', label: 'Presepe Contemporaneo', fullLabel: 'Presepe Contemporaneo · Stefania Quarta' },
+  { id: 'sport-e-crescita', label: 'Sport e Crescita', fullLabel: 'Sport e Crescita · Simona Quarta' },
   { id: 'villaggio', label: 'Villaggio Babbo Natale', fullLabel: 'Il Villaggio di Babbo Natale' },
   { id: 'yoga', label: 'Yoga & Benessere', fullLabel: 'Yoga, Pilates & Benessere' },
   { id: 'mercatini', label: 'Mercatini', fullLabel: 'Mercatini di Natale' },
@@ -13,9 +14,9 @@ export const SLUG_CATEGORIES = {
   'un-natale-in-villa': ['mercatini', 'laboratori', 'musica', 'famiglie', 'yoga', 'villaggio'],
   'stefania-quarta-casa-quarta': ['presepe-contemporaneo'],
   'cristiana-vergari-yoga-villa-comunale': ['yoga', 'famiglie'],
-  'simona-quarta-elevation-coach': ['yoga', 'famiglie'],
-  'elevation-coach-mxpyf80q': ['yoga', 'famiglie'],
-  'la-prossima-mossa-e-tua-my5nayry': ['yoga', 'famiglie'],
+  'simona-quarta-elevation-coach': ['sport-e-crescita'],
+  'elevation-coach-mxpyf80q': ['sport-e-crescita'],
+  'la-prossima-mossa-e-tua-my5nayry': ['sport-e-crescita'],
   'mercatini-di-natale-in-villa': ['mercatini', 'famiglie'],
   'festa-immacolata-villa-comunale': ['mercatini', 'famiglie', 'musica'],
   'villaggio-di-babbo-natale': ['villaggio', 'famiglie'],
@@ -50,8 +51,11 @@ export function inferCategoriesForArticle(articleOrSlug) {
 
   const inferred = [];
   if (/presepe|quarta store|casa quarta|stefania quarta/.test(hay)) inferred.push('presepe-contemporaneo');
+  if (/simona quarta|elevation|leadership realizzativa|stabilit[aà] in campo|prossima mossa/.test(hay)) {
+    inferred.push('sport-e-crescita');
+  }
   if (/babbo natale|villaggio/.test(hay)) inferred.push('villaggio');
-  if (/yoga|pilates|benessere|olist|elevation|coach|simona quarta|meditaz|respir/.test(hay)) inferred.push('yoga');
+  if (/yoga|pilates|benessere|olist|cristiana vergari|meditaz|respir/.test(hay)) inferred.push('yoga');
   if (/mercatin|artigianat/.test(hay)) inferred.push('mercatini');
   if (/laborator|villa lab|cartapesta|argilla|bambini/.test(hay)) inferred.push('laboratori');
   if (/pony|falch|rapac|famigli|corsa|run/.test(hay)) inferred.push('famiglie');
@@ -69,7 +73,17 @@ export function matchesEventCategory(articleOrSlug, category) {
 export function entryMatchesCategory(entry, category) {
   if (!category || category === 'tutti') return true;
   if (entry.category === category) return true;
-  return Array.isArray(entry.extraCategories) && entry.extraCategories.includes(category);
+  if (Array.isArray(entry.extraCategories)) {
+    if (entry.extraCategories.includes(category)) return true;
+    if (category === 'sport-e-crescita' && entry.extraCategories.includes('sport')) return true;
+  }
+  if (
+    category === 'sport-e-crescita' &&
+    /simona quarta|elevation|prossima mossa/i.test(`${entry.title || ''} ${entry.detail || ''}`)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export function categoryLabelOf(id) {

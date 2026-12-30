@@ -18,6 +18,7 @@ const DEFAULT_POSTER_URL = '/eventi/natale-in-villa/calendario-natale-ufficiale.
 
 const CATEGORIES = [
   { id: 'presepe-contemporaneo', label: 'Presepe Contemporaneo' },
+  { id: 'sport-e-crescita', label: 'Sport e Crescita' },
   { id: 'villaggio', label: 'Villaggio Babbo Natale' },
   { id: 'yoga', label: 'Yoga & Benessere' },
   { id: 'mercatini', label: 'Mercatini' },

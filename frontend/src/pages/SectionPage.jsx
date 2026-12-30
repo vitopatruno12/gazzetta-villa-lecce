@@ -7,9 +7,9 @@ import PageAside from '../components/PageAside';
 import SeoHead, { SITE_URL } from '../components/SeoHead';
 import {
   EVENT_CATEGORIES,
-  SLUG_CATEGORIES,
   categoryLabelOf,
   entryMatchesCategory,
+  inferCategoriesForArticle,
   matchesEventCategory,
 } from '../data/eventsCalendar';
 import { sortArticlesByRecency, sortEventsForListing } from '../data/contentSort';
@@ -121,6 +121,7 @@ function isInitiallyWide(url) {
   return (
     url.includes('yoga-cristiana-vergari/cover') ||
     url.includes('quarta-stefania/') ||
+    url.includes('simona-quarta/') ||
     url.includes('/schede/') ||
     url.includes('locandina-natale') ||
     url.includes('natale-in-villa/locandina')
@@ -169,7 +170,7 @@ function EventCardItem({ article: a, isEvents, isNext, onSelectCategory, dayStat
   const thumb = posters[safeIdx] || '';
   const dayStatus = statusForArticle(a, dayStatusMap);
   const [wide, setWide] = useState(() => isInitiallyWide(thumb));
-  const cats = isEvents ? SLUG_CATEGORIES[a.slug] || [] : [];
+  const cats = isEvents ? inferCategoriesForArticle(a) : [];
   const paragraphs = extractEditorialParagraphs(a.body, 1180);
   const whenWhere = [eventWhen(a), a.location].filter(Boolean).join(' · ');
 
@@ -352,7 +353,7 @@ export default function SectionPage() {
 
   const visibleArticles = isEvents
     ? sortEventsForListing(articles).filter((a) =>
-        matchesEventCategory(a.slug, selectedCategory)
+        matchesEventCategory(a, selectedCategory)
       )
     : sortArticlesByRecency(articles);
 

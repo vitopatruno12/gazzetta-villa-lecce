@@ -1006,6 +1006,25 @@ async function ensureSimonaQuartaPage() {
      VALUES ('seed_simona_quarta_partner_page_v1', '1', NOW())
      ON CONFLICT (key) DO NOTHING`
   );
+
+  // Allinea una tantum anche eventuali voci calendario di Simona Quarta alla categoria "sport-e-crescita"
+  const { rows: calSportFlag } = await queryImpl(
+    `SELECT value FROM site_settings WHERE key = 'migrate_sport_e_crescita_cal_v1'`
+  );
+  if (!calSportFlag[0]) {
+    await queryImpl(
+      `UPDATE calendar_entries
+       SET category = 'sport-e-crescita',
+           article_slug = COALESCE(NULLIF(article_slug, ''), 'simona-quarta-elevation-coach')
+       WHERE title ILIKE '%Elevation%coach%'
+          OR detail ILIKE '%Simona Quarta%'`
+    ).catch(() => {});
+    await queryImpl(
+      `INSERT INTO site_settings (key, value, updated_at)
+       VALUES ('migrate_sport_e_crescita_cal_v1', '1', NOW())
+       ON CONFLICT (key) DO NOTHING`
+    );
+  }
 }
 
 const VILLA_PROGRAM_EVENTS = [
